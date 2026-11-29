@@ -25,8 +25,9 @@ import { supabaseUrl } from "@/lib/supabase/config";
 export const maxDuration = 60;
 
 const BUCKET = "example-images";
-/** Bump to abandon every stored image (a style change). */
-const VERSION = "1";
+/** Bump to abandon every stored image (a style change). 2: grid rules for
+ *  circuits only, labels as the text writes them, no invented values. */
+const VERSION = "2";
 /** A whole worked example (title + steps + hint) runs well under this; it only stops abuse. */
 const MAX_CHARS = 6_000;
 /** Signed URLs are cheap to remint; a day outlives any reading session. */

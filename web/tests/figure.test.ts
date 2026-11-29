@@ -55,3 +55,15 @@ describe("figureLayers", () => {
     expect(l.size).toBe(2);
   });
 });
+
+describe("inventedValues", () => {
+  it("flags a label value the request never gave, in either number format", async () => {
+    const { inventedValues } = await import("@/lib/server/image");
+    const prompt = "A 1,5 V cell drives R1 = 4 Ω; find the current.";
+    const svg = (t: string) => `<svg><text x="1" y="2">${t}</text></svg>`;
+    expect(inventedValues(svg("1.5 V"), prompt)).toEqual([]);
+    expect(inventedValues(svg("R1 = 4 Ω"), prompt)).toEqual([]);
+    expect(inventedValues(svg("I = 0,375 A"), prompt)).toEqual(["0.375"]);
+    expect(inventedValues(svg("90°"), prompt)).toEqual([]);
+  });
+});

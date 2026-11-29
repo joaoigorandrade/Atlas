@@ -25,7 +25,32 @@ export function imageModel(): string | null {
 /** The house style every example image is drawn in — appended, never left to
  *  the content model, so a pass can't talk the picture into a poster. */
 const IMAGE_STYLE =
-  "Style: clean textbook schematic, black ink lines on a plain white background, flat, no shading, no decorative text, no title, no sentences; labels only as short tags (values, component or point names).";
+  "Style: clean textbook schematic, black ink lines on a plain white background, flat, no shading, no decorative text, no title, no sentences; labels only as short tags (values, component or point names), each written exactly as the request above writes it — its language, its number format, its value. Never translate, add or work out a label.";
+
+/**
+ * Numbers a figure's labels show that the request never states — an invented
+ * value, or a result worked out from the givens, which the learner may be
+ * about to compute themselves. A single digit (a subscript, an index) and the
+ * stock angles pass: they are drawn, not claimed. Decimal commas and
+ * thousands dots compare as written in either language.
+ */
+export function inventedValues(svg: string, prompt: string): string[] {
+  const nums = (t: string) =>
+    (t.match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => String(Number(n.replace(",", "."))));
+  const given = new Set(nums(prompt));
+  const shown = [...svg.matchAll(/<text\b[^>]*>([^<]*)<\/text>/gi)].flatMap((m) =>
+    nums(m[1]),
+  );
+  return [...new Set(shown)].filter(
+    (n) => !given.has(n) && !/^\d$/.test(n) && !["90", "180", "360"].includes(n),
+  );
+}
+
+const invented = (svg: string, prompt: string) =>
+  inventedValues(svg, prompt).map(
+    (n) =>
+      `a label shows ${n}, a value the request never states — use only the given values`,
+  );
 
 /**
  * One image, one call. Deliberately no retry and no fallback model: every
@@ -180,7 +205,10 @@ export async function generateSvg(
   if (!first.svg) throw new OpenRouterError("model returned no usable SVG", 502);
   // Code fixes what it can (label spots, clipping) before any retry is spent.
   const draft = tidyFigure(first.svg);
-  let best = { svg: draft, problems: figureProblems(draft) };
+  let best = {
+    svg: draft,
+    problems: [...figureProblems(draft), ...invented(draft, prompt)],
+  };
   let cost = first.cost;
   const left = SVG_MS - (Date.now() - started);
   const firstProblems = best.problems.length;
@@ -200,7 +228,7 @@ export async function generateSvg(
     ).catch(() => null);
     if (fix) cost += fix.cost;
     const fixed = fix?.svg ? tidyFigure(fix.svg) : "";
-    const problems = fixed ? figureProblems(fixed) : [];
+    const problems = fixed ? [...figureProblems(fixed), ...invented(fixed, prompt)] : [];
     // Fewer WIRING problems wins first: a crowded but correct circuit beats a
     // tidy miswired one.
     const score = (p: string[]) => p.filter(isWiringProblem).length * 1000 + p.length;
@@ -216,7 +244,10 @@ export async function generateSvg(
       problems: [firstProblems, best.problems.length],
     }),
   );
-  // Crowded labels still teach; a miswired circuit teaches the wrong thing.
+  // Crowded labels still teach; a miswired circuit, or a value the text never
+  // gave, teaches the wrong thing — the route draws it instead.
+  if (inventedValues(best.svg, prompt).length)
+    throw new OpenRouterError(`SVG labels a value the text never gives`, 502);
   if (best.problems.some(isWiringProblem))
     throw new OpenRouterError(
       `SVG still miswired: ${best.problems.filter(isWiringProblem)[0]}`,
