@@ -143,7 +143,9 @@ export async function* generateConsumeModelStream(
 
 Write the beats as SEPARATE top-level JSON objects, one after another — NOT
 wrapped in an array or a {"beats": [...]} object, no markdown fences, no
-numbering, no commentary before/after/between them. Each object has this shape:
+numbering, no commentary before/after/between them. Stop after the last beat:
+never start the sequence over or rewrite a beat already written. Each object
+has this shape:
 ${MODEL_BEAT_SHAPE}
 
 ${MODEL_BEAT_EXAMPLE}${languageNote(params.language)}`,
@@ -151,7 +153,17 @@ ${MODEL_BEAT_EXAMPLE}${languageNote(params.language)}`,
       validateConsumeModelBeat,
       { label: "model-stream", partial: draftConsumeModelBeat },
     );
+    // The model sometimes starts the sequence over after its last beat; a
+    // label already used marks that restart, and nothing after it is sent.
+    const seen: string[] = [];
     for await (const beat of stream) {
+      if (yielded >= MODEL_BEAT_BOUNDS.max) break;
+      const key = (beat.value.label ?? "").trim().toLowerCase();
+      if (beat.partial ? seen.some((k) => k.startsWith(key)) : seen.includes(key)) {
+        if (beat.partial) continue;
+        break;
+      }
+      if (!beat.partial) seen.push(key);
       if (beat.partial) {
         yield { p: "beats", i: yielded, v: beat.value, partial: true };
         continue;

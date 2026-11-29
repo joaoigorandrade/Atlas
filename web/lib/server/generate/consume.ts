@@ -180,7 +180,12 @@ export function oneVisual(): (c: ConsumeChunk) => ConsumeChunk {
 /** A section's identity for spotting a repeat: the model has written the same
  *  section twice in a row (a one-word fix, then the whole thing again), and
  *  each copy validates on its own. */
-const sectionKey = (kicker: string) => kicker.trim().toLowerCase();
+/** A kicker's leading number when it has one ("2 · Efeito da carga" → "2"):
+ *  a model that loops rewrites section 2 under a new title but keeps its number. */
+export const sectionKey = (kicker: string) => {
+  const k = kicker.trim().toLowerCase();
+  return /^(\d+)\s*[·.:\-–]/.exec(k)?.[1] ?? k;
+};
 
 export function validateConsume(raw: unknown): ConsumeChunk[] {
   const root = obj(raw, "payload");
@@ -275,8 +280,9 @@ export async function* generateConsumeStream(
           params,
           `Write the sections as SEPARATE top-level JSON objects, one after another
 — NOT wrapped in an array or a {"chunks": [...]} object, no markdown fences,
-no numbering, no commentary before/after/between them. Each object has this
-shape:
+no numbering, no commentary before/after/between them. Stop after the last
+section: never start over or rewrite a section already written. Each object has
+this shape:
 ${CONSUME_SECTION_SHAPE}
 
 ${CONSUME_SECTION_EXAMPLE}`,
@@ -298,9 +304,12 @@ ${CONSUME_SECTION_EXAMPLE}`,
       if (yielded >= CONSUME_SECTION_BOUNDS.max) break;
       // A repeat of a section already sent is dropped, draft and all — a
       // draft of it would sit at the next index with nothing to finish it.
+      // A finished repeat means the model started over: nothing after it is sent.
       const key = sectionKey(chunk.value.kicker);
-      if (chunk.partial ? seen.some((k) => k.startsWith(key)) : seen.includes(key))
-        continue;
+      if (chunk.partial ? seen.some((k) => k.startsWith(key)) : seen.includes(key)) {
+        if (chunk.partial) continue;
+        break;
+      }
       if (chunk.partial) {
         yield { p: "chunks", i: yielded, v: withoutCheck(chunk.value), partial: true };
         continue;

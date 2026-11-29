@@ -311,3 +311,12 @@ describe("oneVisual", () => {
     expect(out.map((c) => c.example.visual)).toEqual([undefined, "circuit A", undefined]);
   });
 });
+
+describe("sectionKey", () => {
+  it("keys a numbered kicker on its number, so a renamed repeat is caught", async () => {
+    const { sectionKey } = await import("@/lib/server/generate/consume");
+    expect(sectionKey("2 · Limites e uso")).toBe(sectionKey("2 · Efeito da carga"));
+    expect(sectionKey("1 · Como funciona")).not.toBe(sectionKey("2 · Como funciona"));
+    expect(sectionKey(" Why It Works ")).toBe("why it works");
+  });
+});
