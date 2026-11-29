@@ -5,13 +5,11 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { pressable } from "@/components/ui/Button";
-import { plateStyle } from "@/components/ui/Plate";
 import { color, font, kicker } from "@/lib/theme";
 import { clampLines } from "@/components/dashboard/MapCard";
 
 export function HeroCard({
   onOpen,
-  frame,
   ink,
   dot,
   label,
@@ -21,8 +19,6 @@ export function HeroCard({
   compact = false,
 }: {
   onOpen: () => void;
-  /** The double rule's colour. */
-  frame: string;
   /** The kicker's and the call to action's colour. */
   ink: string;
   dot: CSSProperties;
@@ -43,51 +39,49 @@ export function HeroCard({
     fontWeight: 600,
   } as const;
   return (
-    <div
-      className="at-lift"
-      {...pressable(onOpen)}
-      style={{
-        ...plateStyle,
-        padding: compact ? "12px 14px" : "16px 18px",
-        cursor: "pointer",
-        border: `3px double ${frame}`,
-      }}
-    >
+    // A scrap torn from the atlas, pinned at the top (globals.css `.at-scrap`).
+    <div className="at-scrap" {...pressable(onOpen)}>
+      <span className="at-scrap-pin" style={dot} />
       <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-          ...kicker(10.5, "0.12em"),
-          color: ink,
-          marginBottom: compact ? 6 : 10,
-        }}
+        className="at-scrap-sheet"
+        style={{ padding: compact ? "20px 24px 16px 18px" : "24px 30px 20px 22px" }}
       >
-        <span style={{ width: 7, height: 7, borderRadius: "50%", ...dot }} />
-        {label}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            ...kicker(10.5, "0.12em"),
+            color: ink,
+            marginBottom: compact ? 6 : 10,
+          }}
+        >
+          <span style={{ width: 7, height: 7, borderRadius: "50%", ...dot }} />
+          {label}
+        </div>
+        <div
+          style={{
+            fontFamily: font.serif,
+            fontSize: compact ? 19 : 23,
+            lineHeight: 1.1,
+            marginBottom: 6,
+          }}
+        >
+          {title}
+        </div>
+        <div
+          style={{
+            fontSize: 13.5,
+            color: color.inkMuted,
+            lineHeight: 1.5,
+            marginBottom: 8,
+            ...(compact && clampLines(2)),
+          }}
+        >
+          {body}
+        </div>
+        <div style={ctaStyle}>{cta}</div>
       </div>
-      <div
-        style={{
-          fontFamily: font.serif,
-          fontSize: compact ? 19 : 23,
-          lineHeight: 1.1,
-          marginBottom: 6,
-        }}
-      >
-        {title}
-      </div>
-      <div
-        style={{
-          fontSize: 13.5,
-          color: color.inkMuted,
-          lineHeight: 1.5,
-          marginBottom: 8,
-          ...(compact && clampLines(2)),
-        }}
-      >
-        {body}
-      </div>
-      <div style={ctaStyle}>{cta}</div>
     </div>
   );
 }

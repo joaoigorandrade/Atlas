@@ -126,7 +126,6 @@ export default function DashboardScreen({
           <HeroCard
             compact={phone}
             onOpen={onOpenMap}
-            frame={color.gilt}
             ink={color.amberInk}
             dot={giltDot}
             label={t.yourFrontier}
