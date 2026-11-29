@@ -196,6 +196,14 @@ export default function ExplainView({
             <Rich text={content.listener.says} />
           </div>
 
+          {!picked && session.read && (
+            <div
+              data-testid="reply-none"
+              style={{ marginTop: 14, fontSize: 14, color: color.amberInk }}
+            >
+              {session.read} {copy.tryAgain}
+            </div>
+          )}
           {picked && (
             <div
               data-testid={picked.correct ? "reply-right" : "reply-wrong"}
@@ -260,7 +268,7 @@ export default function ExplainView({
                   accent={accent}
                   placeholder={t.placeholder}
                   submitLabel={t.submit}
-                  onResolve={(index, read) => onPick(open[index], read)}
+                  onResolve={(index, read) => onPick(index < 0 ? -1 : open[index], read)}
                 />
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>

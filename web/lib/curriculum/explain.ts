@@ -87,6 +87,10 @@ export function explainReducer(
         ? session
         : { ...session, revealed: session.revealed + 1 };
     case "pick": {
+      // -1: their own words expressed none of the replies — a miss that rules
+      // nothing out; the judge's read says what was missing.
+      if (action.index === -1 && session.revealed >= EXPLAIN_CARDS.length)
+        return { ...session, picked: undefined, read: action.read };
       const reply = content.listener.replies[action.index];
       // The check waits on the whole model; a reply already ruled out is not
       // a second try.

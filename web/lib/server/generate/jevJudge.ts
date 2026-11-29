@@ -9,7 +9,7 @@ import type { FeynmanJudgement } from "./judge";
 import type { Decided } from "./judgeStream";
 
 const NONE =
-  "None of the candidates: the answer is empty, vague, evasive, off-topic, or says something none of them says.";
+  "None of the candidates: the answer is empty, vague, evasive, off-topic, hedges between candidates or asserts more than one, or says something none of them says.";
 
 // ---- 1. judge mode "choice" -------------------------------------------------
 
@@ -39,16 +39,19 @@ export async function decideChoice(p: {
     "judge-choice",
   );
   const pick = sureChoice(a?.index);
-  if (pick === undefined || pick === "none") return null;
+  if (pick === undefined) return null;
+  // A sure "none" is a ruling too: the answer is a miss, and the LLM only
+  // writes why.
+  if (pick === "none")
+    return { verdict: { index: -1 }, tell: `"index" is -1 (none of the candidates).` };
   const index = Number(pick);
   return {
     verdict: { index },
     tell: `"index" is ${index} (candidate: "${p.options[index]}").`,
-    early: true,
   };
 }
 
-// ---- 2. rubric judge (a review card answered in own words) ---------------------------------
+// ---- 2. rubric judge (a review card answered in own words) ------------------
 
 type Row = FeynmanJudgement["verdicts"][number];
 
@@ -73,10 +76,10 @@ const pinRows = (llm: Partial<FeynmanJudgement>, v: Partial<FeynmanJudgement>) =
 const RUBRIC_WORDING = {
   recall: {
     ask: (row: string, must: string) =>
-      `Did the learner's from-memory write-up bring back this rubric row? Row: ${row}. It must bring back: ${must}. A spelling or accent difference in a name is not a miss.`,
-    good: "Their own words deliver it.",
-    skipped: "It never came back at all.",
-    confused: "It came back wrong: what they retrieved is incorrect.",
+      `The learner answered a flashcard's question (card_question) from memory. Does their answer deliver this part of the card's answer? Part: ${row}. The card's answer: ${must}. A spelling or accent difference in a name is not a miss, and a detail the question never asked for is not owed.`,
+    good: "Their answer delivers what the question asks.",
+    skipped: "They did not produce it, or left out a part the question asks for.",
+    confused: "What they produced is wrong.",
   },
 };
 
@@ -85,13 +88,14 @@ export async function decideRubric(
   p: {
     topic: string;
     nodeLabel: string;
+    brief: string;
     rubric: Array<{ subPoint: string; mustConvey: string[] }>;
     text: string;
   },
 ): Promise<Decided<FeynmanJudgement> | null> {
   const w = RUBRIC_WORDING[mode];
   const a = await decide(
-    { topic: p.topic, concept: p.nodeLabel, learner_text: p.text },
+    { topic: p.topic, concept: p.nodeLabel, card_question: p.brief, learner_text: p.text },
     Object.fromEntries(
       p.rubric.map((r, i) => [
         `row_${i}`,

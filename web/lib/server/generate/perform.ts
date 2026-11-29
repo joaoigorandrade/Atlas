@@ -105,8 +105,9 @@ export async function generatePerform(params: PerformParams): Promise<PerformCon
  *   where the procedure's shape is learned — the same labels Consume's worked
  *   example leads its steps with.
  * - `mustShow` carries the correct VALUE wherever a step produces one, so the
- *   judge compares against a key instead of re-deriving the case under a
- *   verdict-first deadline (reference-guided grading).
+ *   judge compares against a key (reference-guided grading). The model solves
+ *   and checks the case in `work` first — dropped by the validator — because a
+ *   wrong key fails a correct learner and is then shown as "the answer".
  * - The case is sized in minutes, with clean numbers: an oversized case spends
  *   the learner's time on arithmetic, which is not what this rung measures.
  *
@@ -129,9 +130,11 @@ THE CASE ("task"):
           : ""
       }${lessonNote(params.lesson)}
 
+WORK IT FIRST ("work", written before the steps; the learner never sees it): solve the case yourself, end to end, then check the result a second way (substitute it back, or reach it by another method). If the two disagree, fix the case and solve it again. Every value in "mustShow" is copied from this checked work.
+
 THE STEPS are the answer key the run is graded against. A first run shows only each "step" name up front, so a name must never give away its result; afterwards each one is a line of their report.
 - One step per subgoal of the procedure, in order. "step" names the subgoal in 3-6 words, in the vocabulary the lesson used ("Form the augmented matrix", never "Step 2"), so that the report teaches the procedure's shape.
-- "mustShow": 1-3 specific, checkable things the work must contain at this step, each with its correct value on THIS case wherever the step produces one ("the pivot in row 1 is 2", "the net force, 14 N") — so the run is checked against a key, not re-derived. Never "understands" or "explains".
+- "mustShow": 1-3 specific, checkable things the work must contain at this step, each with its correct value on THIS case wherever the step produces one ("x = 3", "the net force, 14 N") — so the run is checked against a key, not re-derived. Never "understands" or "explains". Prefer values every correct route produces — the quantities the case asks for, each subgoal's result — over artifacts of one route (which row you pivot on, the order you combine terms): the judge counts another valid route as "good", so the key must not depend on yours.
 - "loadBearing": false only when everything after the step would still be correct without it — a units check, a plausibility check, a stated assumption. Every step that feeds the next is load-bearing, and at least one must be.
 
 "scaffold" is offered ONLY if they stall: one sentence naming the first subgoal to reach, never its result.
@@ -141,6 +144,7 @@ Where a note about this concept's kind, domain or weight differs from the rules 
 Return JSON:
 {
   "task": "…",
+  "work": "…the full solution, then the second-way check",
   "scaffold": "…",
   "steps": [
     { "step": "…", "mustShow": ["…"], "loadBearing": true },

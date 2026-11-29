@@ -383,7 +383,6 @@ function buildJob(body: GenerateBody): Job {
           nodeLabel,
           brief: s(body.brief).slice(0, CAPS.freeText),
           rubric,
-          cued: body.cued === true,
           written: answer,
           language,
         };

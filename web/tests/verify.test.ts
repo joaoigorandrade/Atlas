@@ -49,6 +49,14 @@ describe("disputedIds", () => {
       }),
     ).toEqual(["a"]);
   });
+  it("flags an item the solver is sure has no right option (pick -1)", () => {
+    expect(
+      disputedIds(items, {
+        a: { pick: -1, confidence: 0.9 },
+        b: { pick: -1, confidence: 0.4 },
+      }),
+    ).toEqual(["a"]);
+  });
   it("flags an item that leans on what it never states, even when the key matches", () => {
     expect(
       disputedIds(items, {

@@ -272,6 +272,11 @@ describe("validateChoice", () => {
 
   it("rejects an index past the option list", () => {
     expect(() => validateChoice(3)({ index: 3, response: "x" })).toThrow(/index/);
+    expect(() => validateChoice(3)({ index: -2, response: "x" })).toThrow(/index/);
+  });
+
+  it("accepts -1: the answer expresses none of the candidates", () => {
+    expect(validateChoice(3)({ index: -1, response: "you hedged" }).index).toBe(-1);
   });
 
   it("rejects a non-integer index (a string index would silently score wrong)", () => {

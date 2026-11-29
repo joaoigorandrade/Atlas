@@ -69,7 +69,7 @@ export async function blindSolve(p: {
   const out = await generateJson(
     user(`You are an expert examiner checking an answer key you cannot see. Topic: "${p.topic}", concept: "${p.nodeLabel}".
 ${p.context ? `\nShared context (${p.contextHidden ? "background only: the learner does NOT see it when answering" : "the learner sees it with every item"}):\n${p.context}\n` : ""}
-Answer every item below independently. For each, pick the ONE best option by its index, and say how sure you are (0 to 1). Be honest: if two options are defensible, or none is right, say so with a low confidence rather than guessing boldly.
+Answer every item below independently. For each, pick the ONE best option by its index, and say how sure you are (0 to 1). When no option is right, or two are equally defensible, the item is broken: set "pick" to -1, with your confidence that it is broken. Never guess boldly between options you cannot separate.
 ${
   p.contextHidden
     ? 'Also set "unstated": true when an item points at material it does not include ("in the example", "the section", "the text above") instead of stating the case it asks about — it is put to the learner before they have read anything.'

@@ -6,7 +6,7 @@
 // Never cached, for the same reason `judge` isn't: the payload is an answer to
 // one learner's own words about one arbitrary substring of the prose. Two
 // learners highlighting the same sentence have not asked the same thing.
-import { arr, languageNote, obj, str, user } from "./common";
+import { arr, languageNote, learnerText, obj, str, user } from "./common";
 import { Language } from "@/lib/i18n";
 import { generateJson, streamJsonObjectsProgressive } from "@/lib/server/openrouter";
 import { StreamFrame } from "@/lib/server/stream";
@@ -52,12 +52,10 @@ THE SECTION THEY ARE READING:
 ${p.section}
 
 WHAT THEY HIGHLIGHTED:
-"""
-${p.selection}
-"""
+${learnerText("selection", p.selection)}
 
 THEIR QUESTION:
-${asked || "(none — they tapped “explain this”, so explain the highlighted passage.)"}
+${asked ? learnerText("question", asked) : "(none — they tapped “explain this”, so explain the highlighted passage.)"}
 
 Answer THAT question, about THAT passage. Rules:
 - Answer the question actually asked. Do not restate the passage back at them,
@@ -81,7 +79,7 @@ export async function generatePassage(params: PassageParams): Promise<string[]> 
 
 Return JSON:
 {
-  "answer": ["paragraph 1", "paragraph 2"]   // 1-4 short paragraphs
+  "answer": ["paragraph 1", "paragraph 2"]   // 2-3 short paragraphs
 }`,
     ),
     validatePassage,

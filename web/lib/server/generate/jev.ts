@@ -61,10 +61,15 @@ export async function jevSolve(p: {
     p.items.map((it, n) => {
       const pick = a[`pick_${n}`] as Extract<Answer, { type: "choice" }> | undefined;
       const unstated = sureNoul(a[`unstated_${n}`]) === true;
+      // A sure "none" (no option right, or two) is a broken key, and disputes
+      // the item as surely as a sure wrong pick does.
       const solved =
-        pick?.type === "choice" && pick.choice !== "none"
-          ? { pick: Number(pick.choice), confidence: pick.confidence }
-          : { pick: -1, confidence: 0 };
+        pick?.type !== "choice"
+          ? { pick: -1, confidence: 0 }
+          : {
+              pick: pick.choice === "none" ? -1 : Number(pick.choice),
+              confidence: pick.confidence,
+            };
       return [it.id, { ...solved, ...(unstated ? { unstated } : null) }];
     }),
   );

@@ -166,9 +166,16 @@ describe("perform", () => {
     ).toBe(false);
   });
 
-  it("passes a right run that left out one or two steps", () => {
-    expect(performPassed(reported({ s1: "good", s2: "skipped" }), content)).toBe(true);
-    expect(performPassed(reported({ s1: "good" }), content)).toBe(true);
+  it("passes a right run that left out only steps nothing depends on", () => {
+    expect(performPassed(reported({ s1: "good", s2: "good" }), content)).toBe(true);
+    expect(
+      performPassed(reported({ s1: "good", s2: "good", s3: "skipped" }), content),
+    ).toBe(true);
+  });
+
+  it("fails a run that skipped a load-bearing step, however right the rest", () => {
+    expect(performPassed(reported({ s1: "good", s2: "skipped" }), content)).toBe(false);
+    expect(performPassed(reported({ s3: "good" }), content)).toBe(false);
   });
 
   it("fails a run with nothing carried out", () => {

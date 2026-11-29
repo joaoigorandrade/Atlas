@@ -135,9 +135,8 @@ export interface GenerateBody {
   answer?: string;
   /** judge-feynman / judge-recite: the rubric the answer is diffed against. */
   rubric?: Array<{ subPoint: string; mustConvey: string[] }>;
-  /** judge-recall: the brief they worked from, and whether they took the cue. */
+  /** judge-recall: the card's question side. */
   brief?: string;
-  cued?: boolean;
   /** judge-produce: the recognizer's confidence in the weakest span (W1.1). */
   confidence?: number;
   /** judge-perform: the case the run was carried out on, and their drawing. */

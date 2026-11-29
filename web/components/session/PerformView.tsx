@@ -80,12 +80,14 @@ export default function PerformView({
   const passed = performPassed(session, content);
   const broken = performBroken(session, content);
   const missed = performSkipped(session, content);
-  // One fix in place per case; after that a failure gets a new case.
-  const canFix = session.reported && !passed && !session.fixing;
-  // The second miss on a case shows the key for what broke: the re-run is a
-  // new case, so seeing this one's answer teaches without giving the next away.
-  const owed = new Set((broken.length ? broken : missed).map((s) => s.id));
-  const reveal = session.reported && !passed && !!session.fixing;
+  // A run that only left steps out is fixed in place as often as it takes:
+  // nothing in it is wrong, so there is nothing a new case would retest. A
+  // wrong result gets one fix in place; after that, a new case.
+  const canFix = session.reported && !passed && (!session.fixing || !broken.length);
+  // The second wrong run on a case shows the key for what broke: the re-run is
+  // a new case, so seeing this one's answer teaches without giving the next away.
+  const owed = new Set(broken.map((s) => s.id));
+  const reveal = session.reported && !passed && !!session.fixing && broken.length > 0;
   const field = useRef<HTMLTextAreaElement>(null);
   const empty = busy || !(session.work.trim() || session.sketch);
 

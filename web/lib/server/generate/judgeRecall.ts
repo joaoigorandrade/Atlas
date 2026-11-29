@@ -4,16 +4,8 @@
 // not eloquence: a terse correct answer scores as well as a fluent one. The
 // judge only *suggests* a grade; the learner confirms it.
 
-import { languageNote } from "./common";
-import {
-  JUDGE_SYSTEM,
-  judgeStream,
-  learnerText,
-  verdictPrefix,
-  VERDICT_FIRST_SHAPE,
-  validateFeynmanJudgement,
-  type FeynmanJudgement,
-} from "./judge";
+import { languageNote, learnerText } from "./common";
+import { JUDGE_SYSTEM, validateFeynmanJudgement, type FeynmanJudgement } from "./judge";
 import { Language } from "@/lib/i18n";
 import { ChatMessage } from "@/lib/server/openrouter";
 import { StreamFrame } from "@/lib/server/stream";
@@ -23,47 +15,47 @@ import { judgeOnce } from "./judgeStream";
 export interface JudgeRecallParams {
   topic: string;
   nodeLabel: string;
-  /** The brief they actually worked from. */
+  /** The card's question side (a cloze shows its blank as ___). */
   brief: string;
+  /** What must come back — one row per answer the card asks for. */
   rubric: Array<{ subPoint: string; mustConvey: string[] }>;
-  /** True when they took the scaffold — a cued retrieval, and the reaction
-   *  should say so rather than congratulate an unaided one. */
-  cued?: boolean;
   written: string;
   language?: Language;
 }
 
 function recallJudgeMessages(params: JudgeRecallParams): ChatMessage[] {
-  const { topic, nodeLabel, brief, rubric, written, cued, language = "en" } = params;
+  const { topic, nodeLabel, brief, rubric, written, language = "en" } = params;
   const rows = rubric
-    .map((r, i) => `${i}. ${r.subPoint} — must bring back: ${r.mustConvey.join("; ")}`)
+    .map((r, i) => `${i}. ${r.subPoint} — the card's answer: ${r.mustConvey.join("; ")}`)
     .join("\n");
   return [
     JUDGE_SYSTEM,
     {
       role: "user",
-      content: `The learner just wrote down, from memory and with nothing in front of them, everything they could still produce about "${nodeLabel}" (topic: ${topic}).
+      content: `A learner is reviewing a flashcard on "${nodeLabel}" (topic: ${topic}). They saw only the card's question and answered from memory, before turning it over.
 
-They were asked: """${brief}"""
-They were NOT shown the rubric below.${cued ? "\nThey took a one-sentence cue before writing, so this is a CUED retrieval — say so plainly in your reaction rather than treating it as unaided." : ""}
+The card's question:
+<card_question>
+${brief}
+</card_question>
 
-Rubric — what a complete retrieval brings back:
+What the back of the card says must come back:
 ${rows}
 
-What they wrote, verbatim:
+Their answer, verbatim:
 ${learnerText("answer", written)}
 
-Rule every row, by index:
-- "good": their own words genuinely deliver it. Their wording and order are their own — this is NOT a keyword match, and a spelling or accent difference in a name is not a miss.
-- "skipped": it never came back at all — they simply did not retrieve it.
-- "confused": it came back wrong — they retrieved something, and what they retrieved is incorrect.
-On "skipped" and "confused", quote their own words that earned it in \`quote\` — the exact fragment, under 20 words. For a row they never touched, leave \`quote\` empty.
+Rule every row, by index, against what the card's question ASKS:
+- "good": their answer delivers what the question asks for. Their wording is their own — this is NOT a keyword match. A spelling or accent difference in a name is not a miss, and a detail on the back that the question never asked for is not owed.
+- "skipped": they did not produce it — no answer, "I don't know", or an answer that leaves out a part the question explicitly asks for (a condition, a unit, a second item).
+- "confused": what they produced is wrong.
+On "skipped" and "confused", quote in \`quote\` the exact fragment of their answer the ruling rests on, under 20 words; leave it empty when they wrote nothing for that row.
 
-Return \`jargon\` as an empty array. Unpacked terminology is Feynman's finding, not this one: here a technical term used correctly IS successful retrieval.
+Return \`jargon\` as an empty array.
 
-In \`response\`, 2-4 sentences to the learner, quoting their actual words. Retrieval is the signal, not eloquence: a terse correct answer is a good one, and a fluent answer missing a row is still missing it. Name what came back and what did not.
+In \`response\`, one sentence to the learner, quoting their words: what came back, or what was missing or wrong.
 
-Return JSON: {"verdicts": [{"i": 0, "quote": "...", "verdict": "good" | "skipped" | "confused"}, ...one per rubric row], "response": "...", "jargon": []}${languageNote(language)}`,
+Return JSON: {"verdicts": [{"i": 0, "quote": "...", "verdict": "good" | "skipped" | "confused"}, ...one per row], "response": "...", "jargon": []}${languageNote(language)}`,
     },
   ];
 }
@@ -77,15 +69,9 @@ export async function judgeRecall(params: JudgeRecallParams): Promise<FeynmanJud
   );
 }
 
-export function judgeRecallStream(
+/** One frame, the full judgement: no client acts on an early verdict. */
+export async function* judgeRecallStream(
   params: JudgeRecallParams,
 ): AsyncGenerator<StreamFrame> {
-  const count = params.rubric.length;
-  return judgeStream<FeynmanJudgement>(recallJudgeMessages(params), {
-    firstShape: VERDICT_FIRST_SHAPE,
-    first: verdictPrefix(count),
-    full: validateFeynmanJudgement(count),
-    label: "judge-recall",
-    decided: decideRubric("recall", { ...params, text: params.written }),
-  });
+  yield { p: "judgement", v: await judgeRecall(params) };
 }

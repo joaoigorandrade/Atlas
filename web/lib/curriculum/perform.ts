@@ -55,7 +55,7 @@ export interface PerformStep {
   /** What the learner's work has to show for this step to count as run. */
   mustShow: string[];
   /** True when getting this step wrong invalidates everything after it. The
-   *  gate leans on this: a run can omit a check and still be a run. */
+   *  gate requires it: a run can omit a check, never a load-bearing step. */
   loadBearing: boolean;
 }
 
@@ -193,14 +193,17 @@ export function performSkipped(
 }
 
 /**
- * Perform's gate. Only a mistake fails: any step carried out with a wrong
- * result is a failed run. A right run that leaves out one or two steps
- * passes (ponytail: flat allowance; scale it with step count if 6-step runs
- * prove too loose), as long as something was actually run.
+ * Perform's gate. Any step carried out with a wrong result fails the run, and
+ * so does any load-bearing step not carried out right: everything after it
+ * rests on it. A right run may leave out up to two of the other steps (a
+ * units or plausibility check) and still pass (ponytail: flat allowance; scale
+ * it with step count if 6-step runs prove too loose).
  */
 export function performPassed(session: PerformSession, content: PerformContent): boolean {
   if (!content.steps.length) return session.reported;
   if (performBroken(session, content).length) return false;
+  if (content.steps.some((s) => s.loadBearing && session.ran[s.id] !== "good"))
+    return false;
   if (!content.steps.some((s) => session.ran[s.id] === "good")) return false;
   return performSkipped(session, content).length <= PERFORM_SKIP_ALLOWANCE;
 }
@@ -214,11 +217,12 @@ const PERFORM_COPY = {
     placeholder: "Work it through — show each step and what it gives you…",
     passed: "Executed under real conditions — the procedure is yours.",
     brokeAt: "The run breaks at a step. A wrong result is a failed run of it.",
-    thin: "Too much of the run is missing.",
+    thin: "The run is missing a step it needs.",
     steps: "The steps",
     rerun: "Run it again →",
     fix: "Fix it on this case →",
-    fixing: (steps: string) => `Fix what broke, then submit again: ${steps}.`,
+    fixing: (steps: string) =>
+      `Only these steps need work — fix or add them, then submit again: ${steps}.`,
     lastBroke: (steps: string) => `A new case. Last run broke at: ${steps}.`,
     submit: "Submit the run →",
     stuck: "Where do I start?",
@@ -241,11 +245,12 @@ const PERFORM_COPY = {
     placeholder: "Resolva — mostre cada passo e o que ele produz…",
     passed: "Executado em condições reais — o procedimento é seu.",
     brokeAt: "A execução quebra num passo. Resultado errado é passo falhado.",
-    thin: "Falta muito da execução.",
+    thin: "Falta um passo de que a execução precisa.",
     steps: "Os passos",
     rerun: "Executar de novo →",
     fix: "Corrigir neste caso →",
-    fixing: (steps: string) => `Corrija o que quebrou e envie de novo: ${steps}.`,
+    fixing: (steps: string) =>
+      `Só estes passos precisam de ajuste — corrija ou complete e envie de novo: ${steps}.`,
     lastBroke: (steps: string) => `Um caso novo. A última execução quebrou em: ${steps}.`,
     submit: "Enviar a execução →",
     stuck: "Por onde começo?",

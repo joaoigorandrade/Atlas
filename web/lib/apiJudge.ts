@@ -74,7 +74,6 @@ export function fetchJudgeRecall(
     topic: string;
     nodeLabel: string;
     brief: string;
-    cued?: boolean;
     rubric: Array<{ subPoint: string; mustConvey: string[] }>;
     answer: string;
     language?: Language;
