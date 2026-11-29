@@ -2,7 +2,7 @@
   "default": 400,
   "files": {
     "components/AtlasApp.tsx": 801,
-    "components/DashboardScreen.tsx": 497,
+    "components/DashboardScreen.tsx": 488,
     "components/analytics/CalibrationView.tsx": 648,
     "components/atlas/useGeneration.ts": 502,
     "components/atlas/useRunState.ts": 675,

@@ -12,6 +12,7 @@ import { STRINGS } from "@/components/dashboardScreenCopy";
 import ContinentShelf from "@/components/ContinentShelf";
 import { HeroCard } from "@/components/dashboard/HeroCard";
 import { TodayPlan } from "@/components/dashboard/TodayPlan";
+import { Voyage } from "@/components/dashboard/Voyage";
 import type { DayItem } from "@/lib/dailyPlan";
 import type { Continents } from "@/components/atlas/useContinents";
 
@@ -126,17 +127,7 @@ export default function DashboardScreen({
   const activePct = maps.find((m) => m.subject === activeSubject)?.masteryPct ?? 0;
 
   return (
-    <div
-      data-testid="screen-dashboard"
-      className="at-paper"
-      style={{
-        position: "absolute",
-        inset: 0,
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
-      }}
-    >
+    <Voyage>
       <Masthead kicker={<CompassRose size={20} />} title="Atlas" style={{ gap: 10 }}>
         <div
           style={{
@@ -300,7 +291,7 @@ export default function DashboardScreen({
           </div>
         </div>
       </div>
-    </div>
+    </Voyage>
   );
 }
 
