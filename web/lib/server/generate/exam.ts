@@ -43,7 +43,7 @@ const DIFFICULTY_NOTE: Record<ExamDifficulty, string> = {
   easy: "EASY: recognition and core understanding — what a concept is, when it applies, its key facts. One step of thought. Distractors are clearly wrong to anyone who learned the concept, but still plausible to someone who did not.",
   medium:
     "MEDIUM: application — a short concrete scenario or worked case the learner has to apply the concept to. Distractors are the answers a common misconception or a skipped step would produce.",
-  hard: "HARD: exam-grade — multi-step reasoning, an unfamiliar case, edge conditions, or a question that combines the tagged concept with another one on the map. Every distractor is the result of a specific, tempting mistake; none is eliminable by wording alone.",
+  hard: "HARD: exam-grade — multi-step reasoning, an unfamiliar case, edge conditions, or a question that combines the tagged concept with another concept listed above. Every distractor is the result of a specific, tempting mistake; none is eliminable by wording alone.",
 };
 
 /** Fisher–Yates over the options, carrying the key with it. */
@@ -59,6 +59,11 @@ function shuffled(opts: string[], correctIndex: number, rand: () => number) {
 /** A question as the model wrote it, checked but not yet on the paper. */
 type Draft = Omit<ExamQuestion, "id">;
 
+/** Options that lean on the others, or on where they sit — which the shuffle
+ *  breaks — in either language the paper is written in. */
+const LEANS_ON_OTHERS =
+  /\b(all|none|both) of (the above|these|them)\b|\b(todas|nenhuma) (as|das) (anteriores|alternativas|acima)\b|\b(both|ambas) [A-D]\b|\b(option|opção|alternativa|letra) [A-D]\b|^\s*(both|ambas)\b/i;
+
 /** One question's shape — the concept must be one the paper is about. */
 export function checkQuestion(raw: unknown, at: string, ids: ReadonlySet<string>): Draft {
   const r = obj(raw, at);
@@ -71,10 +76,18 @@ export function checkQuestion(raw: unknown, at: string, ids: ReadonlySet<string>
   );
   if (new Set(opts.map((o) => o.toLowerCase())).size !== opts.length)
     fail(`${at}.opts must be four different answers`);
+  for (const [j, o] of opts.entries())
+    if (LEANS_ON_OTHERS.test(o))
+      fail(
+        `${at}.opts[${j}] leans on the other options or their position ("${o.slice(0, 60)}") — the options are shuffled; write an answer that stands alone`,
+      );
   const key = r.correctIndex;
   if (typeof key !== "number" || !Number.isInteger(key) || key < 0 || key >= EXAM_OPTIONS)
     fail(`${at}.correctIndex must be an integer 0-${EXAM_OPTIONS - 1}`);
-  return { nodeId, q, opts, correctIndex: key, explain: str(r.explain, `${at}.explain`) };
+  const explain = str(r.explain, `${at}.explain`);
+  if (/\b(option|opção|alternativa|letra) [A-D]\b/i.test(explain))
+    fail(`${at}.explain names an option by its letter — the options are shuffled`);
+  return { nodeId, q, opts, correctIndex: key, explain };
 }
 
 /**
@@ -256,7 +269,8 @@ Difficulty — ${DIFFICULTY_NOTE[difficulty]}
 Rules:
 - Every question stands on its own: a learner reads only that question, never the others.
 - Never ask about a concept that is not listed, and never test trivia about the course itself ("which concept comes first").
-- Options are parallel in length and form; never "all of the above" or "none of the above"; the right one must not be the longest or the most qualified by habit.
+- Options are parallel in length and form; never "all of the above", "none of the above" or "both"; the right one must not be the longest or the most qualified by habit.
+- The options are shuffled after you write them: never refer to one by letter, number or position (in the question, in an option, or in \`explain\`), and no option may mention another.
 - Write \`work\` first: solve the question in full and check the arithmetic. Then write the options so exactly ONE matches your result, and set \`correctIndex\` to it. If your result matches no option, or more than one, rewrite the options — never ship a key your own working disagrees with.
 - \`explain\` agrees with \`correctIndex\` and says in 1-2 sentences why the right answer is right and what mistake the most tempting wrong one makes.
 - Questions on the same concept test different things.

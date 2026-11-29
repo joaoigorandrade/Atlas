@@ -312,3 +312,30 @@ describe("the exam job", () => {
     expect(() => resolveJob({ kind: "exam", topic: "Statistics" })).toThrow(/pool/);
   });
 });
+
+describe("checkQuestion", () => {
+  const ids = new Set(["n0"]);
+  const q = (opts: string[], explain = "Because the rule says so.") => ({
+    nodeId: "n0",
+    q: "Which holds?",
+    opts,
+    correctIndex: 0,
+    explain,
+  });
+  it("refuses options that lean on the others or on their position", async () => {
+    const { checkQuestion } = await import("@/lib/server/generate/exam");
+    for (const bad of [
+      "All of the above",
+      "Nenhuma das anteriores",
+      "Both A and C",
+      "Ambas",
+    ])
+      expect(() => checkQuestion(q(["x", "y", "z", bad]), "q0", ids)).toThrow(/leans on/);
+    expect(() =>
+      checkQuestion(q(["x", "y", "z", "w"], "Option B is a trap."), "q0", ids),
+    ).toThrow(/letter/);
+    expect(checkQuestion(q(["2 A", "3 A", "4 A", "6 A"]), "q0", ids).opts).toHaveLength(
+      4,
+    );
+  });
+});
