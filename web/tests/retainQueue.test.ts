@@ -27,7 +27,13 @@ import {
   toReviewCard,
   type StoredCard,
 } from "@/lib/fsrs";
-import { dealableCount, hasReviewWork, todaysQueue } from "@/lib/fsrsQueue";
+import {
+  dealableCount,
+  hasReviewWork,
+  spreadSiblings,
+  todaysQueue,
+} from "@/lib/fsrsQueue";
+import { validateRetain } from "@/lib/server/generate";
 import { seedDrafted } from "@/components/atlas/retainDraft";
 import { cardProblem } from "@/lib/server/cardShape";
 
@@ -271,5 +277,31 @@ describe("card writes, checked at the door", () => {
     expect(cardProblem({ ...ok, cloze: ["one"] })).toBe("card_cloze");
     expect(cardProblem({ ...ok, fsrs: { due: "never" } })).toBe("card_fsrs");
     expect(cardProblem(null)).toBe("card_shape");
+  });
+});
+
+describe("sibling cards", () => {
+  it("are tagged by the fact they ask about, per node", () => {
+    const card = {
+      type: "why",
+      node: "n1",
+      front: "Why does it hold?",
+      back: "Because.",
+      reExplain: "Trace it once. What forces it?",
+      atom: "Hour Zero",
+    };
+    const out = validateRetain(8, new Set(["n1"]))({ cards: [card] });
+    expect(out.cards[0].atoms).toEqual(["n1:hour zero"]);
+  });
+
+  it("are never dealt back to back, and the order is otherwise kept", () => {
+    const c = (id: string, atom?: string) => ({ id, ...(atom ? { atoms: [atom] } : {}) });
+    const order = spreadSiblings([c("a", "x"), c("b", "x"), c("c", "y"), c("d")]);
+    expect(order.map((x) => x.id)).toEqual(["a", "c", "b", "d"]);
+    // Nothing to spread them with: they stay, rather than vanish.
+    expect(spreadSiblings([c("a", "x"), c("b", "x")]).map((x) => x.id)).toEqual([
+      "a",
+      "b",
+    ]);
   });
 });

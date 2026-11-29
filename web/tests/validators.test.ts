@@ -6,15 +6,15 @@ import {
   mapNodeBounds,
   validateGraphPart,
   validateMapConcept,
-  RETAIN_CARD_BOUNDS,
-  retainCardBounds,
+  nodeDeckBand,
+  RETAIN_NODE_CARD_MAX,
   retainNodes,
   validateRetain,
   validateScopeOffer,
   validateSummary,
 } from "@/lib/server/generate";
 import {} from "@/lib/server/generate/common";
-import { graphFromMapNodes, RETAIN_DRAFT_NODES } from "@/lib/curriculum";
+import { graphFromMapNodes } from "@/lib/curriculum";
 import { migrateConsume, type LegacyConsumeChunk } from "@/lib/contentMigrate";
 
 // ---- curriculum map: DAG + scoping --------------------------------------------
@@ -566,25 +566,17 @@ describe("validateRetain", () => {
   });
 });
 
-describe("retainCardBounds", () => {
-  it("never asks for more cards than a draft's worth of nodes", () => {
-    // Both clients slice their uncovered nodes to `RETAIN_DRAFT_NODES` before
-    // calling, precisely because the band stops there — asking for thirty
-    // returned eight over whichever nodes the model picked.
-    expect(RETAIN_CARD_BOUNDS.max).toBe(RETAIN_DRAFT_NODES);
-    expect(retainCardBounds(RETAIN_DRAFT_NODES * 4).max).toBe(RETAIN_DRAFT_NODES);
+describe("nodeDeckBand", () => {
+  it("never asks under seven cards a section, whatever Jev picked", () => {
+    expect(nodeDeckBand(3).min).toBe(21);
+    expect(nodeDeckBand(2, [5, 7])).toEqual({ min: 14, max: 19 });
+    expect(nodeDeckBand(1, [12, 15])).toEqual({ min: 12, max: 16 });
+    // A node sent without its key ideas is one section.
+    expect(nodeDeckBand(0).min).toBe(7);
   });
 
-  it("asks for about one card per node in rotation", () => {
-    expect(retainCardBounds(5)).toEqual({ min: 4, max: 6 });
-  });
-
-  it("never asks below the floor or above the ceiling", () => {
-    // One new node asks for one card (two if it holds two facts) — never a
-    // padded third cut at the same fact.
-    expect(retainCardBounds(1)).toEqual({ min: 1, max: 2 });
-    expect(retainCardBounds(2)).toEqual({ min: 1, max: 3 });
-    expect(retainCardBounds(30)).toEqual({ min: 7, max: 8 });
+  it("stays inside one draft's cap", () => {
+    expect(nodeDeckBand(4, [16, 20]).max).toBeLessThanOrEqual(RETAIN_NODE_CARD_MAX);
   });
 });
 

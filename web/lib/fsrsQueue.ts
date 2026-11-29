@@ -18,11 +18,28 @@ const DAY_MS = 86_400_000;
  */
 export function todaysQueue(cards: StoredCard[], now: Date = new Date()): StoredCard[] {
   const due = dueCards(cards, now);
-  return [
+  return spreadSiblings([
     ...due.filter((c) => queueOf(c) === "learning"),
     ...due.filter((c) => queueOf(c) === "review"),
     ...due.filter((c) => queueOf(c) === "new"),
-  ];
+  ]);
+}
+
+/**
+ * Cards on the same fact, asked from another angle (the same `atoms` key),
+ * never back to back: the first hands the second its answer. Otherwise the
+ * order is kept — the next card is the earliest one that is not the last
+ * one's sibling (ponytail: O(n²), fine for a day's deck).
+ */
+export function spreadSiblings<T extends { atoms?: string[] }>(cards: T[]): T[] {
+  const left = [...cards];
+  const out: T[] = [];
+  while (left.length) {
+    const last = out[out.length - 1]?.atoms?.[0];
+    const at = last ? left.findIndex((c) => c.atoms?.[0] !== last) : 0;
+    out.push(...left.splice(Math.max(at, 0), 1));
+  }
+  return out;
 }
 
 /** Every card today deals: what the queue chip and the daily plan count. */
