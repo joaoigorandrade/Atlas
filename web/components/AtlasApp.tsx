@@ -628,8 +628,8 @@ export default function AtlasApp({
           onBack={run.maps.length || mapsFailed ? enterDashboard : undefined}
           upload={upload}
           scopes={scopes}
-          onPickScope={pickScope}
-          onChartContinent={continents.chartAll}
+          onPickScope={continents.chartFrom}
+          onJustGo={() => pickScope(form.topic.trim(), null, true)}
         />
       )}
 

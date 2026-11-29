@@ -121,19 +121,13 @@ export const shareable = async (
 
 // ---- 9. node kind and cell backstop -----------------------------------------
 
-const IMPORTANCE = {
-  core: "The goal rests on it: a hub many others build on, or a capstone. Must be MASTERED.",
-  working: "Must be USED to reach the core, not mastered: a tool, a stepping stone.",
-  peripheral: "Context only to RECOGNISE: a term, a detail, a side branch.",
-};
 const DIFFICULTY = {
   easy: "Lands on first explanation for a newcomer who holds its prerequisites.",
   medium: "Neither easy nor one of the few that genuinely resist.",
   hard: "Genuinely resists: counter-intuitive, many moving parts, a classic stumbling block.",
 };
 
-/** Re-checks every node's kind and cell; a sure disagreement wins, and the
- *  cell is pulled back into the goal's allowed set as `clampCell` always does. */
+/** Re-checks every node's kind and difficulty; a sure disagreement wins. */
 export async function backstopAxes(
   nodes: MapNode[],
   p: { topic: string; goal?: GoalKind },
@@ -145,7 +139,6 @@ export async function backstopAxes(
       const a = await decide(
         {
           topic: p.topic,
-          learner_goal: p.goal ?? "mastery",
           concept: n.label,
           summary: n.summary,
           concepts_that_build_on_it: builtOn(n.id),
@@ -158,10 +151,6 @@ export async function backstopAxes(
             procedure: "An ordered sequence the learner carries out.",
             principle: "A causal relation or mechanism: predict what changes.",
           }),
-          importance: choice(
-            "How far must the learner take this concept, for this goal?",
-            IMPORTANCE,
-          ),
           difficulty: choice(
             "How hard is it for a newcomer who holds its prerequisites?",
             DIFFICULTY,
@@ -170,23 +159,11 @@ export async function backstopAxes(
         "map-axes",
       );
       const kind = (sureChoice(a?.kind) ?? n.kind) as MapNode["kind"];
-      const importance = (sureChoice(a?.importance) ??
-        n.importance) as MapNode["importance"];
       const difficulty = (sureChoice(a?.difficulty) ??
         n.difficulty) as MapNode["difficulty"];
-      // Every concept is something to use; only difficulty is Jev's to move.
-      const next = {
-        ...n,
-        kind,
-        importance: importance && ("working" as const),
-        difficulty,
-      };
-      if (
-        next.kind !== n.kind ||
-        next.importance !== n.importance ||
-        next.difficulty !== n.difficulty
-      )
-        changed++;
+      // Every concept is "working"; kind and difficulty are Jev's to move.
+      const next = { ...n, kind, importance: "working" as const, difficulty };
+      if (next.kind !== n.kind || next.difficulty !== n.difficulty) changed++;
       return next;
     }),
   );
@@ -231,7 +208,8 @@ export async function placeInContinent(
 const GLANCE_SIZE = {
   "1": "The question is one idea: its direct answer is the whole of it.",
   "2": "The answer plus one concept that deepens or applies it, without which the answer stays hollow.",
-  "3": "The answer genuinely has separate parts a newcomer needs before using it once.",
+  "3": "The answer genuinely has a few separate parts a newcomer needs before using it.",
+  "4": "The answer has four separate parts a newcomer needs: the essentials of a wider topic.",
 };
 const MAP_SIZE = {
   "5-7": "One technique or one mechanism.",

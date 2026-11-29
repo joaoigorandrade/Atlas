@@ -51,6 +51,14 @@ export function asLanguageTag(raw: unknown): string | null {
   return m ? `${m[1].toLowerCase()}-${m[2].toUpperCase()}` : null;
 }
 
+/** A header the model just wrote: as `asMapMeta`, but a target language only
+ *  on a language topic — a copied example would otherwise tell every pass on a
+ *  physics map to write its phrases in Spanish. Stored rows keep theirs. */
+export function asWrittenMapMeta(raw: unknown): MapMeta {
+  const meta = asMapMeta(raw);
+  return meta.domain === "performative" ? meta : { ...meta, targetLanguage: null };
+}
+
 /** Lenient in every field: a missing or garbled header costs the map its
  *  axes, never the map. */
 export function asMapMeta(raw: unknown): MapMeta {

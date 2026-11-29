@@ -173,9 +173,9 @@ export function useContinents(
     enterMap: switchMap,
     /** Build one uncharted scope into its continent — onboarding's own path. */
     chart: (continentId: string, label: string) => pickScope(label, continentId),
-    /** Every offer of a too-broad topic as one continent: build the first now,
-     *  and leave the rest as uncharted land to chart from the continent. */
-    chartAll: () => {
+    /** A picked offer of a too-broad topic seeds a continent named after it:
+     *  the pick is built now, the other offers wait on it as uncharted land. */
+    chartFrom: (label: string) => {
       if (!scopes?.length) return;
       void write(async () => {
         const c = await createContinent({
@@ -183,7 +183,7 @@ export function useContinents(
           scopes,
           topicIds: [],
         });
-        pickScope(scopes[0].label, c.id);
+        pickScope(label, c.id);
       });
     },
     exit: () => setScreen("dashboard"),

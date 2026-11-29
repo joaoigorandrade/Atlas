@@ -41,9 +41,10 @@ interface WelcomeScreenProps {
   upload: OutlineUpload;
   /** Scoped sub-map offers when the topic was too broad, else null (#30). */
   scopes: ScopeOffer[] | null;
+  /** Build one offer; the rest wait on its continent (`useContinents.chartFrom`). */
   onPickScope: (label: string) => void;
-  /** Take every offer at once, as one continent (`useContinents.chartAll`). */
-  onChartContinent: () => void;
+  /** "Só ir": build the whole topic as its essential four. */
+  onJustGo: () => void;
 }
 
 export default function WelcomeScreen({
@@ -54,7 +55,7 @@ export default function WelcomeScreen({
   upload,
   scopes,
   onPickScope,
-  onChartContinent,
+  onJustGo,
 }: WelcomeScreenProps) {
   const t = useT(STRINGS);
   const ready = form.topic.trim().length > 0;
@@ -138,7 +139,7 @@ export default function WelcomeScreen({
                 topic={form.topic}
                 scopes={scopes}
                 onPick={onPickScope}
-                onChartAll={onChartContinent}
+                onJustGo={onJustGo}
               />
             </div>
           )}

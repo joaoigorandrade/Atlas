@@ -66,7 +66,9 @@ const MAP: Array<[string, string, string[], NodeKind, NodeDifficulty]> = [
   ["worked-cases", "Worked cases", ["core-rule"], "procedure", "medium"],
 ];
 
-const TOO_BROAD = { scopes: ["Stars", "Cells"].map((l) => ({ label: l, note: l })) };
+const TOO_BROAD = {
+  scopes: ["Stars", "Cells", "Atoms"].map((l) => ({ label: l, note: l })),
+};
 
 /** Column = topological depth, row = position within it — the same left-to-right
  *  reading the real layout produces, without the layout pass. */

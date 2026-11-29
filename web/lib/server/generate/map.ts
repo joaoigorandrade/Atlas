@@ -2,6 +2,7 @@
 import { arr, fail, languageNote, obj, slug, str, user } from "./common";
 import {
   ABOUT_SHAPE,
+  MAP_OPENING,
   NODE_SHAPE,
   graphShape,
   mapContext,
@@ -17,19 +18,22 @@ import {
   nodeAxes,
   LADDER,
   type GoalKind,
-  asMapMeta,
+  asWrittenMapMeta,
   graphFromMapNodes,
   type MapMeta,
 } from "@/lib/curriculum";
 import { noteChain, withSyllabus } from "./mapSyllabus";
 import { backstopAxes, sizeMap } from "./jev";
 
-/** The request's band, its asked range narrowed to Jev's pick when it is sure.
- *  The validator bounds stay wide, so a wrong pick can never fail a map. */
+/** The request's band, its asked range narrowed to Jev's pick. "Só ir" is the
+ *  essential four by definition. The validator bounds stay wide, so a wrong
+ *  pick can never fail a map. */
 async function sizedBounds(params: MapParams) {
   const bounds = boundsFor(params);
-  const ask = await sizeMap(params);
-  return ask ? { bounds: { ...bounds, ask }, sized: true } : { bounds, sized: false };
+  const ask = params.essentials
+    ? ([bounds.max, bounds.max] as [number, number])
+    : await sizeMap(params);
+  return { bounds: ask ? { ...bounds, ask } : bounds };
 }
 import {
   claim,
@@ -54,8 +58,8 @@ export interface CurriculumMapPayload {
   meta?: MapMeta;
 }
 
-/** A scoped sub-map offer returned instead of a map when the topic is too
- *  broad to be one coherent 12-18 node map (#30). */
+/** A scoped sub-map offer returned instead of a map when the topic's
+ *  essentials need more than one map's four concepts (#30). */
 export interface ScopeOffer {
   label: string;
   note: string;
@@ -110,12 +114,12 @@ function layoutGraph(rawNodes: RawConcept[], edges: ConceptEdge[]): ConceptNode[
   });
 }
 
-/** The 2-3 scoped sub-map offers a too-broad topic comes back with instead of
+/** The 3-5 scoped sub-map offers a too-broad topic comes back with instead of
  *  a mush map, or null when this payload isn't one. */
 export function validateScopeOffer(raw: unknown): ScopeOffer[] | null {
   const root = obj(raw, "payload");
   if (root.tooBroad !== true) return null;
-  return arr(root.scopes, "scopes", 2, 3).map((v, i) => {
+  return arr(root.scopes, "scopes", 3, 5).map((v, i) => {
     const s = obj(v, `scopes[${i}]`);
     return {
       label: str(s.label, `scopes[${i}].label`),
@@ -135,7 +139,7 @@ export function validateGraphPart(
   // Only a header the model wrote: a defaulted one would stamp `general` over
   // a topic the map never classified, and the streamed and single-shot maps
   // must assemble to the same payload whether or not it came.
-  const meta = root.about ? asMapMeta(root.about) : undefined;
+  const meta = root.about ? asWrittenMapMeta(root.about) : undefined;
   const seen: SeenConcepts = new Map();
   const nodes = arr(root.nodes, "nodes", bounds.min, bounds.max).flatMap((v, i) => {
     const n = inherit(obj(v, `nodes[${i}]`), meta?.domain);
@@ -217,18 +221,20 @@ export async function generateMap(
 ): Promise<CurriculumMapPayload | { scopes: ScopeOffer[] }> {
   params = await withSyllabus(params);
   const { language = "en" } = params;
-  const { bounds, sized } = await sizedBounds(params);
+  const { bounds } = await sizedBounds(params);
   const raw = await generateJson<
     | { scopes: ScopeOffer[] }
     | { nodes: RawConcept[]; edges: ConceptEdge[]; meta?: MapMeta }
   >(
     user(
-      `${mapContext(params)}
+      `${MAP_OPENING}
 
-Otherwise return JSON:
-${graphShape(bounds.ask)}
+Unless THIS MAP below says to return offers instead, return JSON:
+${graphShape()}
 
-${mapRules(bounds.ask, params.goal, sized)}${languageNote(language)}`,
+${mapRules()}
+
+${mapContext(params, bounds.ask)}${languageNote(language)}`,
     ),
     (r) => {
       const scopes = validateScopeOffer(r);
@@ -264,7 +270,7 @@ ${mapRules(bounds.ask, params.goal, sized)}${languageNote(language)}`,
 export async function* generateMapStream(params: MapParams): AsyncGenerator<StreamFrame> {
   params = await withSyllabus(params);
   const { language = "en" } = params;
-  const { bounds, sized } = await sizedBounds(params);
+  const { bounds } = await sizedBounds(params);
   let yielded = 0;
   try {
     const seen: SeenConcepts = new Map();
@@ -285,9 +291,9 @@ export async function* generateMapStream(params: MapParams): AsyncGenerator<Stre
       | (RawConcept & { prereqs: string[] })
     >(
       user(
-        `${mapContext(params)}
+        `${MAP_OPENING}
 
-Otherwise write SEPARATE top-level JSON objects, one after another — NOT
+Unless THIS MAP below says to return offers instead, write SEPARATE top-level JSON objects, one after another — NOT
 wrapped in an array or a {"nodes": [...]} object, no markdown fences, no
 numbering, no commentary before/after/between them. The FIRST object is the
 map as a whole:
@@ -296,8 +302,12 @@ Then the concepts, in prerequisite order: every concept another one depends on m
 written above it. Each object has this shape:
 ${NODE_SHAPE.slice(0, -1)}, "prereqs": ["ids of concepts already written above"]}
 
-"prereqs" is empty only for true foundations — every other concept names at
-least one. ${mapRules(bounds.ask, params.goal, sized)}${languageNote(language)}`,
+"prereqs" is empty only for the first concept and any other that needs nothing
+on this map — every other concept names at least one.
+
+${mapRules()}
+
+${mapContext(params, bounds.ask)}${languageNote(language)}`,
       ),
       (raw, index) => {
         // The too-broad answer is a single object and comes before any
@@ -305,7 +315,7 @@ least one. ${mapRules(bounds.ask, params.goal, sized)}${languageNote(language)}`
         const offers = accepted.length === 0 ? validateScopeOffer(raw) : null;
         if (offers) return { scopes: offers };
         const about = (raw as { about?: unknown } | null)?.about;
-        if (about && accepted.length === 0) return { about: asMapMeta(about) };
+        if (about && accepted.length === 0) return { about: asWrittenMapMeta(about) };
         return guard(raw, index);
       },
       { label: "curriculum-map-stream" },

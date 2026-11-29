@@ -79,9 +79,10 @@ describe("validateGraphPart", () => {
         scopes: [
           { label: "Classical Mechanics", note: "forces and motion" },
           { label: "Thermodynamics", note: "heat and entropy" },
+          { label: "Electromagnetism", note: "fields and waves" },
         ],
       }),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
     expect(validateScopeOffer(graphPayload(chainEdges))).toBeNull();
   });
 });

@@ -92,7 +92,9 @@ export function useOnboarding(deps: {
    *  the offer's note — so without this the model reads it as wide again and
    *  offers to scope it a second and third time, and church history never
    *  becomes a map. Consumed at the top of `build`, with any continent it joins. */
-  const scopedRef = useRef<{ continentId: string | null } | null>(null);
+  const scopedRef = useRef<{ continentId: string | null; essentials?: boolean } | null>(
+    null,
+  );
 
   // ---- onboarding flow -------------------------------------------------
 
@@ -177,7 +179,7 @@ export function useOnboarding(deps: {
       topicId: topicRow.id ?? undefined,
       goal: formRef.current.goal,
       outline: outline ?? undefined,
-      ...(scoped ? { scoped: true } : {}),
+      ...(scoped ? (scoped.essentials ? { essentials: true } : { scoped: true }) : {}),
       language: languageRef.current,
     };
     fetchCurriculumMapStream(params, (nodes) => {
@@ -238,9 +240,13 @@ export function useOnboarding(deps: {
 
   /** A picked scope becomes the topic and builds immediately (#30). The build
    *  it triggers is marked scoped so the offer cannot come back — see
-   *  `scopedRef`. */
-  const pickScope = (label: string, continentId: string | null = null) => {
-    scopedRef.current = { continentId };
+   *  `scopedRef`. `essentials` is "Só ir": the same topic, as its essential 4. */
+  const pickScope = (
+    label: string,
+    continentId: string | null = null,
+    essentials = false,
+  ) => {
+    scopedRef.current = { continentId, essentials };
     setForm((prev) => ({ ...prev, topic: label }));
     setScopes(null);
     // formRef updates on render; build reads the ref, so defer one tick.

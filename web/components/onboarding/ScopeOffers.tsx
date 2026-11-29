@@ -1,8 +1,8 @@
 "use client";
 
-// A topic too broad for one map (#30) comes back as 2-3 scoped offers. Pick
-// one to build it alone — or take all of them as a continent: the first is
-// built now, and the rest wait on the continent as uncharted land.
+// A topic whose essentials need more than one map (#30) comes back as 3-5
+// offers. Picking one builds it and seeds a continent where the rest wait as
+// uncharted land; "Só ir" builds the whole topic as its essential four.
 
 import type { ScopeOffer } from "@/lib/api";
 import { color, font } from "@/lib/theme";
@@ -10,18 +10,15 @@ import { useT } from "@/lib/i18n";
 
 const STRINGS = {
   en: {
-    scopeIntro: (topic: string) =>
-      `"${topic}" is a continent, not a map. Pick a scoped territory to start with:`,
-    chartAll: "Chart the whole continent →",
-    chartAllNote:
-      "Build the first territory now; the rest wait on the continent, ready to chart.",
+    scopeIntro: (topic: string) => `"${topic}" is big — pick a part to start with:`,
+    justGo: "Just go →",
+    justGoNote: "One map of its four essentials, straight away.",
   },
   "pt-BR": {
     scopeIntro: (topic: string) =>
-      `"${topic}" é um continente, não um mapa. Escolha um território mais específico para começar:`,
-    chartAll: "Mapear o continente inteiro →",
-    chartAllNote:
-      "Construa o primeiro território agora; os outros esperam no continente, prontos para mapear.",
+      `"${topic}" é grande — escolha uma parte para começar:`,
+    justGo: "Só ir →",
+    justGoNote: "Um mapa com os quatro essenciais, agora mesmo.",
   },
 } as const;
 
@@ -50,12 +47,12 @@ export default function ScopeOffers({
   topic,
   scopes,
   onPick,
-  onChartAll,
+  onJustGo,
 }: {
   topic: string;
   scopes: ScopeOffer[];
   onPick: (label: string) => void;
-  onChartAll: () => void;
+  onJustGo: () => void;
 }) {
   const t = useT(STRINGS);
   return (
@@ -88,11 +85,11 @@ export default function ScopeOffers({
           />
         ))}
         <Offer
-          data-testid="action-chart-continent"
-          label={t.chartAll}
-          note={t.chartAllNote}
+          data-testid="action-just-go"
+          label={t.justGo}
+          note={t.justGoNote}
           ink={color.amberInk}
-          onClick={onChartAll}
+          onClick={onJustGo}
           style={{ ...offer, background: "none", border: `1px dashed ${color.amberInk}` }}
         />
       </div>

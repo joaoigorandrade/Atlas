@@ -47,6 +47,8 @@ export interface GenerateBody {
    *  build rather than offer to scope again (#30). Part of the cache key, and
    *  omitted unless true so ordinary builds keep their existing rows. */
   scoped?: boolean;
+  /** "Só ir": a too-broad topic taken whole, as its essential four. */
+  essentials?: boolean;
   /** Where the route files the result — never part of a cache key. `variant`
    *  separates two payloads of one kind on one node (section + lens). */
   topicId?: string;

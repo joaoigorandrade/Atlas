@@ -178,6 +178,7 @@ function buildJob(body: GenerateBody): Job {
         // always did. A scoped build genuinely asks a different prompt and
         // earns its own row rather than forking the common one.
         ...(body.scoped === true ? { scoped: true } : {}),
+        ...(body.essentials === true ? { essentials: true } : {}),
         ...neighboursAxis(body),
         // The learner's target shapes the map (W5.1); the axes the map writes
         // about itself (language, shape) are its outputs, never its key.
@@ -203,7 +204,7 @@ function buildJob(body: GenerateBody): Job {
         shape: [
           { nodes: mapNodeBounds(undefined, goal), meta: "one" },
           { nodes: mapNodeBounds(undefined, goal) },
-          { scopes: { min: 2, max: 3 } },
+          { scopes: { min: 3, max: 5 } },
         ],
       };
     }

@@ -43,7 +43,10 @@ export function deeperOf(raw: unknown): { deeper?: DepthSpec[] } {
         typeof d?.label === "string" &&
         d.label.trim() !== "" &&
         typeof d?.summary === "string" &&
-        d.summary.trim() !== "",
+        d.summary.trim() !== "" &&
+        // The shape's own example, copied: a placeholder, not a level.
+        d.label.trim().toLowerCase() !== "harder level" &&
+        d.summary.trim().toLowerCase() !== "what it adds",
     )
     .slice(0, 2)
     .map((d) => ({ label: d.label.trim(), summary: d.summary.trim() }));

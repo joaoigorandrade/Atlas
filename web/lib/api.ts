@@ -150,9 +150,9 @@ export interface CurriculumParams {
   /** Coverage share when goal is "pareto" — smaller, higher-leverage map. */
   paretoPct?: number;
   outline?: string;
-  /** This topic came from a scope the learner picked, so the too-broad offer
-   *  must not come back a second time (#30). */
+  /** A picked scope, or "Só ir" on the whole topic: no too-broad offer again (#30). */
   scoped?: boolean;
+  essentials?: boolean;
   language?: Language;
 }
 

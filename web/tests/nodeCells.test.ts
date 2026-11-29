@@ -102,11 +102,28 @@ describe("withNodeCell", () => {
   });
 });
 
-describe("axesRule", () => {
-  it("names only the cells a map may hold", async () => {
-    const { axesRule } = await import("@/lib/server/generate/mapPrompt");
-    expect(axesRule("glance")).toMatch(/working\/easy, working\/medium\./);
-    expect(axesRule("glance")).not.toMatch(/core\//);
+describe("a written map header", () => {
+  it("keeps a target language only on a language topic", async () => {
+    const { asWrittenMapMeta, asMapMeta } = await import("@/lib/curriculum");
+    const header = { domain: "formal", targetLanguage: "es-ES" };
+    expect(asWrittenMapMeta(header).targetLanguage).toBeNull();
+    expect(asMapMeta(header).targetLanguage).toBe("es-ES"); // a stored row keeps it
+    expect(asWrittenMapMeta({ ...header, domain: "performative" }).targetLanguage).toBe(
+      "es-ES",
+    );
+  });
+});
+
+describe("the map prompt", () => {
+  it("asks for no importance, and offers only when the essentials need more than four", async () => {
+    const { mapContext, mapRules } = await import("@/lib/server/generate/mapPrompt");
+    expect(mapRules()).not.toMatch(/"importance"/);
+    const ask: [number, number] = [1, 4];
+    expect(mapContext({ topic: "Cálculo 1", goal: "glance" }, ask)).toMatch(/tooBroad/);
+    for (const flag of [{ scoped: true }, { essentials: true }, { outline: "1. Limits" }])
+      expect(mapContext({ topic: "Cálculo 1", goal: "glance", ...flag }, ask)).toMatch(
+        /Do NOT return "tooBroad"/,
+      );
   });
 });
 

@@ -72,10 +72,11 @@ describe("the prompts", () => {
 
   it("tell a map build what its neighbours already carry", () => {
     const base = { topic: "Calculus", goal: "glance" as const };
-    expect(mapContext(base)).not.toContain("continent");
-    expect(mapContext({ ...base, neighbours: ["Probability: Sample spaces"] })).toContain(
-      "Probability: Sample spaces",
-    );
+    const ask: [number, number] = [1, 4];
+    expect(mapContext(base, ask)).not.toContain("continent");
+    expect(
+      mapContext({ ...base, neighbours: ["Probability: Sample spaces"] }, ask),
+    ).toContain("Probability: Sample spaces");
   });
 });
 
