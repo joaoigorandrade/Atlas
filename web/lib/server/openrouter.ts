@@ -9,7 +9,7 @@
 //   OPENROUTER_FALLBACK_MODEL — comma-separated chain tried after retries exhaust (#11)
 //   OPENROUTER_BASE_URL       — override for tests/self-hosted gateways
 
-import { logError, logWarning } from "@/lib/log";
+import { logError, logEvent, logWarning } from "@/lib/log";
 import * as json from "@/lib/server/streamingJson";
 import { toWire } from "@/lib/server/vision";
 
@@ -84,11 +84,25 @@ function modelChain(role: ModelRole): string[] {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+interface Usage {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  prompt_tokens_details?: { cached_tokens?: number };
+}
+
 interface ChatResult {
   content: string;
   model: string;
-  usage?: { prompt_tokens?: number; completion_tokens?: number };
+  usage?: Usage;
+  /** The reply stopped at the output-token limit (`finish_reason: "length"`):
+   *  its JSON is cut off, and no corrective prompt can fix that. */
+  truncated?: boolean;
 }
+
+/** The output cap for a retry after a cut-off reply: twice what the cut one
+ *  spent, within what every model in the chain accepts. */
+const raisedCap = (cut: ChatResult): number =>
+  Math.min(32_768, Math.max(8_192, 2 * (cut.usage?.completion_tokens ?? 0)));
 
 /** The provider's own error body, bounded — the same failure on both paths.
  *  Returned rather than thrown so the `throw` stays at the call site, where it
@@ -116,6 +130,7 @@ async function chatOnce(
   messages: ChatMessage[],
   key: string,
   role: ModelRole,
+  maxTokens?: number,
 ): Promise<ChatResult> {
   const res = await fetch(`${BASE_URL}/chat/completions`, {
     method: "POST",
@@ -128,16 +143,18 @@ async function chatOnce(
       // Most models honor this (web search refuses it); the rest still get
       // the "JSON only" system prompt, and `extractJson` tolerates prose.
       response_format: role === "search" ? undefined : { type: "json_object" },
+      ...(maxTokens ? { max_tokens: maxTokens } : null),
     }),
   });
   if (!res.ok) throw await providerError(res);
   const data = (await res.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-    usage?: { prompt_tokens?: number; completion_tokens?: number };
+    choices?: Array<{ message?: { content?: string }; finish_reason?: string }>;
+    usage?: Usage;
   };
   const content = data.choices?.[0]?.message?.content;
   if (!content) throw new OpenRouterError("OpenRouter returned an empty completion", 502);
-  return { content, model, usage: data.usage };
+  const truncated = data.choices?.[0]?.finish_reason === "length";
+  return { content, model, usage: data.usage, ...(truncated ? { truncated } : null) };
 }
 
 /** Delays before retrying a transient failure on the same model (#11). */
@@ -164,13 +181,17 @@ export function apiKey(): string {
  * key/billing problems. Everything else maps to friendly copy for the client
  * while the raw provider payload is logged server-side.
  */
-async function chat(messages: ChatMessage[], role: ModelRole): Promise<ChatResult> {
+async function chat(
+  messages: ChatMessage[],
+  role: ModelRole,
+  maxTokens?: number,
+): Promise<ChatResult> {
   const key = apiKey();
   let last: unknown;
   for (const model of modelChain(role)) {
     for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
       try {
-        return await chatOnce(model, messages, key, role);
+        return await chatOnce(model, messages, key, role, maxTokens);
       } catch (err) {
         const status = err instanceof OpenRouterError ? err.status : 0;
         // Key/billing problems: no retry, no fallback, no friendly mask.
@@ -207,7 +228,17 @@ function extractJson(text: string): unknown {
   const start = unfenced.indexOf("{");
   const end = unfenced.lastIndexOf("}");
   if (start === -1 || end <= start) throw new Error("no JSON object found");
-  return JSON.parse(unfenced.slice(start, end + 1));
+  const body = unfenced.slice(start, end + 1);
+  try {
+    return JSON.parse(body);
+  } catch (err) {
+    // "at position 4521" is nothing the model can act on: quote the spot.
+    const at = Number(/position (\d+)/.exec(String(err))?.[1]);
+    if (!Number.isFinite(at)) throw err;
+    throw new Error(
+      `${err instanceof Error ? err.message : err} — the JSON breaks here: …${body.slice(Math.max(0, at - 80), at + 80)}…`,
+    );
+  }
 }
 
 /**
@@ -235,9 +266,11 @@ export async function generateJson<T>(
             // it the model is asked to fix output it cannot see, and tends to
             // regenerate from scratch — reproducing the same fault. With it,
             // the error message points at something concrete.
+            // Capped well above the longest kind's reply, so the part the
+            // error names is never cut out of what the model is shown.
             {
               role: "assistant",
-              content: (lastResult?.content ?? "").slice(0, 8000),
+              content: (lastResult?.content ?? "").slice(0, 60_000),
             },
             {
               role: "user",
@@ -249,6 +282,15 @@ export async function generateJson<T>(
     let text: ChatResult;
     try {
       text = await chat(withFeedback, role);
+      // A cut-off reply is not a mistake to correct: ask again with room.
+      if (text.truncated) {
+        logEvent("generation_truncated", {
+          label,
+          model: text.model,
+          completion_tokens: text.usage?.completion_tokens ?? null,
+        });
+        text = await chat(withFeedback, role, raisedCap(text));
+      }
     } catch (err) {
       logGeneration(label, lastResult, attempt, started, "upstream-error");
       throw err;
@@ -282,6 +324,7 @@ async function* chatStreamOnce(
   key: string,
   role: ModelRole,
   onFirstToken?: () => void,
+  onUsage?: (usage: Usage) => void,
 ): AsyncGenerator<string> {
   // Two deadlines on one controller: the silence before the first token, and
   // the call as a whole. Whichever fires first aborts the fetch, and the
@@ -320,6 +363,9 @@ async function* chatStreamOnce(
         messages: messages.map(toWire),
         temperature: temperatureFor(role),
         stream: true,
+        // The token counts arrive on the last chunk; without this the
+        // streamed kinds log null and their cost is invisible.
+        usage: { include: true },
         // A reasoning model plans the whole answer before writing a word, and
         // on a streamed call that think is a blank screen — 23.6s of it for a
         // map. Normalised per provider, a no-op on a model that doesn't reason,
@@ -343,10 +389,17 @@ async function* chatStreamOnce(
         const data = line.slice(5).trim();
         if (data === "[DONE]") return;
         let delta: string | undefined;
+        let cut = false;
         try {
           const evt = JSON.parse(data) as {
-            choices?: Array<{ delta?: { content?: string; reasoning?: string } }>;
+            choices?: Array<{
+              delta?: { content?: string; reasoning?: string };
+              finish_reason?: string;
+            }>;
+            usage?: Usage;
           };
+          if (evt.usage) onUsage?.(evt.usage);
+          cut = evt.choices?.[0]?.finish_reason === "length";
           const chunk = evt.choices?.[0]?.delta;
           // Reasoning is off above, but a provider that ignores the flag must
           // not be killed for thinking: these deltas are never content, yet
@@ -357,6 +410,10 @@ async function* chatStreamOnce(
           // A malformed SSE frame (rare keep-alive/comment) — skip it.
           continue;
         }
+        // Cut off at the output limit: what landed is a prefix, and a prefix
+        // that happens to meet a kind's lower bound must never be cached.
+        if (cut)
+          throw new OpenRouterError(`OpenRouter ${model} hit the output limit`, 502);
         if (!delta) continue;
         // The first token disarms the silence deadline; the total one runs on.
         disarm();
@@ -417,14 +474,20 @@ export async function* streamJsonObjectsProgressive<T>(
   let buf = "";
   let index = 0;
   let lastPartialAt = 0;
+  let usage: Usage | undefined;
   // `finally` rather than `catch`, so exactly one line is emitted however the
   // stream ends — cleanly, on a throw, or because the consumer walked away
   // mid-iteration (which calls the generator's `return`).
   let outcome: StreamOutcome = "abandoned";
   try {
-    for await (const delta of chatStreamOnce(model, messages, key, role, () => {
-      firstTokenMs = Date.now() - started;
-    })) {
+    for await (const delta of chatStreamOnce(
+      model,
+      messages,
+      key,
+      role,
+      () => (firstTokenMs = Date.now() - started),
+      (u) => (usage = u),
+    )) {
       buf += delta;
       const { objects, rest } = json.extractCompleteObjects(buf);
       buf = rest;
@@ -461,7 +524,7 @@ export async function* streamJsonObjectsProgressive<T>(
     outcome = "stream-fail";
     throw err;
   } finally {
-    logStream(label, model, started, firstTokenMs, firstObjectMs, index, outcome);
+    logStream(label, model, started, firstTokenMs, firstObjectMs, index, outcome, usage);
   }
 }
 
@@ -491,6 +554,7 @@ function logGeneration(
       ms: Date.now() - started,
       prompt_tokens: result?.usage?.prompt_tokens ?? null,
       completion_tokens: result?.usage?.completion_tokens ?? null,
+      cached_tokens: result?.usage?.prompt_tokens_details?.cached_tokens ?? null,
       outcome,
     }),
   );
@@ -503,8 +567,8 @@ type StreamOutcome = "ok" | "stream-fail" | "abandoned";
  * paths aggregate together, plus the numbers only a stream has: the first token,
  * the first *renderable object* — what the learner actually waits for, and not
  * the same number when a model wraps its answer — and how many objects made it
- * out. A streamed response carries no usage block, so the
- * token counts are null rather than fabricated.
+ * out. The usage block arrives on the stream's last chunk; a stream that ends
+ * before it logs null rather than fabricated counts.
  */
 function logStream(
   label: string,
@@ -514,6 +578,7 @@ function logStream(
   firstObjectMs: number | null,
   objects: number,
   outcome: StreamOutcome,
+  usage?: Usage,
 ): void {
   console.log(
     JSON.stringify({
@@ -525,8 +590,9 @@ function logStream(
       first_token_ms: firstTokenMs,
       first_object_ms: firstObjectMs,
       objects,
-      prompt_tokens: null,
-      completion_tokens: null,
+      prompt_tokens: usage?.prompt_tokens ?? null,
+      completion_tokens: usage?.completion_tokens ?? null,
+      cached_tokens: usage?.prompt_tokens_details?.cached_tokens ?? null,
       outcome,
     }),
   );
