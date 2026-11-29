@@ -89,6 +89,55 @@ textarea {
     var(--at-paper);
 }
 
+/* A clearing in the voyage: what must be read sits on bare paper, the
+   engraving behind fading out at its edge instead of running through it. */
+.at-solid {
+  background: var(--at-paper);
+  box-shadow: 0 0 14px 12px var(--at-paper);
+}
+
+/* Today's review as a deck (ReviewDeck): card backs fanned out behind the
+   face by --x/--y/--r, dealt in, breathing while idle, fanned on hover. */
+.at-deck-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--at-accent) 55%, transparent);
+  background:
+    repeating-linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--at-accent) 14%, transparent) 0 2px,
+      transparent 2px 7px
+    ),
+    var(--at-card-alt);
+  transform: translate(var(--x), var(--y)) rotate(var(--r));
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation:
+    deckDeal 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards,
+    deckBreathe 4.8s ease-in-out infinite;
+}
+.at-deck:hover .at-deck-back {
+  transform: translate(calc(var(--x) * 1.6), calc(var(--y) * 0.9))
+    rotate(calc(var(--r) * 2.4));
+}
+.at-deck-face {
+  transition: transform 0.25s ease;
+}
+.at-deck:hover .at-deck-face {
+  transform: translateY(-3px) rotate(-0.6deg);
+}
+@keyframes deckDeal {
+  from {
+    transform: translate(0, -48px) rotate(-12deg);
+    opacity: 0;
+  }
+}
+@keyframes deckBreathe {
+  50% {
+    translate: 1.5px 2px;
+  }
+}
+
 /* The marbled endpaper inside an atlas's cover. */
 .at-endpaper {
   background:

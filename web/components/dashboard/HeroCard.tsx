@@ -30,8 +30,7 @@ export function HeroCard({
   title: ReactNode;
   body: ReactNode;
   cta: ReactNode;
-  /** The phone folio: tighter, the call to action up in the label row, and
-   *  the body held to two lines. */
+  /** The phone folio: tighter, and the body held to two lines. */
   compact?: boolean;
 }) {
   // Set in the body face even inside the kicker row.
@@ -49,7 +48,7 @@ export function HeroCard({
       {...pressable(onOpen)}
       style={{
         ...plateStyle,
-        padding: compact ? "16px 18px" : "24px 26px",
+        padding: compact ? "12px 14px" : "16px 18px",
         cursor: "pointer",
         border: `3px double ${frame}`,
       }}
@@ -61,17 +60,16 @@ export function HeroCard({
           gap: 8,
           ...kicker(10.5, "0.12em"),
           color: ink,
-          marginBottom: compact ? 10 : 14,
+          marginBottom: compact ? 6 : 10,
         }}
       >
         <span style={{ width: 7, height: 7, borderRadius: "50%", ...dot }} />
         {label}
-        {compact && <span style={{ ...ctaStyle, marginLeft: "auto" }}>{cta}</span>}
       </div>
       <div
         style={{
           fontFamily: font.serif,
-          fontSize: compact ? 22 : 28,
+          fontSize: compact ? 19 : 23,
           lineHeight: 1.1,
           marginBottom: 6,
         }}
@@ -83,12 +81,13 @@ export function HeroCard({
           fontSize: 13.5,
           color: color.inkMuted,
           lineHeight: 1.5,
-          ...(compact ? clampLines(2) : { marginBottom: 16 }),
+          marginBottom: 8,
+          ...(compact && clampLines(2)),
         }}
       >
         {body}
       </div>
-      {!compact && <div style={ctaStyle}>{cta}</div>}
+      <div style={ctaStyle}>{cta}</div>
     </div>
   );
 }

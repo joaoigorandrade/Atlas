@@ -11,6 +11,7 @@ import ContinentShelf, { hasShelf } from "@/components/ContinentShelf";
 import { Folios } from "@/components/dashboard/Folios";
 import { MapCard, type MapCardSummary } from "@/components/dashboard/MapCard";
 import { HeroCard } from "@/components/dashboard/HeroCard";
+import { ReviewDeck } from "@/components/dashboard/ReviewDeck";
 import { TodayPlan } from "@/components/dashboard/TodayPlan";
 import { Voyage } from "@/components/dashboard/Voyage";
 import type { DayItem } from "@/lib/dailyPlan";
@@ -94,69 +95,59 @@ export default function DashboardScreen({
 
   const todayPage = (
     <>
-      <div style={{ ...kicker(11), marginBottom: 10 }}>{dateLabel}</div>
-      <h1
-        style={{
-          fontFamily: font.display,
-          fontWeight: 400,
-          fontSize: phone ? 30 : 38,
-          lineHeight: 1.1,
-          letterSpacing: "-0.015em",
-          margin: phone ? "0 0 16px" : "0 0 6px",
-        }}
-      >
-        {/\d/.test(name) ? greeting : `${greeting}, ${name}`}
-      </h1>
-      {/* On a phone the frontier card below already says this. */}
-      {!phone && (
-        <div style={{ fontSize: 15, color: color.inkMuted, marginBottom: 36 }}>
-          {t.intro(frontierTotal, activePct >= 100)}
-        </div>
-      )}
+      {/* On bare paper, so the turning rose never runs through the words. */}
+      <div className="at-solid" style={{ width: "fit-content", maxWidth: "100%" }}>
+        <div style={{ ...kicker(11), marginBottom: 10 }}>{dateLabel}</div>
+        <h1
+          style={{
+            fontFamily: font.display,
+            fontWeight: 400,
+            fontSize: phone ? 30 : 38,
+            lineHeight: 1.1,
+            letterSpacing: "-0.015em",
+            margin: phone ? "0 0 16px" : "0 0 6px",
+          }}
+        >
+          {/\d/.test(name) ? greeting : `${greeting}, ${name}`}
+        </h1>
+        {/* On a phone the frontier card below already says this. */}
+        {!phone && (
+          <div style={{ fontSize: 15, color: color.inkMuted, marginBottom: 36 }}>
+            {t.intro(frontierTotal, activePct >= 100)}
+          </div>
+        )}
+      </div>
 
+      {/* The frontier, and today's review standing beside it as a deck. */}
       <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-          gap: phone ? 12 : 16,
-          marginBottom: phone ? 20 : 44,
-        }}
+        style={{ display: "flex", gap: phone ? 12 : 16, marginBottom: phone ? 20 : 44 }}
       >
-        <HeroCard
+        <div style={{ flex: 1, minWidth: 0, display: "grid" }}>
+          <HeroCard
+            compact={phone}
+            onOpen={onOpenMap}
+            frame={color.gilt}
+            ink={color.amberInk}
+            dot={giltDot}
+            label={t.yourFrontier}
+            title={frontierConcept ?? t.allCaughtUp}
+            body={frontierConcept ? t.frontierBody(subject) : t.frontierDoneBody(subject)}
+            cta={t.openMap}
+          />
+        </div>
+        <ReviewDeck
           compact={phone}
           onOpen={onReview}
-          frame={color.accent}
-          ink={color.accent}
-          dot={{ background: color.accent }}
+          cards={queue.cards}
           label={t.todaysReview}
-          title={
+          caption={
             queue.cards > 0
               ? t.cardsDue(queue.cards)
               : metToday
                 ? t.queueClear
                 : t.nothingDueYet(queue.fresh)
           }
-          body={
-            metToday && queue.cards > 0
-              ? t.metTodayWaiting(queue.cards)
-              : metToday
-                ? t.metTodayBody
-                : queue.cards > 0
-                  ? t.cardsDueBody(queue.minutes)
-                  : t.nothingDueBody(queue.fresh)
-          }
           cta={t.startReview}
-        />
-        <HeroCard
-          compact={phone}
-          onOpen={onOpenMap}
-          frame={color.gilt}
-          ink={color.amberInk}
-          dot={giltDot}
-          label={t.yourFrontier}
-          title={frontierConcept ?? t.allCaughtUp}
-          body={frontierConcept ? t.frontierBody(subject) : t.frontierDoneBody(subject)}
-          cta={t.openMap}
         />
       </div>
 
@@ -176,7 +167,9 @@ export default function DashboardScreen({
           marginBottom: 16,
         }}
       >
-        <div style={{ fontFamily: font.serif, fontSize: 22 }}>{t.yourMaps}</div>
+        <div className="at-solid" style={{ fontFamily: font.serif, fontSize: 22 }}>
+          {t.yourMaps}
+        </div>
         <button
           className="at-press"
           data-testid="action-new-map"

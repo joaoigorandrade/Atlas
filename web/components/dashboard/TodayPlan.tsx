@@ -39,7 +39,11 @@ export function TodayPlan({
 }) {
   const t = useT(STRINGS);
   return (
-    <div data-testid="today-plan" style={{ marginBottom: compact ? 0 : 44 }}>
+    <div
+      data-testid="today-plan"
+      className="at-solid"
+      style={{ marginBottom: compact ? 0 : 44 }}
+    >
       <div style={{ ...kicker(10.5, "0.12em"), color: color.accent, marginBottom: 12 }}>
         {t.title}
       </div>

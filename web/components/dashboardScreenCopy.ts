@@ -16,24 +16,13 @@ export const STRINGS = {
           : "Every concept on your map is under way. Pick one back up from the map.",
     todaysReview: "Today’s review",
     queueClear: "Queue clear ✓",
-    cardsDue: (n: number) => `${n} card${n === 1 ? "" : "s"} due`,
+    cardsDue: (n: number) => (n === 1 ? "card due" : "cards due"),
     // `fresh` concepts wait on a first review: "nothing" would contradict the body.
     nothingDueYet: (fresh = 0) =>
       fresh
         ? `${fresh} concept${fresh === 1 ? "" : "s"} awaiting a first review`
         : "Nothing due yet",
-    metTodayBody:
-      "You've met today's target. New cards surface as memories start to fade.",
-    metTodayWaiting: (n: number) =>
-      `Today's budget is spent — ${n} card${n === 1 ? "" : "s"} still waiting. They keep until tomorrow, or raise your daily target to take them now.`,
-    cardsDueBody: (min: number) =>
-      `~${min} min · timed to the moment these memories are about to fade.`,
-    // `fresh`: concepts learned but not yet carded — review is waiting on them.
-    nothingDueBody: (fresh = 0) =>
-      fresh
-        ? `${fresh} newly learned concept${fresh === 1 ? "" : "s"} waiting for a first review — that is what keeps ${fresh === 1 ? "it" : "them"} from fading.`
-        : "Nothing is due. Cards come due as you finish concepts and as memories start to fade.",
-    startReview: "Start review →",
+    startReview: "Review →",
     yourFrontier: "Your frontier",
     allCaughtUp: "All caught up",
     frontierBody: (subject: string) =>
@@ -72,26 +61,14 @@ export const STRINGS = {
           : "Todo conceito do seu mapa está em andamento. Retome um deles pelo mapa.",
     todaysReview: "Revisão de hoje",
     queueClear: "Fila limpa ✓",
-    cardsDue: (n: number) => (n === 1 ? "1 cartão pendente" : `${n} cartões pendentes`),
+    cardsDue: (n: number) => (n === 1 ? "cartão pendente" : "cartões pendentes"),
     nothingDueYet: (fresh = 0) =>
       fresh
         ? fresh === 1
           ? "1 conceito aguarda a primeira revisão"
           : `${fresh} conceitos aguardam a primeira revisão`
         : "Nada pendente ainda",
-    metTodayBody:
-      "Você cumpriu a meta de hoje. Novos cartões surgem à medida que as memórias começam a desvanecer.",
-    metTodayWaiting: (n: number) =>
-      `A meta de hoje foi cumprida — ${n === 1 ? "1 cartão ainda espera" : `${n} cartões ainda esperam`}. Eles ficam para amanhã, ou aumente sua meta diária para pegá-los agora.`,
-    cardsDueBody: (min: number) =>
-      `~${min} min · no momento exato em que essas memórias estão prestes a desvanecer.`,
-    nothingDueBody: (fresh = 0) =>
-      fresh === 1
-        ? "1 conceito recém-aprendido espera a primeira revisão — é isso que evita que ele se apague."
-        : fresh
-          ? `${fresh} conceitos recém-aprendidos esperam a primeira revisão — é isso que evita que eles se apaguem.`
-          : "Nada vence agora. Os cartões vencem conforme você conclui conceitos e as memórias começam a desvanecer.",
-    startReview: "Iniciar revisão →",
+    startReview: "Revisar →",
     yourFrontier: "Sua fronteira",
     allCaughtUp: "Tudo em dia",
     frontierBody: (subject: string) =>

@@ -33,6 +33,7 @@ export function Folios({ pages }: { pages: Folio[] }) {
           display: "flex",
           gap: 22,
           padding: "0 20px",
+          background: color.paper,
           borderBottom: `1px solid ${color.hairline}`,
         }}
       >
