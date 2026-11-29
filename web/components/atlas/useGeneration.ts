@@ -305,7 +305,7 @@ export function useGeneration(opts_: {
       nodeLabel: node.label,
       lens,
       kicker: chunk.kicker,
-      sectionBody: chunk.body,
+      sectionBody: chunk.example ? [...chunk.body, ...chunk.example.steps] : chunk.body,
       takeaway: chunk.takeaway,
       interests: formRef.current.interests,
       language: languageRef.current,

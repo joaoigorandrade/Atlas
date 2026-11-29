@@ -85,7 +85,7 @@ describe("validateExplain", () => {
 
   it("rejects a field that echoes the prompt template", () => {
     const echoed = raw();
-    echoed.listener.replies[0].why = "That would be a hand-wave.";
+    echoed.listener.replies[0].why = "One sentence on what this concept is.";
     expect(() => validate(echoed)).toThrow(/echoes the prompt template/);
   });
 

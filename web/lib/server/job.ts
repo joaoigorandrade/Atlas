@@ -255,7 +255,7 @@ function buildJob(body: GenerateBody): Job {
       // walkthrough can never be grafted onto wording it wasn't written for.
       const sectionBody = (Array.isArray(body.sectionBody) ? body.sectionBody : [])
         .filter((p): p is string => typeof p === "string")
-        .slice(0, 8)
+        .slice(0, 16)
         .map((p) => p.slice(0, CAPS.freeText));
       if (!kicker || sectionBody.length === 0)
         throw badRequest("kicker and sectionBody are required");

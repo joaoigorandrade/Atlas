@@ -4,8 +4,9 @@
 // things the work itself must contain, on this case.
 //
 // `loadBearing` is what makes the grader Perform's own: a step whose result
-// everything after it depends on must actually have been carried out, while a
-// sanity check the learner skipped makes the run thinner rather than wrong.
+// everything after it depends on must actually have been carried out right,
+// while a sanity check the learner skipped makes the run thinner, not wrong.
+// The run's form follows the node's kind (`PERFORM_FORM`).
 
 import { ownMethod } from "./verify";
 import { cellNote } from "./cellNote";
@@ -89,7 +90,9 @@ export interface PerformParams extends Boundary {
 }
 
 export async function generatePerform(params: PerformParams): Promise<PerformContent> {
-  // W2.4: a case a prerequisite's method cracks is written again, once.
+  // W2.4: a case a prerequisite's method cracks is written again, once. Only
+  // a procedure has a method a prerequisite's could stand in for.
+  if (params.nodeKind && params.nodeKind !== "procedure") return writePerform(params);
   return ownMethod(
     params,
     (c) => c.task,
@@ -98,48 +101,76 @@ export async function generatePerform(params: PerformParams): Promise<PerformCon
 }
 
 /**
+ * What one run IS, per kind (docs/PLAN-FLOW.md §3): a procedure is carried
+ * out, a concept is applied to a case near its boundary, a principle predicts
+ * and traces, a fact is retrieved and used. The rest of the prompt — the key,
+ * the work-first check, load-bearing — is the same for all four.
+ */
+const PERFORM_FORM: Record<NodeKind, { run: string; steps: string; scaffold: string }> = {
+  procedure: {
+    run: "the learner is given ONE concrete case and carries the procedure out on it end to end, showing their work the way they would for real.",
+    steps:
+      'One step per subgoal of the procedure, in order. "step" names the subgoal in 3-6 words, in the vocabulary the lesson used ("Form the augmented matrix", never "Step 2"), so that the report teaches the procedure\'s shape. Its method is the one the concept names and nothing lighter: a case a prerequisite\'s method already cracks (two unknowns solved by substitution when the concept is row reduction) is the wrong case — size it until only this method works (three unknowns, a free variable, an inconsistency).',
+    scaffold: "the first subgoal to reach",
+  },
+  concept: {
+    run: "the learner is given ONE concrete case that sits near the concept's boundary — close enough that a half-understanding gets it wrong — and decides whether and how the concept applies, condition by condition.",
+    steps:
+      'One step per defining condition of the concept, checked against the case, then a last step for the verdict. "step" names the condition in 3-6 words, in the lesson\'s vocabulary. Each step\'s "mustShow" is the fact of the case that decides that condition; the verdict\'s is the conclusion and the condition that settles it.',
+    scaffold: "the first condition to check",
+  },
+  principle: {
+    run: "the learner is given ONE concrete situation in which one part of the mechanism changes, predicts what happens, then traces the cause from the change to the outcome.",
+    steps:
+      'A first step for the prediction, then one step per link of the causal chain, in order. "step" names the link in 3-6 words, in the lesson\'s vocabulary. Each step\'s "mustShow" is what that link produces in this situation — a direction, a value, a state.',
+    scaffold: "the first link to follow",
+  },
+  fact: {
+    run: "the learner is given ONE concrete decision or situation that needs the fact, and has to retrieve it, use it to decide, and check the result.",
+    steps:
+      'Three steps, in order: retrieve the fact, apply it to the case, check the decision. "step" names each in 3-6 words. The retrieve step\'s "mustShow" is the fact itself; the apply step\'s is the decision it gives on this case.',
+    scaffold: "what to recall first",
+  },
+};
+
+/**
  * The case and its hidden answer key, structured around what the run is for.
  *
- * - The steps are the procedure's SUBGOALS, named in the lesson's vocabulary:
- *   the learner only sees them in the report afterwards, so the report is
- *   where the procedure's shape is learned — the same labels Consume's worked
- *   example leads its steps with.
+ * - The steps are the run's SUBGOALS, named in the lesson's vocabulary: the
+ *   learner only sees them in the report afterwards, so the report is where
+ *   the concept's shape is learned.
  * - `mustShow` carries the correct VALUE wherever a step produces one, so the
  *   judge compares against a key (reference-guided grading). The model solves
  *   and checks the case in `work` first — dropped by the validator — because a
  *   wrong key fails a correct learner and is then shown as "the answer".
  * - The case is sized in minutes, with clean numbers: an oversized case spends
  *   the learner's time on arithmetic, which is not what this rung measures.
+ * - The fixed rules come first and this concept — its form, its notes and the
+ *   whole lesson — last, so the rules are a prefix every case shares.
  *
  * No `interestNote`: a run has no analogy to flavour, and the prompt never
  * used the interests for anything else (they are also out of the key; job.ts).
  */
 async function writePerform(params: PerformParams): Promise<PerformContent> {
   const { topic, nodeLabel, language = "en" } = params;
+  // An unclassified node ran as a procedure before kinds reached this prompt.
+  const form = PERFORM_FORM[params.nodeKind ?? "procedure"];
   return generateJson(
     user(
-      `Write an EXECUTION pass for the procedure "${nodeLabel}" within "${topic}": the learner is given ONE concrete case and carries the procedure out on it end to end, showing their work the way they would for real. On a first run they see the step NAMES (never what each must show); on a re-run they see nothing.
+      `Write a PERFORM pass for one concept — given at the end under THIS CONCEPT, with what this run is for that kind of concept. The learner works ONE concrete case, showing their work the way they would for real. On a first run they see the step NAMES (never what each must show); on a re-run they see nothing.
 
 THE CASE ("task"):
 - Self-contained and specific: real values and units, or a real situation, with everything needed to work it, in a sentence or two.
 - It never names the steps, their order or the method.
-- Its method is the one "${nodeLabel}" names and nothing lighter. A case a prerequisite's method already cracks (two unknowns solved by substitution when the node is row reduction) is the wrong case — size it until only this method works (three unknowns, a free variable, an inconsistency).
-- Sized to be worked in about 5-10 minutes by someone who has the procedure: a run, not a project. Choose values that keep the arithmetic clean, so that the hard part is the procedure, not the sums.${
-        params.rerun
-          ? `\n- The learner has already run this procedure on a case like this ${params.rerun} time(s) and seen the report. Same procedure, different values and a different surface — nothing from an earlier case may carry over as an answer.`
-          : ""
-      }${lessonNote(params.lesson)}
+- Sized to be worked in about 5-10 minutes by someone who has the concept: a run, not a project. Choose values that keep the arithmetic clean, so that the hard part is the concept, not the sums.
 
 WORK IT FIRST ("work", written before the steps; the learner never sees it): solve the case yourself, end to end, then check the result a second way (substitute it back, or reach it by another method). If the two disagree, fix the case and solve it again. Every value in "mustShow" is copied from this checked work.
 
 THE STEPS are the answer key the run is graded against. A first run shows only each "step" name up front, so a name must never give away its result; afterwards each one is a line of their report.
-- One step per subgoal of the procedure, in order. "step" names the subgoal in 3-6 words, in the vocabulary the lesson used ("Form the augmented matrix", never "Step 2"), so that the report teaches the procedure's shape.
 - "mustShow": 1-3 specific, checkable things the work must contain at this step, each with its correct value on THIS case wherever the step produces one ("x = 3", "the net force, 14 N") — so the run is checked against a key, not re-derived. Never "understands" or "explains". Prefer values every correct route produces — the quantities the case asks for, each subgoal's result — over artifacts of one route (which row you pivot on, the order you combine terms): the judge counts another valid route as "good", so the key must not depend on yours.
 - "loadBearing": false only when everything after the step would still be correct without it — a units check, a plausibility check, a stated assumption. Every step that feeds the next is load-bearing, and at least one must be. A run fails when a load-bearing step is missing, so a step that only sets up notation — naming the unknowns, choosing a direction, a reference or a sign convention — is never load-bearing: another valid route skips it.
 
-"scaffold" is offered ONLY if they stall: one sentence naming the first subgoal to reach, never its result.
-${boundaryNote(params)}${kindNote(params.nodeKind, "perform")}${domainNote(params.domain, "perform")}${cellNote(params.cell, "perform")}
-Where a note about this concept's kind, domain or weight differs from the rules above, the note wins.
+"scaffold" is offered ONLY if they stall: one sentence naming where to start, never its result.
 
 Return JSON:
 {
@@ -149,7 +180,18 @@ Return JSON:
   "steps": [
     { "step": "…", "mustShow": ["…"], "loadBearing": true },
     ...
-  ]   // ${PERFORM_STEP_BOUNDS.min}-${PERFORM_STEP_BOUNDS.max} steps${languageNote(language)}`,
+  ]   // ${PERFORM_STEP_BOUNDS.min}-${PERFORM_STEP_BOUNDS.max} steps
+}
+
+THIS CONCEPT: "${nodeLabel}", within "${topic}". For it, ${form.run}
+THE STEPS for it: ${form.steps}
+Its "scaffold" names ${form.scaffold}.${
+        params.rerun
+          ? `\nThe learner has already run this on a case like this ${params.rerun} time(s) and seen the report. Same concept, different values and a different surface — nothing from an earlier case may carry over as an answer.`
+          : ""
+      }
+${boundaryNote(params)}${kindNote(params.nodeKind, "perform")}${domainNote(params.domain, "perform")}${cellNote(params.cell, "perform")}
+Where a note about this concept differs from the rules above, the note wins — and where two notes differ, the domain note wins over the kind note.${lessonNote(params.lesson)}${languageNote(language)}`,
     ),
     validatePerform(params.nodeId, nodeLabel),
     { label: "perform" },
@@ -193,7 +235,7 @@ function performJudgeMessages(params: JudgePerformParams): ChatMessage[] {
     {
       role: "user",
       image: sketch,
-      content: `The learner just carried out the procedure "${nodeLabel}" (topic: ${topic}) end to end, on one concrete case, showing their work.
+      content: `The learner just worked one concrete case on "${nodeLabel}" (topic: ${topic}) end to end, showing their work.
 
 The case: """${task}"""
 

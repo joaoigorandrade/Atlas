@@ -1,9 +1,8 @@
 // ---- kind: explain ----------------------------------------------------------
 // A model explanation of one concept, as five cards, and one check: a listener
 // voices the typical misconception and the learner picks the reply that
-// defuses it. Exactly one reply does — the same rule as Feynman's fix replies
-// (`validateFeynmanBeat`), for the same reason: a check with two right answers
-// marks a right learner wrong.
+// defuses it. Exactly one reply does: a check with two right answers marks a
+// right learner wrong.
 
 import { cellNote } from "./cellNote";
 import {
@@ -95,23 +94,24 @@ export interface ExplainParams extends Boundary {
 }
 
 /**
- * The prompt is built around what this phase is FOR: it is the one worked
- * example of an explanation the learner sees before Feynman asks them to give
- * one from a blank page. So the cards are short (a model to hold in mind, not
- * a second reading), the check is one thread with the cards (the listener
- * voices the very misconception card four named, and the right reply uses a
- * move the cards modelled), and every wrong reply fails for a NAMED reason, so
- * the learner leaves with a principle of explaining rather than one answer.
+ * The prompt is built around what this phase is FOR: the one worked example
+ * of an explanation the learner sees, between the reading and carrying the
+ * idea out in Perform. So the cards are short (a model to hold in mind, not a
+ * second reading), the check is one thread with the cards (the listener voices
+ * the very misconception card four named, and the right reply uses a move the
+ * cards modelled), and every wrong reply fails for a NAMED reason, so the
+ * learner leaves with a principle of explaining rather than one answer. The
+ * fixed rules come first and this concept last, so they are a shared prefix.
  */
 export async function generateExplain(params: ExplainParams): Promise<ExplainContent> {
   const { topic, nodeLabel, interests, language = "en" } = params;
   return generateJson(
     user(
-      `The learner has just finished the reading on "${nodeLabel}" within "${topic}". Now show them HOW TO EXPLAIN it to someone who has never heard of it: a worked example of a good explanation, broken into its moves, and then one check of whether they can pick the reply that actually clears up a listener's confusion. Later they will explain the concept themselves, from a blank page; this is the model they will have seen.
+      `The learner has just finished the reading on one concept, given at the end under THIS CONCEPT. Now show them HOW TO EXPLAIN it to someone who has never heard of it: a worked example of a good explanation, broken into its moves, and then one check of whether they can pick the reply that actually clears up a listener's confusion. Next they carry the idea out on a real case; this is the model of it they will lean on.
 
 THE FIVE CARDS are shown one at a time, in this order. Keep each to 1-3 sentences — a model they can hold in mind, not a second reading.
 - "problem": the question or problem this concept answers. A good explanation starts here, before any definition.
-- "analogy": "text" is one concrete analogy that carries the core of it; "breaks" is where it stops being true, and what a listener would wrongly conclude if they pushed it too far. ${interestNote(interests)}
+- "analogy": "text" is one concrete analogy that carries the core of it; "breaks" is where it stops being true, and what a listener would wrongly conclude if they pushed it too far.
 - "order": ${EXPLAIN_ORDER_BOUNDS.min}-${EXPLAIN_ORDER_BOUNDS.max} short ideas, in the order to introduce them, each needing only the ones before it. Only ideas THIS concept introduces: a concept the map already taught is mentioned in passing, never re-taught, and one the map teaches later is never explained.
 - "misconception": "belief" is the typical wrong idea a listener forms, stated the way they would believe it; "tempting" is the true thing it grows out of.
 - "checkBack": "question" makes the listener USE the idea on a case they have not heard — never "does that make sense?" and never "can you repeat it?"; "rightAnswer" is what a right answer contains.
@@ -120,8 +120,6 @@ THE CHECK. "listener.says" voices exactly the "belief" above, in one or two natu
 - exactly one is correct: it goes after the tempting root of the belief, not only its conclusion, using a move the cards modelled — the analogy and where it breaks, the order, or a case where the belief fails;
 - the other two are replies a well-meaning explainer really gives that leave the belief standing, each failing for a different reason — restating the definition louder, correcting a side detail, appealing to authority ("that's just how it works"), or leaning on a term the listener does not have.
 Each "why" names the move that works or fails, in one sentence, so the learner leaves with a principle of explaining, not only this answer. All three replies are within a few words of the same length; the right one is never the longest, the most hedged, or the only one that sounds technical.
-${boundaryNote(params)}${lensNote(params)}${kindNote(params.nodeKind, "explain")}${domainNote(params.domain, "explain")}${cellNote(params.cell, "explain")}
-Where a note about this concept's kind, domain or weight differs from the rules above, the note wins.
 
 Return JSON:
 {
@@ -139,7 +137,12 @@ Return JSON:
     ]
   }
 }
-The replies are reordered after you write them, so their order carries no information.${languageNote(language)}`,
+The replies are reordered after you write them, so their order carries no information.
+
+THIS CONCEPT: "${nodeLabel}", within "${topic}".
+${interestNote(interests)}
+${boundaryNote(params)}${lensNote(params)}${kindNote(params.nodeKind, "explain")}${domainNote(params.domain, "explain")}${cellNote(params.cell, "explain")}
+Where a note about this concept differs from the rules above, the note wins — and where two notes differ, the domain note wins over the kind note.${languageNote(language)}`,
     ),
     validateExplain(params.nodeId, nodeLabel),
     { label: "explain" },

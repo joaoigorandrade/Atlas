@@ -298,7 +298,9 @@ describe("the curriculum warm addresses the learner's own rows", () => {
     expect(cellNote("33", "consume")).toMatch(/BLACK BOX/);
     expect(cellNote("33", "consume")).not.toMatch(/HARD for newcomers/);
     expect(cellNote("13", "consume")).toMatch(/misconception/);
-    expect(cellNote("13", "perform")).toMatch(/climb/);
+    expect(cellNote("13", "perform")).toMatch(/edge condition/);
+    expect(cellNote("21", "perform")).toMatch(/never merge its real subgoals/);
+    expect(cellNote("22", "consume")).not.toMatch(/goal/);
     expect(consumeBand("31")).toEqual({ min: 2, max: 2 });
   });
 });

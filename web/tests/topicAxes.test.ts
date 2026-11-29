@@ -76,13 +76,15 @@ describe("withTopicAxes", () => {
     expect(resolveJob(spanish).key).not.toBe(plain);
   });
 
-  it("every topic is the one flow: stamped as a quick look, whatever its row says", async () => {
+  it("every topic is the one flow: keyed as a quick look, with no quick-look line", async () => {
     const plain = resolveJob(consume as never).key;
     for (const id of ["e", "g"]) {
       const quick = await withTopicAxes(db, { ...consume, topicId: id } as never);
       expect((quick as { quickLook?: boolean }).quickLook).toBe(true);
       expect(resolveJob(quick).key).not.toBe(plain);
-      expect(topicNote(quick as never)).toContain("QUICK LOOK");
+      // The axis stays in the key (dropping it would re-key every cached pass);
+      // what it asked of the reading is Consume's base text now.
+      expect(topicNote(quick as never)).not.toContain("QUICK LOOK");
     }
   });
 });

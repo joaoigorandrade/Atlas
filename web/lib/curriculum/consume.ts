@@ -18,7 +18,7 @@ export const ALT_CONTROLS: ReadonlyArray<[AltKey, string]> = [
   ["simpler", "Simpler"],
   ["example", "Example"],
   ["analogy", "Analogy"],
-  ["deeper", "Go deeper"],
+  ["deeper", "More detail"],
 ];
 
 /** The lens keys alone — the server validates a request's `lens` against this,
@@ -29,7 +29,7 @@ const ALT_CONTROLS_PT: ReadonlyArray<[AltKey, string]> = [
   ["simpler", "Mais simples"],
   ["example", "Exemplo"],
   ["analogy", "Analogia"],
-  ["deeper", "Aprofundar"],
+  ["deeper", "Mais detalhe"],
 ];
 
 /** Language-aware lens controls. */

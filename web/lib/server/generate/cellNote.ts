@@ -16,34 +16,27 @@ import { BAR, type Cell, type PhaseId } from "@/lib/curriculum";
 export const DEFAULT_CELL: Cell = "12";
 
 const BAR_NOTE = {
-  use: "THIS CONCEPT IS A WORKING TOOL for the learner's goal: they must be able to USE it correctly, not master its theory. Spend the words on when to reach for it, how to apply it, and the mistake people make applying it; leave out derivations, proofs and history. Every field the shape asks for is still written.",
+  use: "THIS CONCEPT IS A WORKING TOOL: the learner must be able to USE it correctly. Spend the words on when to reach for it, how to apply it, and the mistake people make applying it. A derivation, proof or backstory belongs only where using it depends on knowing when it holds, or where the concept IS one. Every field the shape asks for is still written.",
   recognise:
-    "THIS CONCEPT IS PERIPHERAL to the learner's goal: they only need to RECOGNISE it when they meet it — what it is, what it looks like, and how to tell it from its neighbours. Leave out derivations and proofs and keep the prose short — but brief is about length, never about the shape: every field it asks for is still written, the closing check included.",
+    "THIS CONCEPT IS PERIPHERAL: the learner only needs to RECOGNISE it when they meet it — what it is, what it looks like, and how to tell it from its neighbours. Leave out derivations and proofs and keep the prose short — but brief is about length, never about the shape: every field it asks for is still written, the closing check included.",
 } as const;
 
 const BLACK_BOX =
   " It is also genuinely hard, and deliberately taught as a BLACK BOX: say what it does and when it comes up, never how it works inside.";
 
-/** The reading teaches (and Explain models teaching); every other phase tests. Difficulty asks different
- *  things of each: more explanation in the one, a gentler climb in the other. */
+/** The reading teaches and Explain models teaching: difficulty asks them for
+ *  more explanation, or less. */
 const DIFFICULTY_NOTE = {
-  hard: {
-    reading:
-      "THIS CONCEPT IS HARD for newcomers — one of the classic stumbling blocks of this topic. Go in smaller steps, make the misconception that trips people up explicit and show exactly why it fails, and work one more example than you otherwise would.",
-    practice:
-      "THIS CONCEPT IS HARD for newcomers. Make the items climb: the first sits close to what was taught, and only the last asks for the full difficulty — early items scaffold, later ones test.",
-  },
-  easy: {
-    reading:
-      "THIS CONCEPT IS EASY once its prerequisites are in place: say it once, clearly, with one example, and stop — no scaffolding it does not need.",
-    practice:
-      "THIS CONCEPT IS EASY once its prerequisites are in place: write the fewest items the range allows.",
-  },
+  hard: "THIS CONCEPT IS HARD for newcomers — one of the classic stumbling blocks of this topic. Go in smaller steps, make the misconception that trips people up explicit and show exactly why it fails, and work one more example than you otherwise would.",
+  easy: "THIS CONCEPT IS EASY once its prerequisites are in place: say it once, clearly, with one example, and stop — no scaffolding it does not need.",
 } as const;
 
-/** The phases that teach rather than test. Explain models an explanation, so
- *  a hard concept wants its smaller steps there too, not "make the items climb". */
-const TEACHING: ReadonlySet<PhaseId> = new Set<PhaseId>(["consume", "explain"]);
+/** Perform's own: one case has no items to climb or to cut, and merging a
+ *  procedure's subgoals to look "small" leaves the gate fewer steps to hold. */
+const PERFORM_NOTE = {
+  hard: "THIS CONCEPT IS HARD for newcomers: the case includes one edge condition where the rule bends, and the step that handles it is load-bearing.",
+  easy: "THIS CONCEPT IS EASY once its prerequisites are in place: keep the case small, but never merge its real subgoals into fewer steps.",
+} as const;
 
 /** The prompt note for a node's cell in one phase — "" for the default cell. */
 export function cellNote(cell: Cell | undefined, phase: PhaseId): string {
@@ -57,7 +50,7 @@ export function cellNote(cell: Cell | undefined, phase: PhaseId): string {
     );
   // A black box has no inside to scaffold, so its difficulty says nothing more.
   if (difficulty !== "medium" && !(bar === "recognise" && difficulty === "hard"))
-    notes.push(DIFFICULTY_NOTE[difficulty][TEACHING.has(phase) ? "reading" : "practice"]);
+    notes.push((phase === "perform" ? PERFORM_NOTE : DIFFICULTY_NOTE)[difficulty]);
   return notes.length ? `\n${notes.join("\n")}` : "";
 }
 

@@ -71,16 +71,10 @@ export function oneOf<T extends string>(
 // instead. Entries stay in step with whatever placeholder wording the shapes
 // currently use.
 export const TEMPLATE_ECHOES = [
-  "a complete, precise answer",
-  "a hand-wave",
-  "you'll feel it",
-  "just trust it",
-  "confidently wrong answer",
-  "a real misconception",
-  "what the learner says",
-  "a common misconception as",
-  "the learner's reply, in their own words",
-  "written out in their voice",
+  "2-4 words naming this beat",
+  "the beat itself, concrete and self-contained",
+  "one sentence on what this concept is",
+  "the full solution, then the second-way check",
 ];
 
 export function rejectEcho(label: string, name: string): string {
@@ -168,9 +162,15 @@ export function user(content: string): ChatMessage[] {
  *  match. */
 export function languageNote(language: Language | undefined): string {
   return language === "pt-BR"
-    ? '\n\nOUTPUT LANGUAGE: Brazilian Portuguese (pt-BR). Every natural-language string value you return must be written in Portuguese — including any label, tag, title or example text shown in the JSON template above. Translate those; never copy their English wording. Keep only JSON field names and enum values (e.g. "correct", "mastered", "conceptual", "list-like") exactly as specified in English.'
-    : "";
+    ? "\n\nOUTPUT LANGUAGE: Brazilian Portuguese (pt-BR). Every natural-language string value you return must be written in Portuguese — including any label, tag, title or example text shown in the JSON template above. Translate those; never copy their English wording. " +
+        NOT_TRANSLATED +
+        ' Keep only JSON field names and enum values (e.g. "correct", "mastered", "conceptual", "list-like") exactly as specified in English.'
+    : `\n\nOUTPUT LANGUAGE: English. ${NOT_TRANSLATED}`;
 }
+
+/** What the output language never rewrites, on either language. */
+const NOT_TRANSLATED =
+  'Three things keep their own language: a phrase in the language the learner is learning, an image prompt ("visual"), which stays in English, and a quote of the learner\'s own words, which stays exactly as they wrote it.';
 
 /**
  * The sizing rule every sized generation shares.
@@ -199,7 +199,7 @@ export function sizeRule(p: {
 /** Personal-interest flavoring shared by several prompts. */
 export function interestNote(interests: string): string {
   return interests.trim()
-    ? `Where an analogy helps, draw it from the learner's stated interests (${interests.trim()}) — but only when it genuinely fits.`
+    ? `Where an analogy helps, draw it from the learner's stated interests — but only when it genuinely fits:\n${learnerText("interests", interests.trim())}`
     : "Use concrete, everyday analogies when they genuinely fit.";
 }
 
@@ -304,7 +304,7 @@ const KIND_NOTES: Record<
       // emptied, the single-shot fallback failed twice, and the learner got a
       // 502 on four billed calls. The figure half is safe — that one really is
       // optional. Keep the example small rather than asking for it to be gone.
-      "THIS CONCEPT IS A FACT — an arbitrary association with nothing to reason from. Write 1-2 short sections and a hook that makes it stick. NO figure: there is no structure to draw. Keep the worked example to the shortest thing that shows the fact in use. Explanation is wasted here; the learner's job is to remember it.",
+      "THIS CONCEPT IS A FACT — an arbitrary association with nothing to reason from. Write exactly 2 short sections: the fact, then where it turns up, with a hook that makes it stick. NO figure: there is no structure to draw. Keep the worked example to the shortest thing that shows the fact in use. Explanation is wasted here; the learner's job is to remember it.",
   },
   procedure: {
     explain:

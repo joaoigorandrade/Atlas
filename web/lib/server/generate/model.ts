@@ -27,18 +27,18 @@ const LENS_BRIEF: Record<AltKey, string> = {
   simpler:
     "Strip the idea to its plainest form. Short sentences, no jargon that isn't defined on the spot, no loss of correctness — a plainer route to the same understanding, never a vaguer one.",
   example:
-    "Work a SECOND, different concrete case end to end — different numbers, a different setting, the same mechanism. Show the actual work in each beat, never just describe it.",
+    "Work a SECOND, different concrete case end to end — never the worked example the section already shows: different numbers, a different setting, the same mechanism. Show the actual work in each beat, never just describe it.",
   analogy:
     "Build one analogy from something the learner already understands and map it part by part onto the concept. Name where the analogy breaks down in the last beat — an unqualified analogy teaches a misconception.",
   deeper:
-    "Go one layer below the reading: the precise statement, the condition that makes it hold, the case that motivates it. This is the small print a textbook would set apart — rigorous, and still explained.",
+    "Go one layer below the reading: the precise statement, the condition that makes it hold, the case that motivates it. This is the small print a textbook would set apart — rigorous, and still explained. Stay inside this concept: when the next layer is another concept on the map, or a harder level of this one, name it in a clause and stop.",
 };
 
 export function validateConsumeModelBeat(raw: unknown, i: number): ConsumeModelBeat {
   const b = obj(raw, `beats[${i}]`);
   return {
     label: rejectEcho(str(b.label, `beats[${i}].label`), `beats[${i}].label`),
-    text: str(b.text, `beats[${i}].text`),
+    text: rejectEcho(str(b.text, `beats[${i}].text`), `beats[${i}].text`),
   };
 }
 
