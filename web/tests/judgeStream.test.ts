@@ -19,7 +19,10 @@ describe("judgeOnce", () => {
       messages,
       full,
       "test-judge",
-      Promise.resolve({ verdict: { quality: "correct" }, tell: '"quality" is "correct".' }),
+      Promise.resolve({
+        verdict: { quality: "correct" },
+        tell: '"quality" is "correct".',
+      }),
     );
     expect(got).toEqual({ quality: "correct", response: "Not quite." });
     const told = generateJson.mock.calls[0][0][0].content as string;

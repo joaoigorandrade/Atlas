@@ -95,7 +95,12 @@ export async function decideRubric(
 ): Promise<Decided<FeynmanJudgement> | null> {
   const w = RUBRIC_WORDING[mode];
   const a = await decide(
-    { topic: p.topic, concept: p.nodeLabel, card_question: p.brief, learner_text: p.text },
+    {
+      topic: p.topic,
+      concept: p.nodeLabel,
+      card_question: p.brief,
+      learner_text: p.text,
+    },
     Object.fromEntries(
       p.rubric.map((r, i) => [
         `row_${i}`,

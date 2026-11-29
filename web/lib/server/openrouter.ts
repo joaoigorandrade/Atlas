@@ -10,6 +10,14 @@
 //   OPENROUTER_BASE_URL       — override for tests/self-hosted gateways
 
 import { logError, logEvent, logWarning } from "@/lib/log";
+import {
+  logGeneration,
+  logStream,
+  raisedCap,
+  type ChatResult,
+  type StreamOutcome,
+  type Usage,
+} from "@/lib/server/generationLog";
 import * as json from "@/lib/server/streamingJson";
 import { toWire } from "@/lib/server/vision";
 
@@ -83,26 +91,6 @@ function modelChain(role: ModelRole): string[] {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-interface Usage {
-  prompt_tokens?: number;
-  completion_tokens?: number;
-  prompt_tokens_details?: { cached_tokens?: number };
-}
-
-interface ChatResult {
-  content: string;
-  model: string;
-  usage?: Usage;
-  /** The reply stopped at the output-token limit (`finish_reason: "length"`):
-   *  its JSON is cut off, and no corrective prompt can fix that. */
-  truncated?: boolean;
-}
-
-/** The output cap for a retry after a cut-off reply: twice what the cut one
- *  spent, within what every model in the chain accepts. */
-const raisedCap = (cut: ChatResult): number =>
-  Math.min(32_768, Math.max(8_192, 2 * (cut.usage?.completion_tokens ?? 0)));
 
 /** The provider's own error body, bounded — the same failure on both paths.
  *  Returned rather than thrown so the `throw` stays at the call site, where it
@@ -536,64 +524,4 @@ export async function* streamJsonObjects<T>(
 ): AsyncGenerator<T> {
   for await (const item of streamJsonObjectsProgressive(messages, validate, opts))
     if (!item.partial) yield item.value;
-}
-
-function logGeneration(
-  label: string,
-  result: ChatResult | null,
-  attempts: number,
-  started: number,
-  outcome: "ok" | "validation-fail" | "upstream-error",
-): void {
-  console.log(
-    JSON.stringify({
-      evt: "generate",
-      kind: label,
-      model: result?.model ?? null,
-      attempts,
-      ms: Date.now() - started,
-      prompt_tokens: result?.usage?.prompt_tokens ?? null,
-      completion_tokens: result?.usage?.completion_tokens ?? null,
-      cached_tokens: result?.usage?.prompt_tokens_details?.cached_tokens ?? null,
-      outcome,
-    }),
-  );
-}
-
-type StreamOutcome = "ok" | "stream-fail" | "abandoned";
-
-/**
- * The streamed twin of `logGeneration`. Same `evt: "generate"` shape so both
- * paths aggregate together, plus the numbers only a stream has: the first token,
- * the first *renderable object* — what the learner actually waits for, and not
- * the same number when a model wraps its answer — and how many objects made it
- * out. The usage block arrives on the stream's last chunk; a stream that ends
- * before it logs null rather than fabricated counts.
- */
-function logStream(
-  label: string,
-  model: string,
-  started: number,
-  firstTokenMs: number | null,
-  firstObjectMs: number | null,
-  objects: number,
-  outcome: StreamOutcome,
-  usage?: Usage,
-): void {
-  console.log(
-    JSON.stringify({
-      evt: "generate",
-      kind: label,
-      model,
-      streamed: true,
-      ms: Date.now() - started,
-      first_token_ms: firstTokenMs,
-      first_object_ms: firstObjectMs,
-      objects,
-      prompt_tokens: usage?.prompt_tokens ?? null,
-      completion_tokens: usage?.completion_tokens ?? null,
-      cached_tokens: usage?.prompt_tokens_details?.cached_tokens ?? null,
-      outcome,
-    }),
-  );
 }
