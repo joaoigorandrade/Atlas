@@ -639,9 +639,8 @@ export default function AtlasApp({
           name={displayName}
           dateLabel={dateLabel}
           initials={initials}
-          streak={adherence.streak}
+          adherence={adherence}
           queue={queue}
-          metToday={adherence.metToday}
           subject={subject}
           activeSubject={runSubject}
           frontierConcept={frontierConcept}
@@ -657,6 +656,7 @@ export default function AtlasApp({
           excluding={excluding}
           mapsFailed={mapsFailed ? { onRetry: refreshMaps } : undefined}
           continents={continents}
+          phone={phone}
         />
       )}
       {screen === "continent" && <ContinentScreen continents={continents} />}

@@ -30,13 +30,16 @@ const STRINGS = {
 export function TodayPlan({
   items,
   onOpen,
+  compact = false,
 }: {
   items: readonly DayItem[];
   onOpen: (subject: string) => void;
+  /** The phone folio: each map's name held to one line. */
+  compact?: boolean;
 }) {
   const t = useT(STRINGS);
   return (
-    <div data-testid="today-plan" style={{ marginBottom: 44 }}>
+    <div data-testid="today-plan" style={{ marginBottom: compact ? 0 : 44 }}>
       <div style={{ ...kicker(10.5, "0.12em"), color: color.accent, marginBottom: 12 }}>
         {t.title}
       </div>
@@ -60,9 +63,15 @@ export function TodayPlan({
             style={{
               fontFamily: font.serif,
               fontSize: 18,
-              flex: "0 1 auto",
               minWidth: 0,
-              overflowWrap: "anywhere",
+              ...(compact
+                ? {
+                    flex: "1 1 100%",
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }
+                : { flex: "0 1 auto", overflowWrap: "anywhere" }),
             }}
           >
             {i.subject}

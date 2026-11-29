@@ -41,6 +41,10 @@ export const STRINGS = {
     frontierDoneBody: (subject: string) =>
       `Every concept in ${subject} is learned or under way.`,
     openMap: "Open the map →",
+    // The phone folios' tab bar.
+    folioToday: "Today",
+    folioMaps: "Maps",
+    folioContinents: "Continents",
     yourMaps: "Your maps",
     newMap: "+ New map",
     mapsFailed: "Couldn’t load your maps — they’re safe, this is just the list.",
@@ -95,6 +99,9 @@ export const STRINGS = {
     frontierDoneBody: (subject: string) =>
       `Todo conceito em ${subject} já foi aprendido ou está em andamento.`,
     openMap: "Abrir o mapa →",
+    folioToday: "Hoje",
+    folioMaps: "Mapas",
+    folioContinents: "Continentes",
     yourMaps: "Seus mapas",
     newMap: "+ Novo mapa",
     mapsFailed:

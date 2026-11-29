@@ -51,6 +51,11 @@ const linkStyle = {
   cursor: "pointer",
 } as const;
 
+/** Whether the shelf has anything to show or found: a learner with one map
+ *  has no use for it. The phone folios ask too, to leave its page out. */
+export const hasShelf = ({ continents, loose }: Continents) =>
+  continents.length > 0 || loose.length >= 2;
+
 export default function ContinentShelf({ continents }: { continents: Continents }) {
   const t = useT(STRINGS);
   const { continents: list, loose, busy } = continents;
@@ -64,8 +69,7 @@ export default function ContinentShelf({ continents }: { continents: Continents 
     setPicked([]);
   };
   const ready = name.trim() && picked.length >= 2 && !busy;
-  // Nothing to show and nothing to found: a learner with one map has no use for it.
-  if (!list.length && loose.length < 2) return null;
+  if (!hasShelf(continents)) return null;
 
   return (
     <div style={{ marginBottom: 28 }}>
@@ -179,7 +183,13 @@ export default function ContinentShelf({ continents }: { continents: Continents 
       )}
 
       {list.length > 0 && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 16 }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(220px, 100%), 1fr))",
+            gap: 16,
+          }}
+        >
           {list.map((c) => (
             <button
               key={c.id}
