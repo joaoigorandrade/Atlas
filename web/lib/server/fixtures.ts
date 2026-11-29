@@ -224,6 +224,11 @@ export function fixturePayload(
           "Nothing in the sentence depends on the example around it — that is why it generalizes.",
         ],
       };
+    case "cardExplain":
+      return {
+        gist: `The card turns on one rule of ${v.nodeLabel}.`,
+        steps: ["Name what the question asks for.", "Apply the rule to its givens."],
+      };
     case "retain":
       return { content: retainContent(body, v) };
     case "judge":

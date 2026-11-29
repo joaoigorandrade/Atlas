@@ -33,6 +33,7 @@ import {
 } from "@/lib/server/generate";
 import { contentKey, type CacheableKind } from "@/lib/server/contentCache";
 import { examJob } from "./examJob";
+import { cardExplainJob } from "./cardExplainJob";
 import {
   CAPS,
   badRequest,
@@ -377,7 +378,6 @@ function buildJob(body: GenerateBody): Job {
       }
       if (!nodeLabel) throw badRequest("nodeLabel is required");
       if (body.mode === "recall") {
-        if (!nodeLabel) throw badRequest("nodeLabel is required");
         const rubric = rubricRows(body);
         const p = {
           topic,
@@ -393,7 +393,6 @@ function buildJob(body: GenerateBody): Job {
         );
       }
       if (body.mode === "perform") {
-        if (!nodeLabel) throw badRequest("nodeLabel is required");
         const rubric = rubricRows(body);
         const p = {
           topic,
@@ -411,7 +410,8 @@ function buildJob(body: GenerateBody): Job {
       }
       throw badRequest(`unknown judge mode "${String(body.mode)}"`);
     }
-
+    case "cardExplain": // the quick aside on one revealed review card
+      return cardExplainJob(body, { topic, nodeLabel, language });
     case "exam":
       return examJob(body, { topic, interests, language });
     default:

@@ -10,10 +10,10 @@
     "components/map/NodeDetail.tsx": 585,
     "components/map/StreakFlame.tsx": 422,
     "components/session/ConsumeView.tsx": 1134,
-    "components/session/RetainCard.tsx": 413,
+    "components/session/RetainCard.tsx": 402,
     "lib/api.ts": 545,
     "lib/server/job.ts": 425,
-    "lib/server/openrouter.ts": 534,
+    "lib/server/openrouter.ts": 528,
     "lib/speech.ts": 720
   }
 }

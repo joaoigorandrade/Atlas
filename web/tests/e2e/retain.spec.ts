@@ -27,3 +27,17 @@ test("retain: an answer written before the flip is read back as a suggestion (W4
   await expect(suggestion).toContainText(/came back/i);
   await sheet.getByTestId("action-grade-good").click();
 });
+
+test("retain: the quick aside explains the card on screen, not a generic prompt", async ({
+  page,
+}) => {
+  await openRun(page, { [FIRST_NODE]: "mastered", [SECOND_NODE]: "mastered" });
+  await openPhase(page, FIRST_NODE, "retain");
+
+  const sheet = page.getByTestId("phase-retain");
+  await sheet.getByTestId("action-sure-1").click();
+  await sheet.getByText(/quick aside/i).click();
+  const aside = sheet.getByTestId("card-explain");
+  await expect(aside).toContainText(/turns on one rule/i);
+  await expect(aside.locator("li")).toHaveCount(2);
+});

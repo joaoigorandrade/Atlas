@@ -2,7 +2,6 @@
 
 import {
   STATE_COLOR,
-  reviewAside,
   reviewGrades,
   reviewTypeMeta,
   type ReviewCard,
@@ -18,10 +17,10 @@ import TurnOver from "@/components/session/retain/TurnOver";
 import { Question } from "@/components/session/retain/Question";
 import { CardAnswer, Suggestion } from "@/components/session/retain/CardAnswer";
 import { STRINGS } from "@/components/session/retainCopy";
+import CardAside from "@/components/session/retain/CardAside";
 
-// The micro-Socratic aside borrows Connect's violet; the fail re-explanation
-// borrows the learning-blue and the flagged node the shaky-amber, so each reads
-// the same here as it does on the map.
+// The aside borrows Connect's violet, the fail re-explanation the learning-blue
+// and the flagged node the shaky-amber — each reads here as it does on the map.
 const ASIDE_ACCENT = color.phaseConnect;
 
 const keycap: CSSProperties = {
@@ -47,6 +46,8 @@ const keycap: CSSProperties = {
 export default function ActiveCard({
   card,
   session,
+  topic,
+  nodeLabel,
   compact,
   onFlip,
   onGrade,
@@ -57,6 +58,7 @@ export default function ActiveCard({
   card: ReviewCard;
   session: RetainSession;
   nodeLabel: string;
+  topic: string; // the aside explains the card within it
   /** Phone width: tighter margins, no keycaps (there is no keyboard). */
   compact: boolean;
   /** Show the answer — with the confidence tap that showed it, if any, and
@@ -228,20 +230,7 @@ export default function ActiveCard({
                 <span style={cap}>{t.asideKey}</span>
               </button>
               {session.stage === "aside" && (
-                <div
-                  style={{
-                    marginTop: 10,
-                    borderLeft: `3px solid ${ASIDE_ACCENT}`,
-                    padding: "6px 0 6px 15px",
-                    fontSize: 14.5,
-                    lineHeight: 1.55,
-                    color: color.inkSoft,
-                    fontFamily: font.serif,
-                    animation: "fadeUp .25s both",
-                  }}
-                >
-                  {reviewAside(language)}
-                </div>
+                <CardAside {...{ card, topic, nodeLabel, accent: ASIDE_ACCENT }} />
               )}
             </div>
           )}

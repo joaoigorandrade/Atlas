@@ -25,7 +25,7 @@ import { DEFAULT_CELL } from "@/lib/server/generate/cellNote";
 import type { Language } from "@/lib/i18n";
 
 export type GenerateKind =
-  CacheableKind | "judge" | "diagnosticQuestion" | "passage" | "exam";
+  CacheableKind | "judge" | "diagnosticQuestion" | "passage" | "exam" | "cardExplain";
 
 export interface GenerateBody {
   kind: GenerateKind;
@@ -139,6 +139,8 @@ export interface GenerateBody {
   rubric?: Array<{ subPoint: string; mustConvey: string[] }>;
   /** judge-recall: the card's question side. */
   brief?: string;
+  /** cardExplain: the review card's type ("recall" | "why" | "apply"). */
+  cardType?: string;
   /** judge-produce: the recognizer's confidence in the weakest span (W1.1). */
   confidence?: number;
   /** judge-perform: the case the run was carried out on, and their drawing. */

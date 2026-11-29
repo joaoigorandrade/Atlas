@@ -365,6 +365,8 @@ export function useRetain(deps: {
     enterReview,
     /** Everything the Review sheet calls, under the props it takes them as. */
     reviewActions: {
+      // The run's topic, read as the sheet renders — the card aside writes within it.
+      topic: formRef.current.topic,
       onExit: exitReview,
       onFlip: retainFlip,
       onGrade: retainGrade,

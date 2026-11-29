@@ -32,6 +32,8 @@ interface RetainViewProps {
   /** The generated review queue (cards + forecast + budget). */
   content: RetainContent;
   session: RetainSession;
+  /** The run's topic — the card aside's explanation is written within it. */
+  topic: string;
   /** Label of the current card's node — the fail write-back names it. Absent
    *  when the card outlived its node; the copy carries the fallback. */
   nodeLabel?: string;
@@ -66,6 +68,7 @@ interface RetainViewProps {
 export default function RetainView({
   content,
   session,
+  topic,
   nodeLabel,
   litNodes,
   adherence,
@@ -162,6 +165,7 @@ export default function RetainView({
                 <ActiveCard
                   card={card}
                   session={session}
+                  topic={topic}
                   nodeLabel={nodeLabel ?? t.thisNode}
                   compact={narrow}
                   onFlip={onFlip}

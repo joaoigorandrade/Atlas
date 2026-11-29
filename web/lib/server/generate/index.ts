@@ -6,6 +6,7 @@
 export * from "./map";
 export * from "./mapConcept";
 export * from "./summary";
+export * from "./cardExplain";
 export * from "./consume";
 export * from "./explain";
 export * from "./model";
