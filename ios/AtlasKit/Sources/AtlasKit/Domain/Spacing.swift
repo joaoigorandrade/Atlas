@@ -1,26 +1,9 @@
 import Foundation
 
-// The proofs that only count after a night — the port of `spacing.ts`.
-//
-// Everything else on a ladder can run back to back. Three things cannot,
-// because what they measure is what survives time: Recall (retrieval without a
-// cue, so it opens a night after the node's last exposure and a failed attempt
-// re-holds it), a Crucible passed on the guided rung (the cold problem is the
-// next day's), and Retido ✓ (a card graded Good the afternoon it was drafted
-// says nothing about weeks). The holds live in the phase's own
-// `phase_progress` slot as `{ opensAt }`, which both clients carry whole.
-
-/// "Tomorrow", as a duration: long enough to sleep on, short enough that a
-/// learner who studies at the same hour each day is not locked out by minutes.
-public let spacingSeconds: TimeInterval = 20 * 60 * 60
-
-/// Which gate closing `phase` pushes a night out, if any (W4.1): the plan's
-/// last gate — Recall where there is one, otherwise whatever proves the node
-/// last — while it is still owed. No node goes green on the day it was learned.
-public func heldGate(_ plan: [Phase], _ done: [Phase], _ phase: Phase) -> Phase? {
-    guard let last = lastGate(plan), phase != last, !done.contains(last) else { return nil }
-    return last
-}
+// What only counts after time has passed — the surviving half of `spacing.ts`.
+// The one flow has no overnight hold on any phase (docs/PLAN-FLOW.md); what is
+// left is Retido ✓, which a card graded Good the afternoon it was drafted
+// cannot earn, and the retention read the map's fading draws from.
 
 /// The shortest interval a review must have survived to earn Retido ✓.
 public let retainedMinDays: Double = 7

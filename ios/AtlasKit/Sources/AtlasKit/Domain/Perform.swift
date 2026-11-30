@@ -6,8 +6,7 @@ import Foundation
 // procedure most easily fakes) — the learner runs it, and what is graded is what
 // each step actually produced on this case.
 //
-// Only a `procedure` runs this. A fact is had, a concept is told apart, a
-// principle is a mechanism you forecast and walk.
+// Every node runs it; the task's form follows the node's kind (PLAN-FLOW §3).
 // Mirrors `lib/curriculum/perform.ts`.
 
 /// One thing a correct run on *this* case has to show. Not "understands step
@@ -19,7 +18,7 @@ public struct PerformStep: Decodable, Sendable, Identifiable {
     /// What the learner's work has to show for this step to count as run.
     public let mustShow: [String]
     /// True when getting this step wrong invalidates everything after it. The
-    /// gate leans on this: a run can omit a check and still be a run.
+    /// gate requires it: a run can omit a check, never a load-bearing step.
     public let loadBearing: Bool
 }
 
@@ -63,12 +62,14 @@ public struct PerformSession: Sendable {
     /// How many steps a run may leave out and still pass.
     public static let skipAllowance = 2
 
-    /// Perform's gate. Only a mistake fails: any step carried out with a wrong
-    /// result is a failed run. A right run that leaves out one or two steps
-    /// passes, as long as something was actually run.
+    /// Perform's gate. Any step carried out with a wrong result fails the run,
+    /// and so does a load-bearing step not carried out right. A right run may
+    /// leave out up to two of the other steps and still pass.
     public func passed(_ content: PerformContent) -> Bool {
         guard !content.steps.isEmpty else { return reported }
         guard broken(content).isEmpty else { return false }
+        // Everything after a load-bearing step rests on it.
+        guard !content.steps.contains(where: { $0.loadBearing && ran[$0.id] != .good }) else { return false }
         guard content.steps.contains(where: { ran[$0.id] == .good }) else { return false }
         return skipped(content).count <= Self.skipAllowance
     }

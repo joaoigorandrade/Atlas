@@ -54,8 +54,6 @@ private func decoded() throws -> AtlasRun {
 @Test func aTopicDecodesIntoTheMapItDraws() throws {
     let run = try decoded()
     #expect(run.subject == "Cálculo")
-    #expect(run.goal == .pareto)
-    #expect(run.paretoPct == 35)
     #expect(run.language == "pt-BR")
     #expect(run.graph.nodes.map(\.id) == ["a", "b"])
     #expect(run.states["a"] == .mastered)
@@ -101,7 +99,6 @@ private func decoded() throws -> AtlasRun {
     """
     let run = try JSONDecoder().decode(AtlasRun.self, from: Data(sparse.utf8))
     #expect(run.subject == "Álgebra")
-    #expect(run.goal == .exam)
     #expect(run.cards.isEmpty)
     #expect(run.language == nil)
 }
@@ -133,22 +130,21 @@ private func decoded() throws -> AtlasRun {
      "feynmanProgress":{},"connectProgress":{},"misconceptions":[],"cards":[]}
     """
     let run = try JSONDecoder().decode(AtlasRun.self, from: Data(wire.utf8))
-    #expect(run.phasesDone["a"] == [.consume, .trace])
+    // A retired rung in an old ledger is dropped; the ladder stands.
+    #expect(run.phasesDone["a"] == [.consume])
     #expect(run.graph.nodes[0].kind == .procedure)
-    #expect(run.graph.nodes[0].plan.contains(.perform))
-    // A node written before the catalogue carries neither, and falls back to the
-    // ladder every node ran then — the backfilled ledger still lines up with it.
+    #expect(run.graph.nodes[0].plan == ladder)
     #expect(run.graph.nodes[1].kind == nil)
-    #expect(run.graph.nodes[1].plan == phasePlans[.concept])
+    #expect(run.graph.nodes[1].plan == ladder)
     #expect(stateFromPlan(run.graph.nodes[1].plan, run.phasesDone["b"] ?? []) == .learning)
 
     // And the delta is what carries it back. `phasesDone` on every node that
     // changed; `kind` and `phasePlan` only on one this client created, because
     // the columns are NOT NULL with a default a spawned gap wants to keep.
     var delta = NodeDelta(id: "a")
-    delta.phasesDone = [.consume, .trace]
+    delta.phasesDone = [.consume, .perform]
     let sent = try JSONSerialization.jsonObject(with: JSONEncoder().encode(delta)) as! [String: Any]
-    #expect(sent["phasesDone"] as? [String] == ["consume", "trace"])
+    #expect(sent["phasesDone"] as? [String] == ["consume", "perform"])
     #expect(sent["kind"] == nil)
     #expect(sent["phasePlan"] == nil)
 }

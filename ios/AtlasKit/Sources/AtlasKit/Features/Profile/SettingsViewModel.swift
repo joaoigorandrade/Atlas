@@ -1,7 +1,7 @@
 import Observation
 import SwiftUI
 
-/// "Configurações" — the four things a learner can change about the journey,
+/// "Configurações" — what a learner can change about the journey,
 /// and their data. The exports and the account deletion are the whole reason
 /// this screen has a model at all.
 @Observable
@@ -38,8 +38,10 @@ final class SettingsViewModel {
         exportedCards = makeExportedCards()
     }
 
-    func choose(goal: GoalKind) { store.goal = goal }
     func choose(dailyTarget minutes: Int) { store.dailyTarget = minutes }
+
+    /// The web app's privacy page — the one page about the data this deletes.
+    var privacyURL: URL { store.api.baseURL.appending(path: "privacy") }
 
     func askToDelete() { confirmingDelete = true }
     func cancelDelete() { confirmingDelete = false }

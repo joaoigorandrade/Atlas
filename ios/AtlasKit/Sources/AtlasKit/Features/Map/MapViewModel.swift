@@ -171,6 +171,17 @@ struct TrailMap: Equatable {
     }
 }
 
+/// The relief a city is drawn with (`Relief.tsx`). A concept the map gave
+/// levels climbs one step per deeper level learned — lowland, hills, mountains
+/// (docs/PLAN-FLOW.md §1), so a level grows its base and is never a new dot.
+/// Any other concept keeps its difficulty.
+func reliefOf(_ node: ConceptNode, _ graph: ConceptGraph, _ states: StateMap) -> NodeDifficulty? {
+    let levels = levelsOf(graph, node)
+    guard !levels.isEmpty else { return node.difficulty }
+    let climbed = levels.dropFirst().count { $0.map { states[$0.id] == .mastered } ?? false }
+    return NodeDifficulty.allCases[min(climbed, 2)]
+}
+
 /// The map screen's own state: the layout, and which concept is highlighted. It
 /// owns no navigation — tapping a concept answers *which* node, and the view
 /// asks the navigator to open it.

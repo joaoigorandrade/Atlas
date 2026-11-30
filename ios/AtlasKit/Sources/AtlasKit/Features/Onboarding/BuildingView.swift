@@ -22,7 +22,7 @@ struct BuildingView: View {
             VStack(spacing: 0) {
                 Kicker("Gerando seu mapa", size: 11)
                 Text(verbatim: lines[line])
-                    .font(.atlas(.display, 24))
+                    .font(.atlas(.serif, 26))
                     .foregroundStyle(Palette.ink)
                     .multilineTextAlignment(.center)
                     .padding(.top, 10)

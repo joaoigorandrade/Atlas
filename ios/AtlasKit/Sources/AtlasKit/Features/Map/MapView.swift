@@ -55,24 +55,8 @@ public struct MapView: View {
         .onChange(of: navigator.activeSheet) { _, sheet in
             if sheet == nil { model.select(nil) }
         }
-        // Screens 14 and 19 are the two a learner reaches from here, and both
-        // would otherwise open on a model. The frontier's reading pass is
-        // written while they are still looking at the map, and the day's cards
-        // are drafted the same way — see `Warm.swift`.
-        //
-        // The whole frontier: a hit is a local read from the mirror, then a
-        // shared-cache read, and only a genuine miss reaches a model.
-        .task(id: store.frontier.map(\.id).joined()) {
-            guard store.goal != .glance else { return } // warmed from the shell
-            // The head of each frontier node's *own* plan — the day a ladder
-            // starts elsewhere this warms the phase the node actually opens on.
-            for node in store.frontier {
-                guard let first = planGates(node.plan).first else { continue }
-                store.warmUp(first, for: node)
-            }
-        }
-        // Not keyed on the frontier: the day's deck is drawn from the nodes
-        // with no card yet, which has nothing to do with the frontier's order.
+        // The phases are warmed from the shell (`warmMap`); the day's cards
+        // are drafted here — see `Warm.swift`.
         .task { store.warmRetain() }
     }
 
@@ -110,6 +94,11 @@ public struct MapView: View {
                         .font(.atlas(.display, 19))
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
+                }
+                // A passed mock exam presses the wax seal on the map
+                // (docs/PLAN-FLOW.md §6).
+                if store.exam.attempts.contains(where: { $0.pct >= examPassPct }) {
+                    WaxSeal().frame(width: 22, height: 22)
                 }
                 if model.switching != nil {
                     ChartingMark(compact: true)
@@ -156,7 +145,7 @@ public struct MapView: View {
         // One read of the width: the layout is built against it, and a
         // GeometryReader per level would re-measure the same number for each.
         GeometryReader { geo in
-            let map = model.trail(store.graph, width: geo.size.width)
+            let map = model.trail(store.graph.core, width: geo.size.width)
             let zoom = model.zoom
             let sheet = AtlasInput(map, display: store.display, dark: scheme == .dark)
             ScrollViewReader { proxy in
@@ -318,7 +307,7 @@ public struct MapView: View {
             context.draw(Image(decorative: atlas.fog, scale: 1).interpolation(.high), in: sheet)
         }
         for placed in map.placed where shown[placed.id] != .gap {
-            relief(placed.node.difficulty, at: placed.at, muted: (shown[placed.id] ?? .unknown) == .unknown,
+            relief(reliefOf(placed.node, store.graph, store.states), at: placed.at, muted: (shown[placed.id] ?? .unknown) == .unknown,
                    into: context)
         }
     }
@@ -367,6 +356,15 @@ public struct MapView: View {
 
     // MARK: - The footer
 
+    /// The concept the map's CTA opens: one already under way first, so a pass
+    /// left half-walked is picked up before a new one starts, then the head of
+    /// the frontier. Core concepts only — a level is the drawer's quiet offer.
+    private var nextUp: ConceptNode? {
+        store.graph.nodes.first {
+            $0.isCore && $0.gap != true && [.learning, .shaky].contains(store.display[$0.id])
+        } ?? store.frontier.first
+    }
+
     /// Where the run stands and the next step — the subject moved up to the
     /// title, so this is one reading and one button, not a second header.
     private var footer: some View {
@@ -387,50 +385,41 @@ public struct MapView: View {
             .accessibilityLabel(Text("Território dominado"))
             .accessibilityValue(Text(verbatim: store.mastered.formatted(.percent.precision(.fractionLength(0)))))
 
-            // The Frontier Feed, once a reading on the frontier has been written
-            // (`MapInvite`). The mock exam it offers on a finished web map has
-            // no screen here yet.
-            if !store.feedReady.isEmpty {
-                Button { navigator.navigate(to: .feed) } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "safari")
-                            .font(.system(size: 22, weight: .light))
-                            .foregroundStyle(Palette.gilt)
+            // Every concept learned: the mock exam is the map's primary CTA
+            // (`MapInvite`), offered for as long as the map stays finished — a
+            // retake, or the paper again after a level upgrade.
+            if store.examOpen {
+                Button { navigator.navigate(to: .exam) } label: {
+                    HStack(spacing: 14) {
+                        WaxSeal().frame(width: 30, height: 30)
                         VStack(alignment: .leading, spacing: 2) {
-                            Kicker("Feed da fronteira · \(store.ink) de tinta", tint: Palette.gilt, size: 9.5)
-                            Text("Aposte sua tinta no que as próximas leituras perguntam")
+                            Kicker("Mapa concluído", tint: Palette.gilt, size: 9.5)
+                            Text("Teste o mapa inteiro com um simulado")
                                 .font(.atlas(.serif, 15.5))
                                 .foregroundStyle(Palette.ink)
                                 .multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 0)
-                        Text("Distribuir →").font(.atlas(.caps, 14)).foregroundStyle(Palette.gilt)
+                        Text("Começar →").font(.atlas(.caps, 14)).foregroundStyle(Palette.gilt).lineLimit(1)
                     }
-                    .padding(.horizontal, 13)
-                    .padding(.vertical, 10)
+                    .padding(.leading, 14).padding(.trailing, 18).padding(.vertical, 11)
                     .frame(minHeight: Metrics.tap)
                     .background(Palette.card)
                     .plate()
+                    .shadow(color: Palette.shade(0.14), radius: 11, y: 6)
                 }
                 .pressable()
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
 
-            if let next = store.frontier.first {
-                Button { open(next) } label: {
-                    HStack(spacing: 10) {
-                        Kicker("Próximo", tint: Palette.amberInk)
-                        Text(verbatim: next.label).font(.atlas(.serif, 16.5)).foregroundStyle(Palette.ink).lineLimit(1)
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(.system(size: 12)).foregroundStyle(Palette.inkFaint)
-                    }
-                    .padding(.horizontal, 13)
-                    .frame(minHeight: Metrics.tap)
-                    .background(Palette.card)
-                    .plate()
+            // The map's primary CTA: straight into the concept under way, or
+            // the next one to start — whatever phase it is owed.
+            if let next = nextUp {
+                CTAButton(store.display[next.id] == .frontier ? "Começar: \(next.label)" : "Continuar: \(next.label)",
+                          tint: store.owedPhase(next).tint) {
+                    navigator.navigate(to: .session(next, phase: nil))
                 }
-                .pressable()
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
         }
@@ -625,7 +614,7 @@ private struct NodeMark: View {
 
 /// A wax seal — `WaxSeal` in components/ui/Ornaments.tsx: what the atlas
 /// presses onto a concept once it is mastered. Drawn on the web's 22-unit box.
-private struct WaxSeal: View {
+struct WaxSeal: View {
     /// Sixteen lobes, as hot wax spreads from under a seal.
     private static let outline: Path = {
         var path = Path()

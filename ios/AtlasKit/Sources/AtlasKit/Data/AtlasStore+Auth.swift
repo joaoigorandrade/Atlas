@@ -96,17 +96,12 @@ extension AtlasStore {
         phasesDone = [:]
         subject = ""
         interests = ""
-        paretoPct = paretoLevels[0]
-        examDate = ""
         cards = []
         calib = []
         reviewed = []
         consumeProgress = [:]
-        socraticProgress = [:]
-        feynmanProgress = [:]
-        connectProgress = [:]
         phaseProgress = [:]
-        misconceptions = []
+        exam = ExamBook()
     }
 
     /// `ATLAS_FIXTURES=1` boots straight into a demo run: the map and the node
@@ -118,7 +113,8 @@ extension AtlasStore {
         graph = Fixtures.graph
         states = Fixtures.states
         phasesDone = Fixtures.phasesDone
-        shakyReasons = ["lat": .connectComplete]
+        // No topic id: the demo's paper is never written to `Defaults`.
+        exam = ExamBook(saved: Fixtures.exam)
         subject = Fixtures.subject
         calib = Fixtures.calib
         // The deck directly, not the card store: fixture mode makes no request,

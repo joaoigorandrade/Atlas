@@ -11,7 +11,7 @@ public final class AtlasStore {
     // Every stored property below is the run, and every one of them saves on
     // change — see `saveSoon`. `subject` is half the row's primary key, so
     // changing it is what starts a second map rather than overwriting the first.
-    public var graph: ConceptGraph { didSet { settleGaps(oldValue); rederive(); saveSoon() } }
+    public var graph: ConceptGraph { didSet { rederive(); saveSoon() } }
     public var states: StateMap { didSet { rederive(); saveSoon() } }
     public var subject: String { didSet { saveSoon() } }
     /// What the learner said they care about, from onboarding. Every generated
@@ -53,6 +53,12 @@ public final class AtlasStore {
     /// Nodes with a real review behind them — what earns Retido, since being
     /// Mastered alone doesn't (`phaseIndex`).
     public var reviewed: Set<String> = [] { didSet { saveSoon() } }
+    /// The open map's mock exam — the paper being sat and the ones finished.
+    /// On this device only, per topic (`Defaults.exam`), never in the run:
+    /// it is a rehearsal, not mastery. Written through on every change.
+    public internal(set) var exam = ExamBook() {
+        didSet { if let id = exam.topicId, exam.save != oldValue.save { Defaults.setExam(exam.save, for: id) } }
+    }
     /// The open topic's axes (W1.1 …): read by the surfaces that need one, never
     /// sent in a generation body — the server stamps those itself.
     public internal(set) var axes: TopicAxes?
@@ -66,38 +72,11 @@ public final class AtlasStore {
     /// replaced. See `note(reading:)`.
     public var consumeProgress: [String: JSONValue] = [:] { didSet { saveSoon() } }
 
-    /// The web's `socraticProgress` — one pass in progress per node id, held as
-    /// JSON for the reason above it: the browser's session carries keys this
-    /// client does not draw (`ruledOut`), and a phone must not drop them.
-    /// A pass is the one thing in the spiral that is a *conversation*, so
-    /// leaving the screen mid-pass has to keep it. See `SocraticSnapshot`.
-    public var socraticProgress: [String: JSONValue] = [:] { didSet { saveSoon() } }
-
-    /// The web's `feynmanProgress` — one teach-back per node id, held as JSON
-    /// for the reason above it. This is the phase that asks the most of the
-    /// learner, and it was the only one that forgot it happened: a pass parked
-    /// mid-sentence, or sitting on its Gap Report, reopens exactly where it was.
-    /// See `FeynmanSnapshot`.
-    public var feynmanProgress: [String: JSONValue] = [:] { didSet { saveSoon() } }
-
-    /// The web's `connectProgress` — one elaboration pass per node id, held as
-    /// JSON for the reason above it. Connect asks the learner to write a
-    /// sentence per link in their own words, and until this existed every one
-    /// of them died with the view: leaving the screen re-opened it blank.
-    public var connectProgress: [String: JSONValue] = [:] { didSet { saveSoon() } }
-
-    /// The web's `phaseProgress` — every phase built after the catalogue,
-    /// parked by phase id under its node id. Held as JSON and round-tripped
-    /// whole for the reason `NodeDelta.phaseProgress` gives: a slot this build
-    /// has no screen for still belongs to the learner, and dropping it on the
-    /// next write would lose a Crucible attempt typed in the browser.
+    /// The web's `phaseProgress` — parked phase sessions (Perform's run) by
+    /// phase id under their node id. Held as JSON and round-tripped whole for
+    /// the reason `NodeDelta.phaseProgress` gives: a slot this build has no
+    /// screen for still belongs to the learner.
     public var phaseProgress: [String: JSONValue] = [:] { didSet { saveSoon() } }
-
-    /// What this learner keeps getting wrong, run-wide. A pass is discarded
-    /// when it ends; this is not — the judge is told the repeats
-    /// (`recurringMisconceptions`) so a confusion is named as a repeat instead
-    /// of caught cold again under the next concept.
-    public var misconceptions: [MisconceptionRecord] = [] { didSet { saveSoon() } }
 
     /// How often each lens has been opened. SPEC §6's adaptive modality is a
     /// tally and a marked chip, not a second content path: the way a learner
@@ -138,7 +117,7 @@ public final class AtlasStore {
     /// without this the shell shows onboarding for the length of that GET.
     public internal(set) var opening = false
 
-    // The four settings screen 13 owns, plus the streak the header reads.
+    // The settings screen 13 owns, plus the streak the header reads.
     // UserDefaults *and* the run row: the four below belong to the open map and
     // travel with it (`RunSnapshot`), but they are also what a fresh map starts
     // from, so the device keeps the last answer. The streak is the exception —
@@ -146,14 +125,7 @@ public final class AtlasStore {
     // The `quiet` guard is the same one `language` carries: what seeds a *fresh*
     // map is the last answer the learner gave, and opening an old map is the
     // store being filled in, not an answer.
-    // The goal orders the frontier (`orderedFrontier`), so changing it changes
-    // which node the map recommends — and which one the app pays to warm.
-    public var goal: GoalKind = Defaults.goal { didSet { if !quiet { Defaults.goal = goal }; rederive(); saveSoon() } }
     public var dailyTarget: Int = Defaults.dailyTarget { didSet { if !quiet { Defaults.dailyTarget = dailyTarget }; saveSoon() } }
-    /// Two fields the phone only collects and carries: the map's Pareto share
-    /// and the exam date the web's pace screen counts down from.
-    public var paretoPct: Int = paretoLevels[0] { didSet { saveSoon() } }
-    public var examDate: String = "" { didSet { saveSoon() } }
     public var dictationOn: Bool = Defaults.dictationOn { didSet { Defaults.dictationOn = dictationOn } }
     public var readAloudOn: Bool = Defaults.readAloudOn { didSet { Defaults.readAloudOn = readAloudOn } }
     /// The language generated content comes back in, and — through
@@ -329,10 +301,12 @@ public final class AtlasStore {
     public private(set) var frontier: [ConceptNode] = []
     public private(set) var masteredCount: Int = 0
 
-    /// Share of the map at `.mastered` — the "território dominado" figure.
-    /// Not "learned at least once": learning and shaky do not count, same as the web.
+    /// Share of the map proper at `.mastered` — the "território dominado"
+    /// figure. Learning and shaky do not count, and neither does a deeper
+    /// level (`mapProgress`), same as the web.
     public var mastered: Double {
-        graph.nodes.isEmpty ? 0 : Double(masteredCount) / Double(graph.nodes.count)
+        let core = graph.nodes.count(where: \.isCore)
+        return core == 0 ? 0 : Double(masteredCount) / Double(core)
     }
 
     /// The one place the three readings above are produced, in one pass over
@@ -340,10 +314,8 @@ public final class AtlasStore {
     private func rederive() {
         let shown = displayStates(states, graph)
         display = shown
-        frontier = orderedFrontier(shown, graph, goal)
-        masteredCount = graph.nodes.reduce(into: 0) { count, node in
-            if (states[node.id] ?? .unknown) == .mastered { count += 1 }
-        }
+        frontier = orderedFrontier(shown, graph)
+        masteredCount = mapProgress(graph, states, display: shown).mastered
     }
 }
 
@@ -443,52 +415,21 @@ public extension AtlasStore {
     }
 
     /// A phase closed. Record it, and let mastery state fall out of the record —
-    /// the port of `phaseLedger.ts`.
-    ///
-    /// What it replaced: five screens each writing their own mastery literal —
-    /// `.learning` on opening a pass, `.shaky` after Connect, `.mastered` in
-    /// exactly one place after the Crucible. That is why every node on every map
-    /// ran the same six rungs, and why a plan without a Crucible in it could
-    /// never go green.
+    /// the port of `phaseLedger.ts`'s `completePhase`.
     ///
     /// `closed` says how the phase ended — `.failed` on a failed gate,
     /// `.cleared` when it proved the node. Left `.passed`, the node's existing
-    /// reason stands — so re-doing an unrelated phase can't silently promote a
-    /// node past a Crucible it is still failing.
-    func completePhase(_ node: ConceptNode, _ phase: Phase, closed: Closing = .passed, clean: Bool = false) {
+    /// reason stands. There is no overnight hold on the one ladder: a concept
+    /// is learned the moment its Perform passes (PLAN-FLOW §1).
+    func completePhase(_ node: ConceptNode, _ phase: Phase, closed: Closing = .passed) {
         let challenged = challenge == node.id
         if challenged { challenge = nil } // one attempt, one verdict
         recordAttempt(node, phase, passed: true, detail: challenged ? ["challenged": .bool(true)] : [:])
-        let done = ledgerAfter(node.plan, phasesDone[node.id] ?? [], phase, challenged: challenged, clean: clean)
+        let done = ledgerAfter(node.plan, phasesDone[node.id] ?? [], phase, challenged: challenged)
         phasesDone[node.id] = done
-        // Anything studied on a node pushes its last gate a night out (W4.1),
-        // merged into the slot so a session parked there survives the wait.
-        // A quick look ("Só quero saber") runs its Perform in the same sitting.
-        if goal != .glance, let gate = heldGate(node.plan, done, phase) {
-            hold(node.id, gate, slot: phaseProgress[node.id]?.fields?[gate.rawValue]?.fields ?? [:])
-        }
         let reason = reasonAfter(node.plan, done, phase, closed: closed, held: shakyReasons[node.id])
         shakyReasons[node.id] = reason
-        states[node.id] = stateFromPlan(
-            node.plan, done, shaky: reason, gaps: openGapIds(graph, node.id).count)
-    }
-
-    /// The gaps under a node changed with no phase closing — the last one was
-    /// just closed, or one was hung. Only a node that has finished its gates
-    /// moves; anywhere earlier the next `completePhase` settles it anyway.
-    /// Mirrors `phaseLedger.settle`.
-    private func settleGaps(_ old: ConceptGraph) {
-        let was = Set(old.nodes.filter { $0.gap == true }.map(\.id))
-        let now = Set(graph.nodes.filter { $0.gap == true }.map(\.id))
-        guard was != now else { return }
-        for node in graph.nodes where node.gap != true {
-            let done = phasesDone[node.id] ?? []
-            guard planGates(node.plan).allSatisfy(done.contains) else { continue }
-            let next = stateFromPlan(
-                node.plan, done, shaky: shakyReasons[node.id],
-                gaps: openGapIds(graph, node.id).count)
-            if states[node.id] != next { states[node.id] = next }
-        }
+        states[node.id] = stateFromPlan(node.plan, done, shaky: reason)
     }
 
     /// A gate failed, or a review slipped: record why the node is Shaky and
@@ -499,9 +440,7 @@ public extension AtlasStore {
     func markShaky(_ node: ConceptNode, _ reason: ShakyReason) {
         if challenge == node.id { challenge = nil } // a failed proof credits nothing
         shakyReasons[node.id] = reason
-        states[node.id] = stateFromPlan(
-            node.plan, phasesDone[node.id] ?? [], shaky: reason,
-            gaps: openGapIds(graph, node.id).count)
+        states[node.id] = stateFromPlan(node.plan, phasesDone[node.id] ?? [], shaky: reason)
     }
 
     /// Work begun on a node that has finished no phase yet — a part-read reading
@@ -518,144 +457,7 @@ public extension AtlasStore {
     func armChallenge(_ node: ConceptNode) -> Phase {
         markStarted(node)
         challenge = node.id
-        // The claim is that it was known before this sitting: the night a
-        // studied gate waits does not apply to it (W4.1).
-        let gate = proofGate(node.plan)
-        release(node.id, gate)
-        return gate
-    }
-
-    /// Put the reading back to the top, unread. What a flagged Socratic pass
-    /// hands *back* into — the reading didn't land, so it reopens whole rather
-    /// than at the section the learner stopped on, with nothing collapsed to
-    /// its takeaway. Mirrors the `reread` record in `advanceFromSocratic`.
-    func reopen(reading id: String) {
-        note(reading: id, idx: 0, handedOff: false)
-        guard var record = consumeProgress[id]?.fields else { return }
-        record["collapsed"] = .object([:])
-        consumeProgress[id] = .object(record)
-    }
-
-    // MARK: The Frontier Feed (`useFeed`)
-
-    /// The map's ink — every pretest bet over every reading (`inkBalance`).
-    var ink: Int { inkBalance(consumeProgress.keys.compactMap(reading)) }
-
-    /// The concepts a feed round deals from: readings already begun first —
-    /// finishing what is started — then the frontier in goal order. Empty
-    /// until one of them has a written reading with a card left in it.
-    var feedReady: [String] {
-        // A quick look promised no test, so it deals no feed.
-        guard goal != .glance else { return [] }
-        let begun = graph.nodes.filter { display[$0.id] == .learning && consumeProgress[$0.id] != nil }
-        let order = (begun + frontier).map(\.id)
-        let (cache, progress) = feedInputs(order)
-        return feedConcepts(order, cache, progress)
-    }
-
-    /// The round's next card, over the live reading records.
-    func feedCard(_ concepts: [String]) -> (node: ConceptNode, chunk: ConsumeChunk)? {
-        let (cache, progress) = feedInputs(concepts)
-        guard let card = nextFeedCard(concepts, cache, progress),
-              let node = graph.nodes.first(where: { $0.id == card.nodeId }) else { return nil }
-        return (node, card.chunk)
-    }
-
-    /// The written sections and the reading record of each concept. A section
-    /// still being written has no check yet, so it deals nothing.
-    private func feedInputs(_ ids: [String]) -> ([String: [ConsumeChunk]], [String: ReadingProgress]) {
-        var cache: [String: [ConsumeChunk]] = [:]
-        var progress: [String: ReadingProgress] = [:]
-        for id in ids {
-            let chunks: [ConsumeChunk]? = warm.content(address("consume", id))
-            cache[id] = chunks?.filter(\.settled)
-            progress[id] = reading(id)
-        }
-        return (cache, progress)
-    }
-}
-
-// MARK: - The Socratic pass (screen 15)
-
-public extension AtlasStore {
-    /// A pass left half-answered on this node, or nil. Undecodable JSON is
-    /// nothing rather than a throw: a browser's session with a shape this
-    /// client cannot read is a pass that starts fresh, never a screen that
-    /// refuses to open.
-    func savedPass(_ id: String) -> SocraticSnapshot? {
-        guard let held = socraticProgress[id] else { return nil }
-        return try? held.decode(SocraticSnapshot.self)
-    }
-
-    /// Keep the pass as it stands. Called on every turn — the store's own
-    /// debounce is what makes that one request rather than twelve.
-    func note(pass: SocraticSnapshot) {
-        guard let encoded = try? JSONValue(encoding: pass) else { return }
-        socraticProgress[pass.nodeId] = encoded
-    }
-
-    /// The pass is over: nothing to resume, and the row must say so or every
-    /// later entry reopens a finished transcript.
-    func clearPass(_ id: String) {
-        guard socraticProgress[id] != nil else { return }
-        socraticProgress[id] = .null
-    }
-
-    /// File a caught misconception into the run-wide roll-up.
-    func file(misconception label: String, under node: String) {
-        misconceptions = recordMisconception(misconceptions, label, node: node)
-    }
-}
-
-// MARK: - The teach-back (screen 16)
-
-public extension AtlasStore {
-    /// A teach-back parked on this node, or nil. Undecodable JSON is nothing
-    /// rather than a throw, exactly as `savedPass` reads a browser's session:
-    /// a shape this client cannot read is a pass that starts fresh, never a
-    /// screen that refuses to open.
-    func savedTeachBack(_ id: String) -> FeynmanSnapshot? {
-        guard let held = feynmanProgress[id] else { return nil }
-        return try? held.decode(FeynmanSnapshot.self)
-    }
-
-    /// Keep the teach-back as it stands — every keystroke's worth, debounced by
-    /// the store's own save.
-    func note(teachBack: FeynmanSnapshot) {
-        guard let encoded = try? JSONValue(encoding: teachBack) else { return }
-        feynmanProgress[teachBack.nodeId] = encoded
-    }
-
-    /// The gaps are on the map now: the pass has nothing left to come back to.
-    /// Mirrors the clear in `advanceFromFeynman`.
-    func clearTeachBack(_ id: String) {
-        guard feynmanProgress[id] != nil else { return }
-        feynmanProgress[id] = .null
-    }
-}
-
-// MARK: - The elaboration pass (screen 17)
-
-public extension AtlasStore {
-    /// An elaboration parked on this node, or nil — read the way the two above
-    /// are: a shape this client cannot decode starts fresh rather than throws.
-    func savedConnect(_ id: String) -> ConnectSnapshot? {
-        guard let held = connectProgress[id] else { return nil }
-        return try? held.decode(ConnectSnapshot.self)
-    }
-
-    /// Keep the pass as it stands — every confirmed link and every keystroke of
-    /// the sentence under it, debounced by the store's own save.
-    func note(connect: ConnectSnapshot) {
-        guard let encoded = try? JSONValue(encoding: connect) else { return }
-        connectProgress[connect.nodeId] = encoded
-    }
-
-    /// The cards are drafted and the node is Shaky: nothing left to come back
-    /// to. Mirrors the clear in `advanceFromConnect`.
-    func clearConnect(_ id: String) {
-        guard connectProgress[id] != nil else { return }
-        connectProgress[id] = .null
+        return proofGate(node.plan)
     }
 }
 
@@ -663,10 +465,8 @@ public extension AtlasStore {
 
 public extension AtlasStore {
     /// Nodes worth drafting cards for — learned at least once, no card yet.
-    ///
-    /// Gaps are excluded, exactly as `retainPlan` excludes them on the web: a
-    /// gap is a concept the learner has *not* met, and drafting review cards
-    /// for one asks them to recall something never taught.
+    /// Gap nodes (on rows from before the pivot) are excluded, exactly as
+    /// `retainPlan` excludes them on the web.
     ///
     /// Capped at one draft's worth, because the factory writes about one card
     /// per node and stops at `retainDraftNodes` — handing it thirty nodes
@@ -743,43 +543,14 @@ public extension AtlasStore {
                                 detail: [:], token: token)
     }
 
-    /// When a phase held on this node opens, if it is still held (`spacing.ts`):
-    /// the `opensAt` in the phase's own `phase_progress` slot, in epoch ms.
-    func heldUntil(_ nodeId: String, _ phase: Phase, now: Date = .now) -> Date? {
-        guard case .number(let ms)? = phaseProgress[nodeId]?.fields?[phase.rawValue]?.fields?["opensAt"]
-        else { return nil }
-        let at = Date(timeIntervalSince1970: ms / 1000)
-        return at > now ? at : nil
-    }
-
-    /// End a hold early, keeping whatever else the slot holds.
-    func release(_ nodeId: String, _ phase: Phase) {
-        guard heldUntil(nodeId, phase) != nil,
-              var slot = phaseProgress[nodeId]?.fields?[phase.rawValue]?.fields else { return }
-        slot["opensAt"] = .number(0)
-        var forNode = phaseProgress[nodeId]?.fields ?? [:]
-        forNode[phase.rawValue] = .object(slot)
-        phaseProgress[nodeId] = .object(forNode)
-    }
-
-    /// Hold `phase` a night (~20 h) in its own slot. `slot` is what the web
-    /// reads there when the hold is over — a fresh Crucible session for the
-    /// cold re-attempt, nothing but the hold for Recall.
-    func hold(_ nodeId: String, _ phase: Phase, slot: [String: JSONValue] = [:], now: Date = .now) {
-        var slot = slot
-        slot["opensAt"] = .number((now.timeIntervalSince1970 + spacingSeconds) * 1000)
-        var forNode = phaseProgress[nodeId]?.fields ?? [:]
-        forNode[phase.rawValue] = .object(slot)
-        phaseProgress[nodeId] = .object(forNode)
-    }
-
     /// Grade a card.
     ///
     /// The card leaves today's deck immediately and the write settles behind
     /// it. Nothing on screen waits on the round trip — the next card is already
     /// up — and the next due date is the server's answer rather than a second
-    /// scheduler's guess.
-    func grade(_ card: ReviewCard, _ grade: ReviewGrade) {
+    /// scheduler's guess. `landed` gets the card as the scheduler left it —
+    /// what tells Review whether a miss comes back inside this pass.
+    func grade(_ card: ReviewCard, _ grade: ReviewGrade, landed: (@MainActor (StoredCard) -> Void)? = nil) {
         deck.removeAll { $0.id == card.id }
         guard let topicId else { return }
         Task {
@@ -798,6 +569,7 @@ public extension AtlasStore {
                     }
                 }
                 savedCards[graded.id] = (try? JSONValue(encoding: graded))?.compact ?? graded.id
+                landed?(graded)
             } catch {
                 // A grade that did not land is a card that comes back tomorrow
                 // rather than one that is lost — the row still holds its old
@@ -839,6 +611,41 @@ public extension AtlasStore {
         let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
+}
+
+// MARK: - The mock exam (`useExam`)
+
+public extension AtlasStore {
+    /// Every core concept is learned — the exam is the map's primary CTA.
+    var examOpen: Bool { mapFinished(graph, states) }
+
+    /// Write a fresh paper and stream it in. The learner starts on question 1
+    /// while the rest arrive; a paper that lands after they left (another
+    /// `startExam`, another map) is dropped by its `paperId`.
+    func startExam() {
+        let paperId = "paper-\(Int(Date.now.timeIntervalSince1970 * 1000))"
+        exam.apply(.writing(paperId: paperId))
+        let (api, topic, interests, pool) = (api, subject, interests, examPool(graph))
+        let (count, difficulty) = (exam.session.count, exam.session.difficulty)
+        Task {
+            _ = await bearer()
+            var landed: [ExamQuestion] = []
+            do {
+                for try await question in await api.exam(
+                    topic: topic, interests: interests, pool: pool, count: count, difficulty: difficulty
+                ) {
+                    landed.append(question)
+                    exam.apply(.arrived(paperId: paperId, question: question))
+                }
+                exam.apply(.loaded(paperId: paperId, questions: landed))
+            } catch {
+                exam.apply(.failed(paperId: paperId))
+            }
+        }
+    }
+
+    /// Every other step of the paper — a pick, next, back, the setup again.
+    func examAct(_ action: ExamAction) { exam.apply(action) }
 }
 
 // MARK: - Session
@@ -1036,19 +843,13 @@ public extension AtlasStore {
         shakyReasons = run.shakyReasons
         phasesDone = run.phasesDone
         interests = run.interests
-        goal = run.goal
-        paretoPct = run.paretoPct
-        examDate = run.examDate
         cards = run.cards
         calib = run.calibSamples
         reviewed = Set(run.reviewedNodes)
         consumeProgress = run.consumeProgress
-        socraticProgress = run.socraticProgress
-        feynmanProgress = run.feynmanProgress
-        connectProgress = run.connectProgress
         phaseProgress = run.phaseProgress
-        misconceptions = run.misconceptions
         axes = run.axes
+        exam = ExamBook(topicId: run.id, saved: Defaults.exam(run.id))
         // Only when the topic records one: a run built before the field existed
         // has a genuinely unknown content language, and the device preference is
         // the honest fallback.
@@ -1107,10 +908,7 @@ public extension AtlasStore {
         // first save rather than leaving the run with nowhere to be written.
         await adoptTopic(.object([
             "subject": .string(form.topic),
-            "goal": .string(form.goal.rawValue),
             "interests": .string(form.interests),
-            "paretoPct": .number(Double(form.paretoPct)),
-            "examDate": .string(form.examDate),
             "language": .string(language),
             // Joined at birth, so the server tells the build what its
             // neighbours teach (`withNeighbours`).
@@ -1183,10 +981,7 @@ public extension AtlasStore {
         guard !subject.isEmpty else { return nil }
         await adoptTopic(.object([
             "subject": .string(subject),
-            "goal": .string(goal.rawValue),
             "interests": .string(interests),
-            "paretoPct": .number(Double(paretoPct)),
-            "examDate": .string(examDate),
             "language": .string(language),
         ]), token: token)
         return topicId

@@ -16,10 +16,7 @@ import Foundation
 public struct AtlasRun: Codable, Sendable, Identifiable {
     public let id: String
     public var subject: String
-    public var goal: GoalKind
     public var interests: String
-    public var paretoPct: Int
-    public var examDate: String
     /// The language the *content* is written in, which is a property of the run
     /// and not of the device reading it. Nil on a topic that predates the field:
     /// guessing from the interface language would freeze the wrong answer.
@@ -41,27 +38,13 @@ public struct AtlasRun: Codable, Sendable, Identifiable {
     /// this client reads two of each and writes four, and the rest (lenses,
     /// collapses, checks) belongs to a reader only the browser has.
     public var consumeProgress: [String: JSONValue]
-    /// The Socratic passes in progress, keyed by node id — the same JSON for
-    /// the same reason, and the row both clients resume a conversation from.
-    public var socraticProgress: [String: JSONValue]
-    /// The teach-backs in progress, keyed by node id — the pass a learner may
-    /// have left mid-explanation or sitting on its Gap Report.
-    public var feynmanProgress: [String: JSONValue]
-    /// The elaboration passes in progress, keyed by node id — the links a
-    /// learner wrote in their own words and may not have finished confirming.
-    public var connectProgress: [String: JSONValue]
-    /// Every phase built after the catalogue, parked by phase id under its
-    /// node id — one column instead of a column each. Held whole as JSON: the
-    /// slots belong to whichever client wrote them, and a phone that does not
-    /// draw a phase must still hand its parked session back untouched rather
-    /// than drop it.
+    /// Parked phase sessions (Perform's run), by phase id under its node id.
+    /// Held whole as JSON: the slots belong to whichever client wrote them,
+    /// and a phone must hand a slot it does not draw back untouched.
     public var phaseProgress: [String: JSONValue]
     /// When each phase first closed, per node — stamped by the server, never
     /// written by a client. The later-day rule reads it.
     public var phaseClosedAt: [String: [String: String]]
-    /// What the learner keeps getting wrong, run-wide. A topic field, not a
-    /// node one: the whole point of it is that it crosses concepts.
-    public var misconceptions: [MisconceptionRecord]
     public var cards: [StoredCard]
     /// The continent this map belongs to, if any — see `Continent`.
     public var continent: Continent?
@@ -74,23 +57,18 @@ public struct AtlasRun: Codable, Sendable, Identifiable {
         public let y: Double
     }
 
-    /// Share of the map learned at least once — the dashboard card's figure.
-    public var mastered: Double {
-        guard !graph.nodes.isEmpty else { return 0 }
-        let count = graph.nodes.filter { (states[$0.id] ?? .unknown) == .mastered }.count
-        return Double(count) / Double(graph.nodes.count)
-    }
+    /// Share of the map proper mastered — the dashboard card's figure.
+    /// Deeper levels are bonus and move none of it (`mapProgress`).
+    public var mastered: Double { Double(mapProgress(graph, states).masteryPct) / 100 }
 
     /// `displayStates` is the one derivation of the frontier, here too.
-    public var frontierCount: Int {
-        displayStates(states, graph).values.filter { $0 == .frontier }.count
-    }
+    public var frontierCount: Int { mapProgress(graph, states).frontierTotal }
 
     private enum CodingKeys: String, CodingKey {
-        case id, subject, goal, interests, paretoPct, examDate, language
+        case id, subject, interests, language
         case calibSamples, litToday, updatedAt, graph, states, positions
-        case shakyReasons, phasesDone, reviewedNodes, consumeProgress, socraticProgress
-        case feynmanProgress, connectProgress, phaseProgress, misconceptions, cards
+        case shakyReasons, phasesDone, reviewedNodes, consumeProgress
+        case phaseProgress, cards
         case continent, phaseClosedAt, axes
     }
 
@@ -98,10 +76,7 @@ public struct AtlasRun: Codable, Sendable, Identifiable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
         subject = try c.decode(String.self, forKey: .subject)
-        goal = (try? c.decode(GoalKind.self, forKey: .goal)) ?? .exam
         interests = (try? c.decode(String.self, forKey: .interests)) ?? ""
-        paretoPct = (try? c.decode(Int.self, forKey: .paretoPct)) ?? paretoLevels[0]
-        examDate = (try? c.decode(String.self, forKey: .examDate)) ?? ""
         language = try? c.decode(String.self, forKey: .language)
         calibSamples = c.lenientList(.calibSamples)
         litToday = (try? c.decode([String].self, forKey: .litToday)) ?? []
@@ -118,12 +93,8 @@ public struct AtlasRun: Codable, Sendable, Identifiable {
             .mapValues { $0.compactMap(Phase.init(rawValue:)) }
         reviewedNodes = (try? c.decode([String].self, forKey: .reviewedNodes)) ?? []
         consumeProgress = (try? c.decode([String: JSONValue].self, forKey: .consumeProgress)) ?? [:]
-        socraticProgress = (try? c.decode([String: JSONValue].self, forKey: .socraticProgress)) ?? [:]
-        feynmanProgress = (try? c.decode([String: JSONValue].self, forKey: .feynmanProgress)) ?? [:]
-        connectProgress = (try? c.decode([String: JSONValue].self, forKey: .connectProgress)) ?? [:]
         phaseProgress = (try? c.decode([String: JSONValue].self, forKey: .phaseProgress)) ?? [:]
         phaseClosedAt = (try? c.decode([String: [String: String]].self, forKey: .phaseClosedAt)) ?? [:]
-        misconceptions = c.lenientList(.misconceptions)
         cards = c.lenientList(.cards)
         continent = try? c.decodeIfPresent(Continent.self, forKey: .continent)
         axes = try? c.decodeIfPresent(TopicAxes.self, forKey: .axes)
@@ -136,7 +107,9 @@ public struct AtlasRun: Codable, Sendable, Identifiable {
             graph.nodes[index].x = at.x
             graph.nodes[index].y = at.y
         }
-        self.graph = graph.core
+        // Deeper levels are kept: they are real nodes with their own ledger,
+        // and every total reads `isCore` rather than dropping them here.
+        self.graph = graph
         // Folded, so emptied: the mirror re-encodes this run, and a stale map
         // left here was folded back over the nodes on the next launch — which
         // put a node the learner had dragged back where it started.
@@ -236,12 +209,25 @@ public struct StoredCard: Codable, Sendable, Identifiable {
     public var back: String
     public var reExplain: String?
     public var fsrs: JSONValue
+    // The card's trace (`CardTrace`) — see `ReviewCard`.
+    public var section: String?
+    public var atoms: [String]?
+    public var spine: [String]?
+    public var format: String?
+    public var siblingOf: String?
 
     public init(
         id: String, nodeId: String, type: ReviewCardType, source: String,
         cloze: [String]? = nil, answer: String? = nil, front: String? = nil,
-        back: String, reExplain: String? = nil, fsrs: JSONValue = .object([:])
+        back: String, reExplain: String? = nil, fsrs: JSONValue = .object([:]),
+        section: String? = nil, atoms: [String]? = nil, spine: [String]? = nil,
+        format: String? = nil, siblingOf: String? = nil
     ) {
+        self.section = section
+        self.atoms = atoms
+        self.spine = spine
+        self.format = format
+        self.siblingOf = siblingOf
         self.id = id
         self.nodeId = nodeId
         self.type = type
@@ -285,7 +271,7 @@ public struct NodeDelta: Encodable, Sendable {
     public var isGap: Bool?
     public var state: NodeState?
     /// The kind, what settles a claim about it, and the ladder the two resolved
-    /// to. Sent only for a node this client created — a spawned gap — because
+    /// to. Sent only for a node this client created — a spawned level — because
     /// everything else already carries them and re-sending a plan on every drag
     /// is the write amplification the delta exists to avoid.
     ///
@@ -301,9 +287,8 @@ public struct NodeDelta: Encodable, Sendable {
     public var importance: NodeImportance?
     public var difficulty: NodeDifficulty?
     public var phasePlan: [Phase]?
-    /// A base's deeper levels, sent with the rest of what the map wrote. A
-    /// level node's `depth` is on the wire for parity; this build never spawns
-    /// one, and drops those it loads (`ConceptGraph.core`).
+    /// A base's deeper levels, sent with the rest of what the map wrote, and a
+    /// spawned level node's `depth` (`spawnDepth`).
     public var deeper: [DepthSpec]?
     public var depth: Int?
     /// The phases finished on this node. The one *derived-from* field the
@@ -314,14 +299,7 @@ public struct NodeDelta: Encodable, Sendable {
     public var shakyReason: ShakyReason??
     public var reviewed: Bool?
     public var consumeProgress: JSONValue?
-    /// The saved pass. `.null` is how a finished one is cleared — the column
-    /// holds a session, and a finished pass must not be resumable.
-    public var socraticProgress: JSONValue?
-    /// The saved teach-back, cleared the same way once its gaps are on the map.
-    public var feynmanProgress: JSONValue?
-    /// The saved elaboration, cleared the same way once its cards are drafted.
-    public var connectProgress: JSONValue?
-    /// The post-catalogue phases' parked sessions for this node, whole. Sent
+    /// The node's parked phase sessions, whole. Sent
     /// only when this client holds one, and never rebuilt from parts: the
     /// object may carry a slot written by the browser for a phase this build
     /// has no screen for, and re-sending it unchanged is what keeps a phone
@@ -356,9 +334,6 @@ public struct NodeDelta: Encodable, Sendable {
         if let shakyReason { try c.encode(shakyReason, forKey: .shakyReason) }
         try c.encodeIfPresent(reviewed, forKey: .reviewed)
         try c.encodeIfPresent(consumeProgress, forKey: .consumeProgress)
-        try c.encodeIfPresent(socraticProgress, forKey: .socraticProgress)
-        try c.encodeIfPresent(feynmanProgress, forKey: .feynmanProgress)
-        try c.encodeIfPresent(connectProgress, forKey: .connectProgress)
         try c.encodeIfPresent(phaseProgress, forKey: .phaseProgress)
         try c.encodeIfPresent(prereqs, forKey: .prereqs)
     }
@@ -367,8 +342,7 @@ public struct NodeDelta: Encodable, Sendable {
         case id, label, summary, g, week, x, y, isGap, state, kind, domain, phasePlan, phasesDone
         case importance, difficulty, deeper, depth
         case shakyReason
-        case reviewed, consumeProgress, socraticProgress, feynmanProgress
-        case connectProgress, phaseProgress, prereqs
+        case reviewed, consumeProgress, phaseProgress, prereqs
     }
 }
 

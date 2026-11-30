@@ -27,8 +27,8 @@ public enum ReviewCardType: String, Codable, Sendable {
     }
 }
 
-/// The FSRS grade after the flip — it sets the next interval, and `again` is
-/// the alive-loop: retention failure re-enters the spiral.
+/// The FSRS grade after the flip — it sets the next interval. `again` shows
+/// the card's re-explanation; it never marks the concept Shaky (PLAN-FLOW §5).
 public enum ReviewGrade: String, CaseIterable, Sendable, Identifiable {
     case again, hard, good, easy
     public var id: String { rawValue }
@@ -77,7 +77,8 @@ public struct ReviewCard: Codable, Sendable, Identifiable {
     public let type: ReviewCardType
     /// Which pass auto-generated it — the provenance line ("de Connect").
     public let source: String
-    /// The node this card keeps alive; a miss flags it Shaky on the map.
+    /// The node this card keeps alive. A miss re-explains inline and links back
+    /// to the section (`section`); it no longer touches the node's state.
     public let node: String
     public let cloze: [String]?
     public let answer: String?
@@ -88,6 +89,23 @@ public struct ReviewCard: Codable, Sendable, Identifiable {
     /// Grade → the interval it schedules, already worded. Absent on a card that
     /// arrived from somewhere other than the deck endpoint.
     public let fsrs: [String: String]?
+    // The card's trace (`CardTrace` in `spine.ts`) — optional, since every card
+    // written before the pivot has none.
+    /// The Consume section id — the target of the "rever" link.
+    public var section: String? = nil
+    /// The section's atom ids (`s2.a3`) this card covers.
+    public var atoms: [String]? = nil
+    /// The spine ids those atoms carry.
+    public var spine: [String]? = nil
+    /// Raw, so a form this build does not know drops the form, not the card.
+    public var format: String? = nil
+    /// The other side of a reversed pair — never dealt the same day.
+    public var siblingOf: String? = nil
+    /// Anki's queue the deck dealt it from — `new`, `learning` or `review`
+    /// (`queueOf` in `lib/fsrs.ts`); the counts above the card.
+    public var queue: String? = nil
+
+    public var cardFormat: CardFormat? { format.flatMap(CardFormat.init(rawValue:)) }
 
     /// The honest label for a grade button. Falls back to nothing rather than
     /// to a guess: a made-up interval is worse than no interval.

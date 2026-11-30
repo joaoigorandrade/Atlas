@@ -161,6 +161,12 @@ enum RunEndpoint {
         try HTTPRequestData(path: "api/v1/topics/\(id)/cards", method: .put)
             .jsonBody(body).bearer(token)
     }
+
+    /// Take cards out of rotation, or put them back — `{ ids, suspended }`.
+    static func suspendCards(_ id: String, body: JSONValue, token: String) throws -> HTTPRequestData {
+        try HTTPRequestData(path: "api/v1/topics/\(id)/cards", method: .patch)
+            .jsonBody(body).bearer(token)
+    }
 }
 
 /// Supabase auth over its REST API. No SDK: three endpoints, one decode.

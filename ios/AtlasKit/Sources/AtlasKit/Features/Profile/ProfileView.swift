@@ -1,8 +1,8 @@
 import Navigation
 import SwiftUI
 
-/// "Perfil" — who is signed in, what the run adds up to, and the three rows
-/// that leave it. The desktop's two-column stat block stacks into a 2×2 grid.
+/// "Perfil" (`ProfileScreen`) — who is signed in, the four headline numbers,
+/// what the run is for, and the rows that leave it. The stats sit 2×2.
 struct ProfileView: View {
     @Environment(AtlasStore.self) private var store
     @EnvironmentObject private var navigator: AtlasNavigator
@@ -24,33 +24,41 @@ struct ProfileView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     // The web's header: the avatar, the name in Fell, the
-                    // address under it.
-                    HStack(spacing: 18) {
-                        Avatar(model.email, size: 78)
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(verbatim: model.name)
-                                .font(.atlas(.display, 30))
-                                .foregroundStyle(Palette.ink)
-                                .lineLimit(1)
-                            Text(verbatim: model.email)
-                                .font(.atlas(.serif, 14))
-                                .foregroundStyle(Palette.inkMuted)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
+                    // address under it, and the way into the settings.
+                    VStack(alignment: .leading, spacing: 18) {
+                        HStack(spacing: 18) {
+                            Avatar(model.email, size: 78)
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(verbatim: model.name)
+                                    .font(.atlas(.display, 30))
+                                    .foregroundStyle(Palette.ink)
+                                    .lineLimit(1)
+                                Text(verbatim: model.email)
+                                    .font(.atlas(.serif, 14))
+                                    .foregroundStyle(Palette.inkMuted)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                            }
                         }
+                        Button { navigator.navigate(to: .settings) } label: {
+                            Text("Editar perfil")
+                                .font(.atlas(.sans, 14))
+                                .foregroundStyle(Palette.ink)
+                                .padding(.horizontal, 18)
+                                .frame(minHeight: Metrics.tap)
+                                .boxed(Palette.card, border: Palette.hairlineStrong)
+                        }
+                        .pressable()
                     }
+                    .setIn(0)
 
-                    if let mapKicker = model.mapKicker {
-                        Kicker(verbatim: mapKicker).padding(.top, 28)
-                    }
-                    stats(model).padding(.top, 10)
-                        .animation(Motion.reward, value: model.masteredShare)
-                    profile(model).padding(.top, 28)
-                    rows(model).padding(.top, 14)
+                    stats(model).padding(.top, 32).setIn(1)
+                    profile(model).padding(.top, 32).setIn(2)
+                    rows(model).padding(.top, 16).setIn(3)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Metrics.gutter)
-                .padding(.top, 26)
+                .padding(.top, 32)
                 .padding(.bottom, 28)
             }
         }
@@ -59,54 +67,51 @@ struct ProfileView: View {
     // MARK: - The four headline numbers
 
     private func stats(_ model: ProfileViewModel) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-            stat(model.streak, "dias de sequência", tint: Palette.amberInk)
-            stat(model.masteredShare, "território dominado")
-            stat(model.masteredCount, "conceitos dominados")
-            stat(model.cardCount, "cartões em rotação")
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
+            stat("\(model.streak)", model.streak == 1 ? "Dia seguido" : "Dias seguidos", tint: Palette.amberInk)
+            stat(model.masteredCount, "Conceitos dominados")
+            stat(model.frontierCount, "Na fronteira")
+            stat(model.masteredShare, "Do mapa dominado")
         }
+        .animation(Motion.reward, value: model.masteredShare)
     }
 
     private func stat(_ value: String, _ label: LocalizedStringKey, tint: Color = Palette.ink) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: value).font(.atlas(.display, 26)).foregroundStyle(tint)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: value).font(.atlas(.serif, 26)).foregroundStyle(tint)
                 .contentTransition(.numericText())
-            Text(label).font(.atlas(.serif, 14)).foregroundStyle(Palette.inkFaint)
+            Text(label).font(.atlas(.serif, 12.5)).foregroundStyle(Palette.inkFaint)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 16)
-        .background(Palette.card)
-        .plate()
+        .padding(20)
+        .boxed(Palette.card, border: Palette.hairlineStrong)
     }
 
     // MARK: - What the run is for
 
     private func profile(_ model: ProfileViewModel) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Kicker("Perfil de aprendizado")
-            Text("Aprendendo atualmente para").font(.atlas(.serif, 15))
-                .foregroundStyle(Palette.inkMuted).padding(.top, 14)
-            Text(model.goal).font(.atlas(.display, 19)).foregroundStyle(Palette.ink).padding(.top, 5)
+            Kicker("Perfil de aprendizado").padding(.bottom, 16)
+            Text("Aprendendo atualmente para").font(.atlas(.serif, 13.5))
+                .foregroundStyle(Palette.inkMuted).padding(.bottom, 6)
+            Text(verbatim: model.goalLabel).font(.atlas(.serif, 20)).foregroundStyle(Palette.ink)
 
             let interests = model.interests
             if !interests.isEmpty {
-                Text("Interesses — usados para analogias").font(.atlas(.serif, 15))
-                    .foregroundStyle(Palette.inkMuted).padding(.top, 18)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 8, alignment: .leading)],
-                          alignment: .leading, spacing: 8) {
+                Text("Interesses — usados para analogias e exemplos").font(.atlas(.serif, 13.5))
+                    .foregroundStyle(Palette.inkMuted).padding(.top, 22)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 9, alignment: .leading)],
+                          alignment: .leading, spacing: 9) {
                     ForEach(interests, id: \.self) {
                         Chip(verbatim: $0, tint: Palette.accent, background: Palette.accentBg)
                     }
                 }
-                .padding(.top, 10)
+                .padding(.top, 11)
             }
         }
-        .padding(.horizontal, 22)
-        .padding(.vertical, 20)
+        .padding(26)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.card)
-        .plate()
+        .boxed(Palette.card, border: Palette.hairlineStrong)
     }
 
     // MARK: - The way out
@@ -115,11 +120,11 @@ struct ProfileView: View {
         @Bindable var model = model
         return VStack(spacing: 0) {
             Button { navigator.navigate(to: .settings) } label: {
-                row("Preferências e notificações", "Meta diária, idioma, voz")
+                row("Preferências e notificações", "Meta diária, lembretes, voz, andaimes de apoio")
             }
             Divider().overlay(Palette.hairline)
             Button { tabs.switchTab(to: .review) } label: {
-                row("Cronograma de revisão", model.queueLine)
+                row("Cronograma de revisão", verbatim: model.reviewSummary)
             }
             Divider().overlay(Palette.hairline)
             Button { navigator.navigate(to: .calibration) } label: {
@@ -137,23 +142,22 @@ struct ProfileView: View {
             }
         }
         .buttonStyle(Pressable())
-        .background(Palette.card)
-        .plate()
+        .boxed(Palette.card, border: Palette.hairlineStrong)
     }
 
-    private func row(_ title: LocalizedStringKey, _ note: LocalizedStringKey?, tint: Color = Palette.ink) -> some View {
+    private func row(_ title: LocalizedStringKey, _ note: LocalizedStringKey? = nil, verbatim: String? = nil,
+                     tint: Color = Palette.ink) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.atlas(.serif, 16.5)).foregroundStyle(tint)
-                if let note {
-                    Text(note).font(.atlas(.serif, 14)).foregroundStyle(Palette.inkFaint)
-                }
+                Text(title).font(.atlas(.serif, 15)).foregroundStyle(tint)
+                if let note { Text(note).font(.atlas(.serif, 13)).foregroundStyle(Palette.inkFaint) }
+                if let verbatim { Text(verbatim: verbatim).font(.atlas(.serif, 13)).foregroundStyle(Palette.inkFaint) }
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.system(size: 13))
-                .foregroundStyle(tint == Palette.ink ? Palette.inkGhost : tint)
+            Text(verbatim: "→").foregroundStyle(tint == Palette.ink ? Palette.inkGhost : tint)
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 18)
         .frame(minHeight: 64)
         .contentShape(.rect)
     }

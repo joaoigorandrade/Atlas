@@ -41,7 +41,7 @@ import Testing
 
 @MainActor
 @Test func aFinishedNodeIsSentToTheReviewWhenItHasACardDue() {
-    let full = planGates(phasePlans[.concept]!)
+    let full = planGates(ladder)
     for reviewed in [false, true] {
         let model = drawer(.mastered, reviewed: reviewed, done: full)
         // A card with no scheduler state yet is brand new, which is due now.
@@ -56,7 +56,7 @@ import Testing
 @Test func aFinishedNodeWithNothingDueOffersItsProofGate() {
     // The Review tab would open on everything but this concept, so the drawer
     // offers to prove it again instead.
-    let model = drawer(.mastered, reviewed: true, done: planGates(phasePlans[.concept]!))
+    let model = drawer(.mastered, reviewed: true, done: planGates(ladder))
     #expect(model.action == proofGate(model.plan))
     #expect(model.action != .retain)
 }
@@ -65,10 +65,10 @@ import Testing
 @Test func aGapHasItsOwnWayIn() {
     let model = drawer(.gap)
     #expect(model.isGap)
-    // No phase index, but not locked: one Socratic repair pass closes it.
+    // A pre-pivot gap runs no plan of its own: no index, no pass to open.
     #expect(model.current < 0)
     #expect(!model.isLocked)
-    #expect(model.action == .socratic)
+    #expect(model.action == nil)
     // And it names the node it was split out of.
     #expect(model.spawnedFrom.map(\.0.label) == ["Regra da cadeia"])
 }
@@ -82,84 +82,34 @@ import Testing
 }
 
 @MainActor
-@Test func theSpiralMarksWhatIsDoneAndWhatIsAhead() {
-    // A node made Shaky by Connect: everything up to and including Connect is in
-    // its ledger, and the Crucible is what it is owed. The rail draws the node's
-    // own plan — `concept`'s here, which is not the six every node used to run.
-    let upToConnect: [Phase] = [.consume, .explain, .discriminate, .socratic, .feynman, .connect]
-    let rows = drawer(.shaky, done: upToConnect).rows
-    #expect(rows.map(\.phase) == phasePlans[.concept]!)
-    #expect(rows.filter(\.done).map(\.phase) == upToConnect)
-    #expect(rows.first(where: \.isCurrent)?.phase == .crucible)
-    #expect(rows.filter(\.isAhead).map(\.phase) == [.recall, .retain])
-}
-
-/// Two kinds, two rails. The drawer drew the same six rungs for every node on
-/// every map, which is the thing the catalogue exists to undo.
-@MainActor
-@Test func theRailIsTheNodesOwnPlan() {
-    let store = AtlasStore(
-        api: AtlasAPI(baseURL: URL(string: "https://atlas.test")!),
-        auth: AtlasAuth(),
-        graph: ConceptGraph(nodes: [
-            ConceptNode(id: "p", label: "Titulação", state: .unknown, kind: .procedure),
-            ConceptNode(id: "f", label: "Massa molar", state: .unknown, kind: .fact),
-        ]),
-        states: ["p": .learning, "f": .learning],
-        subject: "Química"
-    )
-    func rail(_ id: String) -> [Phase] {
-        NodeDetailViewModel(node: store.graph.nodes.first { $0.id == id }!, store: store)
-            .rows.map(\.phase)
-    }
-    #expect(rail("p") == phasePlans[.procedure]!)
-    #expect(rail("f") == phasePlans[.fact]!)
-    // A procedure is executed, not argued with; a fact has nothing to reason
-    // from. Neither runs the other's rungs.
-    #expect(!rail("p").contains(.socratic))
-    #expect(!rail("f").contains(.crucible))
+@Test func theRailMarksWhatIsDoneAndWhatIsAhead() {
+    let rows = drawer(.learning, done: [.consume]).rows
+    #expect(rows.map(\.phase) == ladder)
+    #expect(rows.filter(\.done).map(\.phase) == [.consume])
+    #expect(rows.first(where: \.isCurrent)?.phase == .explain)
+    #expect(rows.filter(\.isAhead).map(\.phase) == [.perform, .retain])
 }
 
 @MainActor
 @Test func theNudgeIsDroppedWhenTheStateMovesUnderIt() {
     let model = drawer(.frontier)
-    model.pendingSkip = .crucible
-    #expect(model.pendingSkip == .crucible)
-    #expect(model.prove() == .crucible)
-    // The node is Learning now — a question about skipping the Crisol it was
+    model.pendingSkip = .perform
+    #expect(model.pendingSkip == .perform)
+    #expect(model.prove() == .perform)
+    // The node is Learning now — a question about skipping the Perform it was
     // just sent to is a question about nothing.
     #expect(model.pendingSkip == nil)
 }
 
-/// "Já sei isso" is proven, not claimed: only a first-try pass of the proof
-/// gate credits the plan, and a failure or an ordinary entry credits nothing.
-@MainActor
-@Test func knowingItHasToBeProven() {
-    let plan = phasePlans[.concept]!
-    #expect(proofGate(plan) == .crucible)
-    #expect(proofGate(phasePlans[.fact]!) == .recall)
-    #expect(Set(ledgerAfter(plan, [.consume], .crucible, challenged: true)) == Set(planGates(plan)))
-    #expect(ledgerAfter(plan, [], .crucible, challenged: false) == [.crucible])
-    #expect(ledgerAfter(plan, [], .recall, challenged: true) == [.recall])
-    #expect(!ledgerAfter(plan, [], .crucible, challenged: true).contains(.retain))
-}
-
-/// The rail reads the ledger, not the position. Ticking "everything before the
-/// current rung" was the same claim while the ladder was walked strictly in
-/// order — it is not now, because the drawer lets a learner open any rung. A
-/// phase closed out of order showed as still owed, which is the one thing the
-/// record exists to settle.
+/// The rail reads the ledger, not the position: a phase closed out of order
+/// is ticked, and tapping it is a redo, never a skip.
 @MainActor
 @Test func theRailTicksWhatWasFinishedEvenOutOfOrder() {
-    // Discriminate closed by skipping ahead; Consume never opened.
-    let model = drawer(.learning, done: [.discriminate])
+    let model = drawer(.learning, done: [.explain])
     let rows = model.rows
-    #expect(rows.filter(\.done).map(\.phase) == [.discriminate])
-    // Consume is still what the node is owed, and the CTA still says so.
+    #expect(rows.filter(\.done).map(\.phase) == [.explain])
     #expect(rows.first(where: \.isCurrent)?.phase == .consume)
     #expect(model.action == .consume)
-    // A closed rung sitting after the current one is a redo, not a skip — the
-    // nudge must not ask whether to skip something already finished.
-    #expect(!rows.first { $0.phase == .discriminate }!.isAhead)
-    #expect(rows.first { $0.phase == .socratic }!.isAhead)
+    #expect(!rows.first { $0.phase == .explain }!.isAhead)
+    #expect(rows.first { $0.phase == .perform }!.isAhead)
 }

@@ -11,22 +11,24 @@ final class ProfileViewModel {
     init(store: AtlasStore) { self.store = store }
 
     var email: String { store.session?.email ?? "" }
+    var name: String { Self.displayName(email) }
+
     /// The address's words, capitalised — the web's `displayName` when sign-in
-    /// gave no name, which on iOS it never does.
-    var name: String {
+    /// gave no name, which on iOS it never does. Início greets by it too.
+    static func displayName(_ email: String) -> String {
         let local = email.split(separator: "@").first.map(String.init) ?? ""
         return local.split(whereSeparator: { "._-".contains($0) }).map(\.capitalized).joined(separator: " ")
     }
-    var streak: String { "\(store.streak)" }
-    var masteredShare: String { store.mastered.formatted(.percent.precision(.fractionLength(0))) }
+
+    /// The web's four headline stats, live: the streak, the concepts
+    /// mastered, the frontier, and how much of the open map is mastered.
+    var streak: Int { store.streak }
     var masteredCount: String { "\(store.masteredCount)" }
-    var cardCount: String { "\(store.cards.count)" }
-    var goal: LocalizedStringKey { store.goal.label }
-    /// The figures below are the open map's, not the account's — said, since
-    /// they change the moment another map is opened.
-    var mapKicker: String? {
-        store.subject.isEmpty ? nil : String(localized: "Mapa aberto · \(store.subject)")
-    }
+    var frontierCount: String { "\(store.frontier.count)" }
+    var masteredShare: String { store.mastered.formatted(.percent.precision(.fractionLength(0))) }
+
+    /// "Aprendendo atualmente para": the open map's size (`goalLabel`).
+    var goalLabel: String { String(localized: "\(store.graph.nodes.count(where: \.isCore)) conceitos") }
 
     /// The interests as the learner wrote them, split once rather than in `body`.
     var interests: [String] {
@@ -36,13 +38,18 @@ final class ProfileViewModel {
             .filter { !$0.isEmpty }
     }
 
-    var queueLine: LocalizedStringKey {
-        // The session, not the debt — the same number "Início" says and the
-        // same one the deck opens with. See `AtlasStore.dueToday`.
+    /// The review schedule row (`reviewSummary`): "clear" has to mean the
+    /// queue is empty, not that the budget is spent. The session, not the
+    /// debt — the same number Início says. See `AtlasStore.dueToday`.
+    var reviewSummary: String {
         let due = store.dueToday
-        return due == 0
-            ? "Fila limpa hoje"
-            : "\(due) para revisar · ~\(Int((Double(due) * cardMinutes).rounded())) min hoje"
+        if due == 0 {
+            let fresh = store.freshConcepts
+            return fresh > 0
+                ? String(localized: "\(fresh) conceitos recém-aprendidos prontos para a primeira revisão")
+                : String(localized: "A fila de hoje está zerada — novos cards aparecem conforme a memória enfraquece")
+        }
+        return String(localized: "\(due) cards para hoje · ~\(Int((Double(due) * cardMinutes).rounded())) min de orçamento")
     }
 
     /// The sign-out dialog is up.

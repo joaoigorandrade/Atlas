@@ -255,7 +255,9 @@ public final class WarmCache {
 /// the generation twice.
 @MainActor
 public extension AtlasStore {
-    /// The context every kind on a node shares. `priorLabels`/`laterLabels` are
+    /// The context every per-node kind shares — the web's `nodeParams` plus
+    /// `prereqLabels` (`consumeParams`); the server reads only the fields each
+    /// kind keys on, so one context serves all three. `priorLabels`/`laterLabels` are
     /// the boundary — what earlier passes already taught and what later ones
     /// own — so a pass stays inside its own concept instead of re-teaching a
     /// prerequisite or spoiling the next node.
@@ -297,52 +299,12 @@ public extension AtlasStore {
         return context
     }
 
-    /// Connect's pool — the nodes the learner already owns, which a web may be
-    /// wired into. Mirrors `connectPool` on the web, filter for filter and
-    /// sort for sort, because it is in the prompt and therefore in the
-    /// server's `content_cache` key: derive it differently on the two clients
-    /// and each pays for the other's web.
-    ///
-    /// Gap sub-nodes are excluded: a gap the learner opened a pass on is
-    /// `.learning`, and offering it back as "a concept you already know" is the
-    /// bug elaboration exists to avoid. The cap and the ordering matter for the
-    /// same reason — an unbounded list grows the prompt without limit, and
-    /// most-owned first is the order the model should read it in.
-    ///
-    /// It is *not* part of the address any more. See `address`.
-    func learned(besides node: ConceptNode) -> [ConceptNode] {
-        let rank: [NodeState: Int] = [.mastered: 0, .shaky: 1, .learning: 2]
-        return graph.nodes
-            .filter { $0.gap != true && $0.id != node.id && rank[states[$0.id] ?? .unknown] != nil }
-            .sorted { rank[states[$0.id] ?? .unknown, default: 3] < rank[states[$1.id] ?? .unknown, default: 3] }
-            .prefix(8)
-            .map { $0 }
-    }
-
-    /// The labels a transfer problem may interleave — what the learner has
-    /// actually mastered, in map order, derived exactly as `learnedLabels`
-    /// derives it on the web (the node itself included when it is mastered,
-    /// which a redo is).
-    ///
-    /// Not `learned(besides:)`: that is Connect's pool, which also holds
-    /// `learning` and `shaky` and is capped at eight. The two clients have to
-    /// hash the same prompt inputs or they pay for the same problem twice —
-    /// this list is in the Crucible's `content_cache` key.
-    var masteredLabels: [String] {
-        graph.nodes.filter { $0.gap != true && states[$0.id] == .mastered }.map(\.label)
-    }
-
     /// Where a kind's content lives: the address of its `node_content` row,
     /// spelled exactly as the web spells it — see `docs/CONTENT-STORAGE.md`.
     ///
     /// The run and the language are deliberately absent. The cache holds one
     /// run, in one language, and is emptied when either moves, so putting them
-    /// in every key bought nothing. The pool is absent for the same reason it
-    /// is absent from the web's: it shapes the *prompt*, and therefore the
-    /// server's `content_cache` key, but it is not what this content is
-    /// called. It used to be in here, and mastering any concept mid-run
-    /// re-addressed Connect and Crucible — regenerating what the topic
-    /// already owned and what the browser would have re-served.
+    /// in every key bought nothing.
     func address(_ kind: String, _ nodeId: String, variant: String = "") -> String {
         "\(nodeId)|\(kind)|\(variant)"
     }
@@ -355,42 +317,8 @@ public extension AtlasStore {
     /// without a spinner, and what a screen redraws from while one is landing.
     /// Each reader is the twin of the filler below it: same key, same inputs.
     func chunks(_ node: ConceptNode) -> [ConsumeChunk] { warm.content(address("consume", node)) ?? [] }
-    func steps(_ node: ConceptNode) -> [SocraticStep] { warm.content(address("socratic", node)) ?? [] }
-    func beats(_ node: ConceptNode) -> [FeynmanBeat] { warm.content(address("feynman", node)) ?? [] }
-    /// The rubric on screen is a prefix, not a whole one — a stream that died
-    /// short of the floor. `WarmCache.isIncomplete` had no reader anywhere in
-    /// the app; this is the phase it matters most to, because a short rubric is
-    /// silently a shorter test.
-    func beatsIncomplete(_ node: ConceptNode) -> Bool { warm.isIncomplete(address("feynman", node)) }
-    func web(_ node: ConceptNode) -> ElaborationContent? {
-        warm.content(address("connect", node))
-    }
-    func problems(_ node: ConceptNode) -> CrucibleContent? {
-        warm.content(address("crucible", node))
-    }
-
-    // The six the catalogue's growth to twelve added. One reader and one filler
-    // each, named for what the phase actually holds — a run of cases is not a
-    // run of reps, and neither is a rubric.
-    func cases(_ node: ConceptNode) -> DiscriminateContent? { warm.content(address("discriminate", node)) }
     func modelExplanation(_ node: ConceptNode) -> ExplainContent? { warm.content(address("explain", node)) }
-    func setups(_ node: ConceptNode) -> PredictContent? { warm.content(address("predict", node)) }
-    func chain(_ node: ConceptNode) -> TraceContent? { warm.content(address("trace", node)) }
-    func reps(_ node: ConceptNode) -> DrillContent? { warm.content(address("drill", node)) }
-    func blankPage(_ node: ConceptNode) -> RecallContent? { warm.content(address("recall", node)) }
     func runCase(_ node: ConceptNode) -> PerformContent? { warm.content(address("perform", node)) }
-
-    // The three the domain axis added. Same shape as the six above — one reader
-    // and one filler each, named for what the phase actually holds.
-    func sourceReading(_ node: ConceptNode) -> ProvenanceContent? {
-        warm.content(address("provenance", node))
-    }
-    func dispute(_ node: ConceptNode) -> SteelmanContent? {
-        warm.content(address("steelman", node))
-    }
-    func turns(_ node: ConceptNode) -> ProduceContent? {
-        warm.content(address("produce", node))
-    }
 
     /// Forget a node's cached problem so the next entry fetches the one the
     /// server now keys to it. `rerun` is stamped by the server from the
@@ -408,102 +336,15 @@ public extension AtlasStore {
     }
 
     @discardableResult
-    func socratic(_ node: ConceptNode) async -> Error? {
-        let (api, context) = (api, context(for: node))
-        return await warm.fill(address("socratic", node), live: { await api.socratic(context) })
-    }
-
-    @discardableResult
-    func feynman(_ node: ConceptNode) async -> Error? {
-        let (api, context) = (api, context(for: node))
-        // The server's own floor (`FEYNMAN_BEAT_BOUNDS.min`). Without it a
-        // stream that died after one beat was filed as a complete rubric: the
-        // learner taught one sub-point, was told they were done, and the rows
-        // the model never wrote could never become gaps.
-        return await warm.fill(address("feynman", node), atLeast: FeynmanBeatBounds.min,
-                               live: { await api.feynman(context) })
-    }
-
-    /// Connect's candidates are the learner's own map. The pool shapes the
-    /// prompt — and so the server's cache key — but not the address: this
-    /// node's web is this node's web, exactly as the browser stores it.
-    @discardableResult
-    func connect(_ node: ConceptNode) async -> Error? {
-        let pool = learned(besides: node)
-        guard !pool.isEmpty else { return nil }
-        var context = context(for: node)
-        context["pool"] = .array(pool.map { .object(["id": .string($0.id), "label": .string($0.label)]) })
-        let (api, sent) = (api, context)
-        return await warm.fill(address("connect", node), once: { try await api.connect(sent) })
-    }
-
-    @discardableResult
-    func crucible(_ node: ConceptNode) async -> Error? {
-        var context = context(for: node)
-        context["masteredLabels"] = .array(masteredLabels.map { .string($0) })
-        let (api, sent) = (api, context)
-        return await warm.fill(address("crucible", node), once: { try await api.crucible(sent) })
-    }
-
-
-    @discardableResult
     func explain(_ node: ConceptNode) async -> Error? {
         let (api, sent) = (api, context(for: node))
         return await warm.fill(address("explain", node), once: { try await api.explain(sent) })
     }
 
     @discardableResult
-    func discriminate(_ node: ConceptNode) async -> Error? {
-        let (api, sent) = (api, context(for: node))
-        return await warm.fill(address("discriminate", node), once: { try await api.discriminate(sent) })
-    }
-
-    @discardableResult
-    func predict(_ node: ConceptNode) async -> Error? {
-        let (api, sent) = (api, context(for: node))
-        return await warm.fill(address("predict", node), once: { try await api.predict(sent) })
-    }
-
-    @discardableResult
-    func trace(_ node: ConceptNode) async -> Error? {
-        let (api, sent) = (api, context(for: node))
-        return await warm.fill(address("trace", node), once: { try await api.trace(sent) })
-    }
-
-    @discardableResult
-    func drill(_ node: ConceptNode) async -> Error? {
-        let (api, sent) = (api, context(for: node))
-        return await warm.fill(address("drill", node), once: { try await api.drill(sent) })
-    }
-
-    @discardableResult
-    func recall(_ node: ConceptNode) async -> Error? {
-        let (api, sent) = (api, context(for: node))
-        return await warm.fill(address("recall", node), once: { try await api.recall(sent) })
-    }
-
-    @discardableResult
     func perform(_ node: ConceptNode) async -> Error? {
         let (api, sent) = (api, context(for: node))
         return await warm.fill(address("perform", node), once: { try await api.perform(sent) })
-    }
-
-    @discardableResult
-    func provenance(_ node: ConceptNode) async -> Error? {
-        let (api, sent) = (api, context(for: node))
-        return await warm.fill(address("provenance", node), once: { try await api.provenance(sent) })
-    }
-
-    @discardableResult
-    func steelman(_ node: ConceptNode) async -> Error? {
-        let (api, sent) = (api, context(for: node))
-        return await warm.fill(address("steelman", node), once: { try await api.steelman(sent) })
-    }
-
-    @discardableResult
-    func produce(_ node: ConceptNode) async -> Error? {
-        let (api, sent) = (api, context(for: node))
-        return await warm.fill(address("produce", node), once: { try await api.produce(sent) })
     }
 
     /// The beats of one lens over one section. Keyed like everything else, with
@@ -547,36 +388,22 @@ public extension AtlasStore {
             guard topicId == topic else { return }
             switch phase {
             case .consume: await consume(node)
-            case .socratic: await socratic(node)
-            case .feynman: await feynman(node)
-            case .connect: await connect(node)
-            case .crucible: await crucible(node)
             case .explain: await explain(node)
-            case .discriminate: await discriminate(node)
-            case .predict: await predict(node)
-            case .trace: await trace(node)
-            case .drill: await drill(node)
-            case .recall: await recall(node)
             case .perform: await perform(node)
-            case .provenance: await provenance(node)
-            case .steelman: await steelman(node)
-            case .produce: await produce(node)
             case .retain: break
             }
         }
     }
 
-    /// A quick look's 1-3 stops are all walked, in order, so every rung of
-    /// every one is warmed up front — locked ones included (`useWarming`'s
-    /// `quick`). Perform waits on its node's reading: the server cuts its case
-    /// against the lesson this learner got.
-    func warmQuickLook() {
+    /// The map's 1-4 concepts are all walked, in order, so every rung of every
+    /// one is warmed up front — locked ones included (`useWarming`). Perform
+    /// waits on its node's reading: the server cuts its case against the
+    /// lesson this learner got, and a case warmed before it ignored it.
+    func warmMap() {
         let topic = topicId
         for node in graph.nodes {
             let done = phasesDone[node.id] ?? []
-            for phase in planGates(node.plan) where !done.contains(phase) && phase != .consume && phase != .perform {
-                warmUp(phase, for: node)
-            }
+            if !done.contains(.explain) { warmUp(.explain, for: node) }
             Task {
                 _ = await bearer()
                 guard topicId == topic, await consume(node) == nil, !done.contains(.perform) else { return }
@@ -605,8 +432,13 @@ public extension AtlasStore {
         // the shared `content_cache` key — two clients sending different ones
         // pay for the same draft twice.
         let (api, topic, budget, interests) = (api, subject, reviewBudgetMin, interests)
-        let items = nodes.map {
-            (id: $0.id, label: $0.label, state: states[$0.id] ?? .learning, summary: $0.summary)
+        // The reading travels too (`retainPlan`): its key ideas are what the
+        // server counts sections by — seven cards a section — and without them
+        // a whole lesson was carded as one section.
+        let items = nodes.map { node in
+            let read = chunks(node).filter(\.settled)
+            return (id: node.id, label: node.label, state: states[node.id] ?? .learning, summary: node.summary,
+                    takeaways: read.map(\.takeaway), reading: read.map(\.text).joined(separator: "\n\n"))
         }
         let error = await warm.fill(key, once: {
             try await api.retain(topic: topic, budgetMin: budget, nodes: items, interests: interests)
@@ -639,7 +471,11 @@ public extension AtlasStore {
             cards.append(StoredCard(
                 id: id, nodeId: card.node, type: card.type, source: card.source,
                 cloze: card.cloze, answer: card.answer, front: card.front,
-                back: card.back, reExplain: card.reExplain
+                back: card.back, reExplain: card.reExplain,
+                // The trace rides along so a miss can name its section. Not
+                // `siblingOf`: it names the draft's request-scoped id, which
+                // this filing re-mints.
+                section: card.section, atoms: card.atoms, spine: card.spine, format: card.format
             ))
         }
         // The deck is read back from the server, and the ordinary save is two
@@ -705,22 +541,8 @@ public extension AtlasStore {
             case .consume:
                 seed(key, item.payload, as: [ConsumeChunk].self,
                      shortOf: ConsumeSectionBounds.min)
-            case .socratic: seed(key, item.payload, as: [SocraticStep].self)
-            case .feynman:
-                seed(key, item.payload, as: [FeynmanBeat].self,
-                     shortOf: FeynmanBeatBounds.min)
-            case .connect: seed(key, item.payload, as: ElaborationContent.self)
-            case .crucible: seed(key, item.payload, as: CrucibleContent.self)
             case .explain: seed(key, item.payload, as: ExplainContent.self)
-            case .discriminate: seed(key, item.payload, as: DiscriminateContent.self)
-            case .predict: seed(key, item.payload, as: PredictContent.self)
-            case .trace: seed(key, item.payload, as: TraceContent.self)
-            case .drill: seed(key, item.payload, as: DrillContent.self)
-            case .recall: seed(key, item.payload, as: RecallContent.self)
             case .perform: seed(key, item.payload, as: PerformContent.self)
-            case .provenance: seed(key, item.payload, as: ProvenanceContent.self)
-            case .steelman: seed(key, item.payload, as: SteelmanContent.self)
-            case .produce: seed(key, item.payload, as: ProduceContent.self)
             case .retain: continue
             }
         }
@@ -747,19 +569,8 @@ public extension AtlasStore {
 /// A whole-object payload with nothing to draw below its floor.
 protocol Floored { var usable: Bool { get } }
 
-extension CrucibleContent: Floored { var usable: Bool { !problems.isEmpty } }
-extension DiscriminateContent: Floored { var usable: Bool { !cases.isEmpty } }
 extension ExplainContent: Floored { var usable: Bool { listener.replies.count >= 2 } }
-extension PredictContent: Floored { var usable: Bool { !setups.isEmpty } }
-extension TraceContent: Floored { var usable: Bool { !stages.isEmpty } }
-extension DrillContent: Floored { var usable: Bool { !reps.isEmpty } }
-extension RecallContent: Floored { var usable: Bool { !rubric.isEmpty } }
 extension PerformContent: Floored { var usable: Bool { !steps.isEmpty } }
-extension ProvenanceContent: Floored { var usable: Bool { !claims.isEmpty } }
-extension SteelmanContent: Floored { var usable: Bool { positions.count >= 2 } }
-extension ProduceContent: Floored { var usable: Bool { !turns.isEmpty } }
-// ponytail: Connect is deliberately not floored — an empty web is a real
-// answer there, and the phase's own skip closes the rung.
 
 private extension Array where Element == ConceptNode {
     /// The pool as one string — part of a key, never shown.

@@ -1,8 +1,9 @@
 import Navigation
 import SwiftUI
 
-/// "Revisão" — the daily queue, one card at a time: read it, flip it, grade it.
-/// A miss opens the alive-loop rather than only rescheduling.
+/// "Revisão" — the deck, one card at a time: answer it, turn it, grade it
+/// (`RetainView.tsx` at phone width). A miss re-explains right there and links
+/// back to the reading; it never changes the map.
 public struct ReviewView: View {
     @Environment(AtlasStore.self) private var store
     @EnvironmentObject private var navigator: AtlasNavigator
@@ -18,14 +19,10 @@ public struct ReviewView: View {
         }
         .paper()
         // Keyed on the tab, because the tab is the one thing that changes when
-        // the learner comes back and never while the deck is being built. It
-        // used to be keyed on `store.cards.count` — but drafting cards *is*
-        // what changes that count, so SwiftUI cancelled the task mid-draft:
-        // the PUT that files the cards died 8ms in, and the restarted pass then
-        // read an empty deck back off the server and settled on "fila limpa".
-        // A `.task` alone does not re-run on tab re-entry (measured), so it
-        // cannot be the refresh on its own. `open()` leaves a deck in progress
-        // alone, so re-entering never restarts a pass.
+        // the learner comes back and never while the deck is being built. Keyed
+        // on `store.cards.count`, drafting cancelled its own task mid-draft.
+        // `open()` leaves a deck in progress alone, so re-entering never
+        // restarts a pass.
         .task(id: tabs.selectedTab) {
             guard tabs.selectedTab == .review else { return }
             let model = model.flatMap { $0.topicId == store.topicId ? $0 : nil } ?? ReviewViewModel(store: store)
@@ -39,23 +36,17 @@ public struct ReviewView: View {
         VStack(spacing: 0) {
             TopBar {
                 VStack(alignment: .leading, spacing: 2) {
-                    Kicker("Revisão · retenção", tint: Palette.accent, size: 9.5)
+                    Kicker("Retain · Revisão", tint: Palette.accent, size: 9.5)
                     Text(verbatim: store.subject.isEmpty ? "Atlas" : store.subject)
                         .font(.atlas(.serif, 17)).foregroundStyle(Palette.ink).lineLimit(1)
                 }
             } trailing: {
-                Button { navigator.navigate(to: .calibration) } label: {
-                    Image(systemName: "chart.line.uptrend.xyaxis")
-                        .font(.system(size: 17))
-                        .foregroundStyle(Palette.inkMuted)
-                        .frame(width: Metrics.tap, height: Metrics.tap)
-                }
-                .accessibilityLabel("Calibração")
+                Chip(verbatim: model.queueLabel, dot: Palette.accent, tint: Palette.accent, background: Palette.accentBg)
             }
 
             if let card = model.card, model.hasCard {
                 deck(model, card)
-                dock(model, card)
+                dock(model)
             } else if model.drafting {
                 Waiting(verbatim: model.waitingCopy)
             } else {
@@ -71,48 +62,34 @@ public struct ReviewView: View {
 
     // MARK: - Nothing on the deck
 
-    /// The three ways this screen can be empty — a finished pass, a queue with
-    /// nothing due, a failure — none of which is a blank screen with a grey
-    /// sentence in the middle of it. What the learner gets instead is what the
-    /// scheduler actually knows: what the pass was worth, when the next card
-    /// comes back, and how the whole rotation is holding.
+    /// A finished pass (`RetainFinished`), a queue with nothing due, or a
+    /// failure — never a blank screen.
     private func resting(_ model: ReviewViewModel) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Kicker(model.gradedCount > 0 ? "Terminado por hoje" : "Revisão",
-                       tint: model.gradedCount > 0 ? Palette.accent : Palette.inkFaint, size: 10)
-                Text(verbatim: model.waitingCopy)
-                    .font(.atlas(.display, 24))
-                    .foregroundStyle(Palette.ink)
-                    .lineSpacing(4)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 8)
-
-                if let next = model.nextDueCopy {
-                    Text(verbatim: next)
-                        .font(.atlas(.serif, 15)).foregroundStyle(Palette.inkMuted)
-                        .padding(.top, 10)
-                }
-
-                if model.canRetry {
-                    CTAButton("Tentar de novo", tint: Palette.accent) {
-                        Task { await model.retry() }
+                if model.finished, model.gradedCount > 0 {
+                    finished
+                } else {
+                    Kicker("Revisão", size: 10)
+                    Text(verbatim: model.waitingCopy)
+                        .font(.atlas(.display, 24))
+                        .foregroundStyle(Palette.ink)
+                        .lineSpacing(4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 8)
+                    if let next = model.nextDueCopy {
+                        Text(verbatim: next)
+                            .font(.atlas(.serif, 15)).foregroundStyle(Palette.inkMuted)
+                            .padding(.top, 10)
                     }
-                    .padding(.top, 20)
+                    if model.canRetry {
+                        CTAButton("Tentar de novo", tint: Palette.accent) {
+                            Task { await model.retry() }
+                        }
+                        .padding(.top, 20)
+                    }
                 }
-
-                if model.gradedCount > 0 { tally(model).padding(.top, 22) }
-                // Only while it is still true: the forecast is the server's
-                // count as of the deck load, so a pass that has just cleared
-                // cards would be reading it back stale.
-                if !model.forecast.isEmpty, model.gradedCount == 0 {
-                    health(model).padding(.top, 24)
-                }
-
-                if model.gradedCount > 0 {
-                    GhostButton("Voltar ao mapa") { tabs.switchTab(to: .map) }
-                        .padding(.top, 22)
-                }
+                if !model.forecast.isEmpty { health(model).padding(.top, 24) }
             }
             .padding(.horizontal, Metrics.gutter)
             .padding(.top, 28)
@@ -120,35 +97,59 @@ public struct ReviewView: View {
         }
     }
 
-    /// What the pass was worth — the counts, the streak, and the one line the
-    /// grades add up to.
-    private func tally(_ model: ReviewViewModel) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+    /// The done-for-today surface: short, winnable, the streak ticking forward.
+    private var finished: some View {
+        VStack(spacing: 0) {
+            Kicker("Terminado por hoje", tint: Palette.accent, size: 11)
+            Text("Fila zerada. Você terminou num nó verde.")
+                .font(.atlas(.display, 26)).foregroundStyle(Palette.ink)
+                .multilineTextAlignment(.center).padding(.top, 14)
+            Text("Curto, vencível, e acendeu alguma coisa — a sensação que te traz de volta amanhã. O FSRS já agendou cada cartão para seu próximo momento ideal.")
+                .font(.atlas(.serif, 14.5)).foregroundStyle(Palette.inkMuted)
+                .multilineTextAlignment(.center).lineSpacing(3).padding(.top, 12)
             HStack(spacing: 10) {
-                figure("\(model.recalledCount)/\(model.gradedCount)",
-                       "recordados", Palette.accent)
-                figure("\(store.streak)", "dias seguidos", Palette.amberInk)
+                figure("\(store.streak)", store.streak == 1 ? "dia seguido" : "dias seguidos", Palette.amberInk)
+                figure("+1", "hoje, dominados", Palette.accent)
+                figure("\(store.states.values.count { $0 == .mastered })", "nós vivos", Palette.ink)
             }
-            if let verdict = model.passVerdict {
-                Text(verbatim: verdict)
-                    .font(.atlas(.serif, 15)).foregroundStyle(Palette.inkMuted).lineSpacing(3)
-            }
+            .padding(.top, 24)
+            CTAButton("Voltar ao mapa →", tint: Palette.accent) { tabs.switchTab(to: .map) }
+                .padding(.top, 22)
         }
+        .padding(.vertical, 28)
+        .padding(.horizontal, 18)
+        .frame(maxWidth: .infinity)
+        .boxed(Palette.card, border: NodeState.mastered.color.opacity(0.3))
     }
 
     private func figure(_ value: String, _ label: LocalizedStringKey, _ tint: Color) -> some View {
         VStack(spacing: 3) {
             Text(verbatim: value).font(.atlas(.display, 26)).foregroundStyle(tint)
-            Kicker(label, size: 9.5)
+            Kicker(label, size: 9.5).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
+        .background(Palette.cardAlt)
+        .plate()
+    }
+
+    /// Today's budget — minutes, never a wall of cards (`RetainSidebar`).
+    private func budget(_ model: ReviewViewModel) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Kicker("Orçamento de hoje", size: 9.5)
+            Text("Revisão de hoje · \(store.reviewBudgetMin) min")
+                .font(.atlas(.serif, 13)).foregroundStyle(Palette.inkMuted).padding(.top, 6)
+            ProgressBar(value: model.progress).padding(.top, 11)
+            Text("Sua meta diária, em minutos. A fila traz todos os cartões vencidos — pare quando quiser; o que ficar continua vencido para a próxima vez.")
+                .font(.atlas(.serif, 12.5)).foregroundStyle(Palette.inkFaint).lineSpacing(2).padding(.top, 11)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.card)
         .plate()
     }
 
-    /// The FSRS forecast the deck endpoint already answers with, and which this
-    /// client fetched and threw away until now. Due now · this week · consolidated.
+    /// The FSRS forecast: due now · this week · rock-solid.
     private func health(_ model: ReviewViewModel) -> some View {
         VStack(alignment: .leading, spacing: 13) {
             Kicker("Saúde da retenção · previsão FSRS", size: 9.5)
@@ -167,6 +168,8 @@ public struct ReviewView: View {
                 }
                 .frame(minHeight: 34)
             }
+            Text("O FSRS prevê a lembrança de cada cartão e o mostra no seu espaçamento ideal — não em passos fixos do SM-2.")
+                .font(.atlas(.serif, 12.5)).italic().foregroundStyle(Palette.inkFaint).lineSpacing(2)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -183,18 +186,12 @@ public struct ReviewView: View {
                 HStack {
                     Kicker("Cartão \(model.index + 1) de \(model.deck.count)", size: 9.5)
                     Spacer()
-                    Kicker("~\(model.minutesLeft) min restantes", size: 9.5)
+                    counts(model)
                 }
                 .padding(.top, 7)
 
-                HStack {
-                    Chip(card.type.label, tint: card.type.tint,
-                         background: card.type.tint.opacity(0.08))
-                    Spacer()
-                    Text(verbatim: card.source).font(.atlas(.caps, 12.5)).foregroundStyle(Palette.inkGhost)
-                        .lineLimit(1)
-                }
-                .padding(.top, 18)
+                Chip(card.type.label, tint: card.type.tint, background: card.type.tint.opacity(0.08))
+                    .padding(.top, 18)
 
                 face(model, card).padding(.top, 12)
                     // Keyed by slot, not card: a missed card dealt again
@@ -204,10 +201,41 @@ public struct ReviewView: View {
                         insertion: .move(edge: .trailing).combined(with: .opacity),
                         removal: .move(edge: .leading).combined(with: .opacity)
                     ))
+
+                if model.stage == .failed { failed(card).padding(.top, 22) }
+
+                // Quiet, under the card — never competing with the grades.
+                HStack {
+                    Spacer()
+                    Button("Suspender cartão") { model.suspend() }
+                        .font(.atlas(.serif, 14)).foregroundStyle(Palette.inkMuted)
+                        .frame(minHeight: Metrics.tap)
+                        .accessibilityHint("Errado ou inútil? Tire-o da rotação")
+                }
+                .padding(.top, 8)
+
+                budget(model).padding(.top, 20)
+                if !model.forecast.isEmpty { health(model).padding(.top, 14) }
             }
             .padding(.horizontal, Metrics.gutter)
             .padding(.top, 16)
             .padding(.bottom, 24)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    /// Anki's counts — new · learning · to review, the card on screen's queue
+    /// underlined.
+    private func counts(_ model: ReviewViewModel) -> some View {
+        let tints = [NodeState.learning.color, NodeState.gap.color, NodeState.mastered.color]
+        let names: [LocalizedStringKey] = ["Novos", "Aprendendo", "A revisar"]
+        return HStack(spacing: 12) {
+            ForEach(0..<3, id: \.self) { q in
+                Text(verbatim: "\(model.counts[q])")
+                    .font(.atlas(.caps, 14, weight: .semibold)).foregroundStyle(tints[q])
+                    .accessibilityLabel(Text(names[q]))
+                    .accessibilityValue(Text(verbatim: "\(model.counts[q])"))
+            }
         }
     }
 
@@ -222,59 +250,91 @@ public struct ReviewView: View {
                     .scaleEffect(back.1)
                     .offset(y: back.0)
             }
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(spacing: 0) {
                 question(model, card)
                     .font(.atlas(.display, 21))
                     .foregroundStyle(Palette.ink)
                     .lineSpacing(6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
 
-                switch model.stage {
-                case .question:
-                    if card.type != .why {
-                        TextField("Responda aqui primeiro — ou de cabeça, e só vire",
-                                  text: Bindable(model).said, axis: .vertical)
-                            .font(.atlas(.serif, 16))
-                            .lineLimit(1...4)
-                            .padding(12)
-                            .background(Palette.paper, in: .rect(cornerRadius: 3))
-                            .overlay { RoundedRectangle(cornerRadius: 3).strokeBorder(Palette.hairlineStrong, lineWidth: 1) }
-                            .padding(.top, 20)
-                    }
-                    Button { model.flip() } label: {
-                        Text("Mostrar resposta")
-                            .font(.atlas(.serif, 17))
-                            .foregroundStyle(Palette.accent)
-                            .frame(maxWidth: .infinity, minHeight: Metrics.cta)
-                            .background(Palette.accentBg, in: .rect(cornerRadius: 3))
-                            .overlay { RoundedRectangle(cornerRadius: 3).strokeBorder(Palette.accent.opacity(0.28), lineWidth: 1) }
-                    }
-                    .pressable()
-                    .padding(.top, 24)
-                case .reveal:
-                    if let back = model.back(card) {
-                        Divider().overlay(Palette.hairline).padding(.vertical, 18)
-                        Text(verbatim: back)
-                            .font(.atlas(.serif, 18))
-                            .foregroundStyle(Palette.inkSoft)
-                            .lineSpacing(5)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .transition(.opacity.combined(with: .move(edge: .top)))
-                    }
-                    if !model.said.trimmed.isEmpty { suggestion(model).padding(.top, 16) }
-                case .failed:
-                    failed(model, card).padding(.top, 18)
+                if model.stage != .question, let back = model.back(card) {
+                    Divider().overlay(Palette.hairlineStrong).padding(.vertical, 18)
+                    Text(verbatim: back)
+                        .font(.atlas(.serif, card.cloze == nil ? 19 : 16))
+                        .foregroundStyle(card.cloze == nil ? Palette.ink : Palette.inkSoft)
+                        .lineSpacing(5)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
                         .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+                switch model.stage {
+                case .question: turnOver(model, card).padding(.top, 22)
+                case .reveal:
+                    aside(model).padding(.top, 18)
+                    if !model.said.trimmed.isEmpty { suggestion(model).padding(.top, 14) }
+                case .failed: EmptyView()
                 }
             }
             // The web's compact `RetainCard`: 18 all round, on a plate.
             .padding(18)
-            .frame(maxWidth: .infinity, minHeight: 230, alignment: .top)
+            .frame(maxWidth: .infinity, minHeight: 150, alignment: .top)
             .background(Palette.card)
             .plate()
             .shadow(color: Palette.shade(0.07), radius: 15, y: 10)
         }
         .animation(Motion.standard, value: model.stage)
+        .animation(Motion.standard, value: model.aside)
+    }
+
+    /// Answer first, then turn it — and the three ways to turn it are the three
+    /// answers to "how sure are you?" (`CardAnswer`, `TurnOver`).
+    @ViewBuilder
+    private func turnOver(_ model: ReviewViewModel, _ card: ReviewCard) -> some View {
+        VStack(spacing: 9) {
+            if card.type != .why {
+                AnswerEditor(text: Bindable(model).said,
+                             placeholder: String(localized: "Responda aqui primeiro — ou de cabeça, e só vire"),
+                             dictation: model.dictation, minHeight: 56, tint: NodeState.learning.color)
+                    .padding(.bottom, 3)
+            }
+            Kicker("Mostrar resposta · qual a sua certeza?", size: 10)
+            let row = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+            row {
+                ForEach(Self.sure.indices, id: \.self) { sure in
+                    Button { model.flip(sure: sure) } label: {
+                        (Text(verbatim: "↻ ") + Text(Self.sure[sure]))
+                            .font(.atlas(.caps, 12.5)).foregroundStyle(Palette.accent)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                            .frame(maxWidth: .infinity, minHeight: Metrics.tap)
+                            .boxed(Color.clear, border: Palette.accent.opacity(0.28))
+                    }
+                    .pressable()
+                    .accessibilityHint("mostrar a resposta")
+                }
+            }
+        }
+    }
+
+    /// `TurnOver`'s three taps, in `CONFIDENCE_FELT` order.
+    private static let sure: [LocalizedStringKey] = ["Não sei", "Quase certo", "Certeza"]
+
+    /// "Explicar · aparte rápido" — the 30-second aside on any turned card.
+    private func aside(_ model: ReviewViewModel) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button("Explicar · aparte rápido") { model.aside.toggle() }
+                .font(.atlas(.serif, 14)).italic().foregroundStyle(Palette.connectInk)
+                .frame(minHeight: Metrics.tap)
+            if model.aside {
+                Text("Uma pausa de 30 segundos: não repita a resposta — pergunte o que a obriga a ser verdadeira. Que conceito anterior torna isso verdadeiro? Percorra um exemplo concreto e veja até onde a regra leva.")
+                    .font(.atlas(.serif, 14.5)).foregroundStyle(Palette.inkSoft).lineSpacing(3)
+                    .padding(.leading, 15)
+                    .overlay(alignment: .leading) { Rectangle().fill(Palette.connectInk).frame(width: 3) }
+                    .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// What the answer written before the flip came to (W4.3).
@@ -303,76 +363,65 @@ public struct ReviewView: View {
         return Text("\(Text(verbatim: cloze.before))\(answer)\(Text(verbatim: cloze.after))")
     }
 
-    /// The alive-loop: a miss doesn't only reschedule. The node is Shaky on the
-    /// map, the re-explanation is right here, and the spiral is one tap away.
-    private func failed(_ model: ReviewViewModel, _ card: ReviewCard) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Kicker("De volta ao ciclo", tint: NodeState.gap.color, size: 10)
-            if let back = model.back(card) {
-                Text(verbatim: back)
-                    .font(.atlas(.serif, 18)).foregroundStyle(Palette.ink).lineSpacing(5)
-            }
+    /// A miss doesn't only reschedule: the re-explanation is right here, and
+    /// the reading is one tap away. The map is untouched.
+    private func failed(_ card: ReviewCard) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Um cartão que falha não só reagenda — uma reexplicação de 30 segundos, bem aqui:")
+                .font(.atlas(.serif, 12.5)).foregroundStyle(Palette.inkFaint)
             if let reExplain = card.reExplain {
                 Text(verbatim: reExplain)
-                    .font(.atlas(.serif, 15)).foregroundStyle(Palette.inkSoft).lineSpacing(3)
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Palette.dangerBg, in: .rect(cornerRadius: 3))
+                    .font(.atlas(.serif, 16)).foregroundStyle(Palette.ink).lineSpacing(4)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, 15)
+        .overlay(alignment: .leading) { Rectangle().fill(NodeState.learning.color).frame(width: 3) }
+        .transition(.opacity.combined(with: .move(edge: .top)))
     }
 
     // MARK: - The dock
 
     @ViewBuilder
-    private func dock(_ model: ReviewViewModel, _ card: ReviewCard) -> some View {
-        Dock {
-            switch model.stage {
-            case .question:
-                Text("Responda de cabeça primeiro — depois vire o cartão.")
-                    .font(.atlas(.serif, 14))
-                    .foregroundStyle(Palette.inkFaint)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-            case .reveal:
-                VStack(alignment: .leading, spacing: 9) {
-                    Kicker("Como foi?", size: 10)
-                    // Four in a row overflow at accessibility sizes; they stack.
-                    let row = typeSize.isAccessibilitySize
-                        ? AnyLayout(VStackLayout(spacing: 7)) : AnyLayout(HStackLayout(spacing: 7))
-                    row {
-                        ForEach(ReviewGrade.allCases) { grade in
-                            Button { model.grade(grade) } label: {
-                                VStack(spacing: 2) {
-                                    Text(grade.label).font(.atlas(.serif, 14.5, weight: .semibold))
-                                    // The real interval, written by the same
-                                    // scheduler that will apply it. A card that
-                                    // arrived without one shows the grade alone
-                                    // rather than a made-up number.
-                                    if let interval = model.interval(for: grade) {
-                                        Text(verbatim: interval).font(.atlas(.caps, 11))
-                                    }
-                                }
-                                .foregroundStyle(grade.tint)
-                                .frame(maxWidth: .infinity, minHeight: Metrics.cta)
-                                .boxed(Palette.card, border: grade.tint)
-                                // The judged answer's suggestion, ringed — never pressed.
-                                .overlay {
-                                    if model.suggest?.grade == grade {
-                                        RoundedRectangle(cornerRadius: 3).strokeBorder(grade.tint, lineWidth: 2)
-                                    }
+    private func dock(_ model: ReviewViewModel) -> some View {
+        switch model.stage {
+        case .question: EmptyView()
+        case .reveal:
+            Dock {
+                // Anki's answer bar: interval over the name, worst to best. Four
+                // in a row overflow at accessibility sizes; they stack.
+                let row = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 7)) : AnyLayout(HStackLayout(spacing: 7))
+                row {
+                    ForEach(ReviewGrade.allCases) { grade in
+                        Button { model.grade(grade) } label: {
+                            VStack(spacing: 2) {
+                                // The real interval, written by the scheduler
+                                // that will apply it — or nothing, never a guess.
+                                Text(verbatim: model.interval(for: grade) ?? " ")
+                                    .font(.atlas(.caps, 11)).foregroundStyle(Palette.inkMuted)
+                                Text(grade.label).font(.atlas(.serif, 15, weight: .semibold))
+                                    .foregroundStyle(grade.tint)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: Metrics.cta)
+                            .boxed(Palette.card, border: grade.tint)
+                            // The judged answer's suggestion, ringed — never pressed.
+                            .overlay {
+                                if model.suggest?.grade == grade {
+                                    RoundedRectangle(cornerRadius: 3).strokeBorder(grade.tint, lineWidth: 2)
                                 }
                             }
-                            .pressable()
                         }
+                        .pressable()
                     }
                 }
-            case .failed:
-                CTAButton("Reensinar agora", tint: NodeState.shaky.color) {
-                    if let node = model.reteach() { navigator.navigate(to: .session(node, phase: nil)) }
+            }
+        case .failed:
+            Dock {
+                CTAButton("Reensinar agora →", tint: Palette.accent) {
+                    if let node = model.reteach() { navigator.navigate(to: .session(node, phase: .consume)) }
                 }
-                GhostButton("Agendar e continuar") { model.advance() }
+                GhostButton("Agendar reensino · continuar") { model.advance() }
             }
         }
     }

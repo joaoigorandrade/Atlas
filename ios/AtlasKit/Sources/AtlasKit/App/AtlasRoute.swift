@@ -11,15 +11,15 @@ public enum AtlasRoute: @preconcurrency ModalRoute {
     case nodeDetail(ConceptNode)
     /// One pass through the spiral. Pushed rather than covered: the phase bar
     /// already draws its own way back, and a push gets the swipe for free.
-    /// `resumed` is a cold launch reopening the pass it was killed in — not a
-    /// redo, so it must not ask for a fresh Crucible problem.
+    /// `resumed` is a cold launch reopening the pass it was killed in.
     case session(ConceptNode, phase: Phase?, resumed: Bool = false)
     /// Pushed, and deliberately keeping the tab bar: both are side trips the
     /// learner steps back out of, not a mode the app enters.
     case settings
     case calibration
-    /// The Frontier Feed — pushed from the map's foot, like a session.
-    case feed
+    /// The mock exam that closes the map (PLAN-FLOW §6). Pushed like a
+    /// session: it owns the screen and has its own way back.
+    case exam
 
     public var presentationStyle: ModalPresentation {
         switch self {
@@ -27,7 +27,7 @@ public enum AtlasRoute: @preconcurrency ModalRoute {
         // Only read by `Navigator.present(_:)`, which this app never calls —
         // these three are pushed. Declared honestly so the first `present(_:)`
         // does not put a full session inside a half sheet.
-        case .session, .settings, .calibration, .feed: .fullScreenCover
+        case .session, .settings, .calibration, .exam: .fullScreenCover
         }
     }
 
@@ -43,7 +43,7 @@ public enum AtlasRoute: @preconcurrency ModalRoute {
                 SessionView(node: node, phase: phase, resumed: resumed).contentMargins(.bottom, 0, for: .scrollContent)
             case .settings: SettingsView()
             case .calibration: CalibrationView()
-            case .feed: FeedView()
+            case .exam: ExamView().contentMargins(.bottom, 0, for: .scrollContent)
             }
         }
         // The system bar stays hidden on every pushed screen too: `AtlasTabBar`

@@ -116,15 +116,15 @@ public struct RootView: View {
         // machine rebuilt rather than the finished one re-shown.
         .onChange(of: store.graph.nodes.isEmpty) { _, empty in
             if empty { launch.restartOnboarding(store) }
-            // "Direto para o mapa": a quick look that just built opens on it.
-            else if launch.onboarding?.committed == true, store.goal == .glance {
+            // A map that just built opens on it — no placement in between.
+            else if launch.onboarding?.committed == true {
                 tabs.switchTab(to: .map)
             }
         }
-        // A quick look warms every rung of every stop, whichever screen is
+        // Every rung of every concept is warmed up front, whichever screen is
         // open — the web's warm pass runs regardless of screen too.
-        .task(id: store.goal == .glance ? "\(store.topicId ?? "")·\(store.graph.nodes.count)" : "") {
-            if store.goal == .glance, !store.graph.nodes.isEmpty { store.warmQuickLook() }
+        .task(id: "\(store.topicId ?? "")·\(store.graph.nodes.count)") {
+            if !store.graph.nodes.isEmpty { store.warmMap() }
         }
     }
 
@@ -176,19 +176,18 @@ public struct RootView: View {
         .paper()
     }
 
-    /// Onboarding, in the order the design draws it: the form, the assembly
-    /// beat, then the fork into the placement. One switch, no navigation stack —
-    /// none of these three is a place you go back to.
+    /// Onboarding, in the order the design draws it: the form, then the
+    /// assembly beat. One switch, no navigation stack — neither is a place you
+    /// go back to.
     @ViewBuilder
     private func flow(_ onboarding: OnboardingViewModel) -> some View {
         Group {
             switch onboarding.stage {
             case .welcome: WelcomeView(onboarding: onboarding)
             case .building: BuildingView(onboarding: onboarding)
-            case .placement: PlacementView(onboarding: onboarding)
             }
         }
-        // Three beats of one arrival, not three screens: they cross-fade in
+        // Two beats of one arrival, not two screens: they cross-fade in
         // place over the map assembling behind them.
         .transition(.opacity)
         .animation(Motion.enter, value: onboarding.stage)
@@ -214,7 +213,7 @@ public struct RootView: View {
             // A pass the app was killed in the middle of. Everything in it is
             // on the server — the reading's place, the transcript, the mastery
             // — so all that was lost was the screen, and a learner who left
-            // mid-Crucible came back to "Boa noite".
+            // mid-Perform came back to "Boa noite".
             .task { resume() }
             .tint(Palette.accent)
             // A save that never landed looks exactly like one that did. It says

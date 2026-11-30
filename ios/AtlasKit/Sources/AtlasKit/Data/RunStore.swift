@@ -186,6 +186,12 @@ public actor RunStore {
         _ = try await send(try RunEndpoint.putCards(id, body: body, token: token))
     }
 
+    /// Suspend cards (a wrong or useless one), or put them back in rotation.
+    public func suspendCards(_ id: String, ids: [String], suspended: Bool, token: String) async throws {
+        let body = JSONValue.object(["ids": .array(ids.map(JSONValue.string)), "suspended": .bool(suspended)])
+        _ = try await send(try RunEndpoint.suspendCards(id, body: body, token: token))
+    }
+
     /// One generated payload, addressed the way a screen asks for it.
     public struct ContentItem: Decodable, Sendable {
         public let nodeId: String

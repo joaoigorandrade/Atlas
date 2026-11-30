@@ -37,9 +37,42 @@ final class ExplainViewModel {
 
     func reveal() { withAnimation(Motion.standard) { session.reveal() } }
 
-    func pick(_ index: Int) {
+    func pick(_ index: Int, read: String? = nil) {
         guard let content else { return }
-        withAnimation(Motion.standard) { session.pick(index, content) }
+        withAnimation(Motion.standard) { session.pick(index, content, read: read) }
+    }
+
+    // The reply, said in the learner's own words first and mapped onto the
+    // replies still open by the `choice` judge — which needs two to map onto.
+    var draft = ""
+    var ownWords = true
+    private(set) var judging = false
+    private(set) var judgeError = ""
+    let dictation = Dictation()
+    var asksOwnWords: Bool { ownWords && open.count > 1 }
+    var read: String? { session.read }
+
+    func say() {
+        guard !judging, let content else { return }
+        let said = draft.trimmed
+        let offered = open
+        guard !said.isEmpty, offered.count > 1 else { return }
+        dictation.flush()
+        judging = true
+        judgeError = ""
+        Task {
+            defer { judging = false }
+            do {
+                let verdict = try await pass.store.judgeChoice(
+                    nodeLabel: node.label,
+                    question: "\(content.listener.says)\n\n\(String(localized: "O que você responde?"))",
+                    options: offered.map(\.reply.label), answer: said)
+                draft = ""
+                pick(offered[safe: verdict.index]?.index ?? -1, read: verdict.read)
+            } catch {
+                judgeError = ErrorCopy.sentence(for: error, doing: String(localized: "ler sua resposta"))
+            }
+        }
     }
 
     func load() async {
@@ -51,9 +84,10 @@ final class ExplainViewModel {
         writing = false
     }
 
-    /// On to the next rung of the plan, the rung closed on a found reply. A
-    /// first-try find is a clean pass.
-    func advance() { pass.advance(passed: session.passed, clean: session.tried.isEmpty) }
+    /// On to the next rung of the plan. Explain always closes — it models an
+    /// explanation rather than proving anything (`explainPassed` on the web
+    /// is `session.done`).
+    func advance() { pass.advance() }
 
     var handOffLabel: LocalizedStringKey { pass.handOffLabel }
     var handOffTint: Color { pass.handOffTint }

@@ -54,6 +54,7 @@ struct NodeDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     header(model)
+                    if !model.levels.isEmpty { levels(model) }
                     if model.isGap { repair(model) } else { spiral(model) }
 
                     let prereqs = model.prerequisites
@@ -100,8 +101,13 @@ struct NodeDetailView: View {
     private func header(_ model: NodeDetailViewModel) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Circle().fill(model.state.color).frame(width: 11, height: 11)
-                    .shadow(color: model.state.color, radius: 3.5)
+                // Mastery is sealed, here as on the map.
+                if model.state == .mastered {
+                    WaxSeal().frame(width: 18, height: 18)
+                } else {
+                    Circle().fill(model.state.color).frame(width: 11, height: 11)
+                        .shadow(color: model.state.color, radius: 3.5)
+                }
                 Kicker(model.headline, tint: model.state.color, size: 11)
             }
             Text(verbatim: node.label)
@@ -126,6 +132,18 @@ struct NodeDetailView: View {
                     .overlay { RoundedRectangle(cornerRadius: 3).strokeBorder(Palette.hairline, lineWidth: 1) }
                     .clipShape(.rect(cornerRadius: 3))
                     .padding(.top, 14)
+            }
+
+            // What the "Guardar" pass kept, and what of it is due — apart.
+            if model.cardCount > 0 {
+                HStack(spacing: 7) {
+                    Chip("\(model.cardCount) cartões")
+                    if model.dueCount > 0 {
+                        Chip("\(model.dueCount) para revisar", dot: Palette.amberInk,
+                             tint: Palette.amberInk, background: Palette.amberBg)
+                    }
+                }
+                .padding(.top, 14)
             }
 
             if let nextReview = model.nextReview {
@@ -155,6 +173,51 @@ struct NodeDetailView: View {
 
         if let pendingSkip = model.pendingSkip, let owed = model.owed {
             nudge(skipping: owed, to: pendingSkip, model).padding(.top, 12)
+        }
+    }
+
+    /// I · II · III, and the quiet way into the next level once this one is
+    /// learned (`DepthLevels.tsx`). A level is bonus: nothing here nudges.
+    @ViewBuilder
+    private func levels(_ model: NodeDetailViewModel) -> some View {
+        Kicker("Níveis").padding(.top, 22)
+        HStack(spacing: 6) {
+            ForEach(Array(model.levels.enumerated()), id: \.offset) { i, level in
+                let roman = ["I", "II", "III"][i], selected = i == model.levelAt
+                Button { if let level, level.id != node.id { reopen(level) } } label: {
+                    Text(verbatim: roman)
+                        .font(.atlas(.display, 15, weight: selected ? .semibold : .regular))
+                        .foregroundStyle(level == nil ? Palette.inkGhost : Palette.ink)
+                        .frame(minWidth: Metrics.tap, minHeight: Metrics.tap)
+                        // Learned is the fill, open the frame — two channels, since
+                        // the dark accent and the learned green are nearly one colour.
+                        .background(level.map(model.isMastered) == true ? Palette.successBg : Palette.card,
+                                    in: .rect(cornerRadius: 7))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 7)
+                                .strokeBorder(selected ? Palette.accent : Palette.hairlineStrong, lineWidth: selected ? 2 : 1)
+                        }
+                }
+                .pressable()
+                .disabled(level == nil)
+                .accessibilityLabel(Text("Nível \(roman)"))
+                .accessibilityValue(Text(verbatim: level?.label ?? ""))
+                .accessibilityHint(level == nil ? Text("Alcançado indo mais fundo") : Text(verbatim: ""))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(.top, 10)
+
+        if let offer = model.deeperOffer {
+            GhostButton("Subir de nível · Nível \(["I", "II", "III"][model.levelAt + 1])") {
+                if let next = model.goDeeper() { navigator.navigate(to: .session(next, phase: nil)) }
+            }
+            .padding(.top, 12)
+            Text(verbatim: offer.summary)
+                .font(.atlas(.serif, 14))
+                .foregroundStyle(Palette.inkMuted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8)
         }
     }
 
@@ -203,6 +266,7 @@ struct NodeDetailView: View {
     /// The dock's action is the same action a row is: naming Retido and then
     /// opening the Crisol is the one thing this button must never do.
     private func primary(_ model: NodeDetailViewModel) {
+        if let next = model.walkOn { return reopen(next) }
         guard let phase = model.action else { return }
         open(phase, model)
     }

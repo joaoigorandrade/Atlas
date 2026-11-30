@@ -11,6 +11,7 @@ struct SessionView: View {
     var resumed = false
     @Environment(AtlasStore.self) private var store
     @EnvironmentObject private var navigator: AtlasNavigator
+    @EnvironmentObject private var tabs: AtlasTabNavigator
     /// Built once, in `task`: a pass marks its node Learning on the way in, so
     /// re-making it during a view update would re-run that write every redraw.
     @State private var session: SessionViewModel?
@@ -31,9 +32,14 @@ struct SessionView: View {
                         removal: .move(edge: .leading).combined(with: .opacity)
                     ))
                     .animation(Motion.enter, value: session.phase)
-                    // Past the Crucible there is no next phase — the pass is
-                    // over and the map takes the screen back.
-                    .onChange(of: session.finished) { _, over in if over { navigator.pop() } }
+                    // Nothing left owed — the pass is over. A passed Perform
+                    // hands on to "Guardar" (the Review tab); anything else
+                    // gives the map the screen back.
+                    .onChange(of: session.finished) { _, over in
+                        guard over else { return }
+                        navigator.pop()
+                        if session.guardar { tabs.handleSelection(.review, popToRootOnReselect: false, onReselect: nil) }
+                    }
                     .safeAreaInset(edge: .bottom, spacing: 0) { ladder }
             } else {
                 Color.clear
@@ -91,51 +97,12 @@ struct SessionView: View {
 
     @ViewBuilder
     private func phase(_ session: SessionViewModel) -> some View {
-        // A last gate on its night's hold (W4.1). Recall and the Crucible say
-        // so on their own screens, in their own words.
-        if session.phase != .recall, session.phase != .crucible,
-           let opens = store.heldUntil(node.id, session.phase) {
-            held(session.phase, opens)
-        } else {
-            screen(session)
-        }
-    }
-
-    /// Why the gate isn't open yet, and the way back to the map.
-    private func held(_ phase: Phase, _ opens: Date) -> some View {
-        let hours = max(1, Int((opens.timeIntervalSinceNow / 3600).rounded(.up)))
-        return VStack(alignment: .leading, spacing: 16) {
-            Kicker(verbatim: phase.label)
-            Text("Abre em \(hours) h — a última prova só vale depois de uma noite longe do material.")
-                .font(.atlas(.serif, 18))
-                .foregroundStyle(Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            GhostButton("Voltar ao mapa") { navigator.pop() }
-        }
-        .padding(Metrics.gutter)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder
-    private func screen(_ session: SessionViewModel) -> some View {
         switch session.phase {
         case .consume: ConsumeView(session: session)
         case .explain: ExplainView(session: session)
-        case .discriminate: DiscriminateView(session: session)
-        case .provenance: ProvenanceView(session: session)
-        case .socratic: SocraticView(session: session)
-        case .steelman: SteelmanView(session: session)
-        case .predict: PredictView(session: session)
-        case .trace: TraceView(session: session)
-        case .feynman: FeynmanView(session: session)
         case .perform: PerformView(session: session)
-        case .drill: DrillView(session: session)
-        case .produce: ProduceView(session: session)
-        case .connect: ConnectView(session: session)
-        case .crucible: CrucibleView(session: session)
-        case .recall: RecallView(session: session)
         // Unreachable by construction: `SessionViewModel` clamps to the node's
-        // own gates, and Retido is never one of them — Review owns it, and this
+        // gates, and Retido is never one of them — Review owns it, and this
         // shell hides the tab bar, the nav bar and the back button, so a screen
         // here without a `PhaseBar` is a screen with no way out.
         case .retain: Color.clear

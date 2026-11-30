@@ -14,6 +14,7 @@ struct ExplainView: View {
             if let model { content(model).transition(.arrival) } else { Waiting("Montando como explicar isso…") }
         }
         .paper()
+        .dismissesKeyboardOnTap()
         .animation(Motion.enter, value: model == nil)
         .task {
             let model = model ?? ExplainViewModel(session: session)
@@ -26,8 +27,9 @@ struct ExplainView: View {
     private func content(_ model: ExplainViewModel) -> some View {
         VStack(spacing: 0) {
             PhaseBar(.explain, title: model.node.label, back: { navigator.pop() }) {
-                Chip(verbatim: "\(model.session.revealed)/\(ExplainCard.allCases.count)",
-                     tint: Palette.explainInk)
+                Text("\(model.session.revealed) de \(ExplainCard.allCases.count)")
+                    .font(.atlas(.caps, 12))
+                    .foregroundStyle(Palette.inkFaint)
             }
             if let content = model.content {
                 sheet(content, model)
@@ -123,7 +125,8 @@ struct ExplainView: View {
     // MARK: - The check
 
     private func check(_ content: ExplainContent, _ model: ExplainViewModel) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        @Bindable var model = model
+        return VStack(alignment: .leading, spacing: 10) {
             Kicker("Seu ouvinte diz", tint: Palette.explainInk)
                 .padding(.top, 12)
             Text(verbatim: content.listener.says)
@@ -135,6 +138,12 @@ struct ExplainView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .boxed(Palette.explainBg, border: Palette.explainBorder, radius: Metrics.panelRadius)
 
+            if model.picked == nil, let read = model.read {
+                Text("\(read) Tente outra resposta.")
+                    .font(.atlas(.serif, 15))
+                    .foregroundStyle(Palette.amberInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let picked = model.picked {
                 VStack(alignment: .leading, spacing: 6) {
                     Kicker(picked.correct ? "Isso desfaz o erro" : "Isso deixa o erro de pé",
@@ -147,6 +156,13 @@ struct ExplainView: View {
                         .font(.atlas(.serif, 15))
                         .foregroundStyle(Palette.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
+                    if let read = model.read {
+                        Text(verbatim: read)
+                            .font(.atlas(.serif, 14))
+                            .italic()
+                            .foregroundStyle(Palette.inkMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if !picked.correct {
                         Text("Tente outra resposta.")
                             .font(.atlas(.serif, 15))
@@ -164,8 +180,17 @@ struct ExplainView: View {
                     .font(.atlas(.serif, 16))
                     .foregroundStyle(Palette.ink)
                     .padding(.top, 4)
-                ForEach(model.open, id: \.index) { option in
-                    ChoiceRow(option.reply.label) { model.pick(option.index) }
+                if model.open.count > 1 {
+                PhaseAnswerBox(text: $model.draft, ownWords: $model.ownWords,
+                               placeholder: String(localized: "O que você responderia?…"),
+                               submitLabel: "Responder →", judging: model.judging,
+                               error: model.judgeError, dictation: model.dictation,
+                               tint: Palette.explainInk) { model.say() }
+                }
+                if !model.asksOwnWords {
+                    ForEach(model.open, id: \.index) { option in
+                        ChoiceRow(option.reply.label) { model.pick(option.index) }
+                    }
                 }
             }
         }

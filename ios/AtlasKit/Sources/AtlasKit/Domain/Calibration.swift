@@ -100,15 +100,14 @@ public func calibItems(_ samples: [CalibSample], _ graph: ConceptGraph) -> [Cali
 ///   - started: work that has begun but finished no phase — a part-read Consume
 ///     pass. Without it a learner who read two sections and left would drop back
 ///     to displaying as frontier, and that progress is real.
-///   - gaps: gap sub-nodes still open under the node (`openGapIds`). A finished
-///     ladder with a diagnosed hole in it waits at Learning until they close.
 /// Every section was known before it was read (W3.4): each one's check right
 /// as a pretest, over a finished pass of at least two sections. Mirrors
 /// `pretestClean` in `consume.ts`.
 public func pretestClean(_ reading: ReadingProgress?, sections: Int? = nil) -> Bool {
     guard let reading, reading.finished else { return false }
-    let guesses = Array(reading.pretest.values)
-    return guesses.count >= max(2, sections ?? reading.total) && guesses.allSatisfy { $0 }
+    // A right guess bet "not sure" is a guess, not knowing.
+    return reading.pretest.count >= max(2, sections ?? reading.total)
+        && reading.pretest.allSatisfy { $0.value && reading.stakes[$0.key] != 0 }
 }
 
 /// Should the node lead with "prove it" rather than its next rung (W3.4)? A
@@ -123,7 +122,7 @@ public func provesOnSight(
 
 public func stateFromPlan(
     _ plan: [Phase], _ done: [Phase] = [],
-    shaky: ShakyReason? = nil, started: Bool = false, gaps: Int = 0
+    shaky: ShakyReason? = nil, started: Bool = false
 ) -> NodeState {
     // Retain is the one rung mastery does not wait on. It is not something the
     // learner *does* in a session — it is weeks of review history — so a node
@@ -131,7 +130,7 @@ public func stateFromPlan(
     // Retido ✓. Requiring it here would mean no node was ever mastered until it
     // had been reviewed, which is not what green has meant.
     if planGates(plan).allSatisfy(done.contains) {
-        return shaky != nil ? .shaky : gaps > 0 ? .learning : .mastered
+        return shaky != nil ? .shaky : .mastered
     }
     if shaky != nil { return .shaky }
     return !done.isEmpty || started ? .learning : .unknown
@@ -206,3 +205,29 @@ public func primaryPhase(_ plan: [Phase], _ done: [Phase] = [], state: NodeState
 // phase already *is* Consume. The one thing the reading record still decides is
 // whether a node with nothing finished looks started, which is `stateFromPlan`'s
 // `started` flag.
+
+// MARK: - The welcome form
+
+/// What the welcome screen collects — `OnboardingForm` in `calibration.ts`.
+/// No goal, no date, no Pareto share: the one flow (docs/PLAN-FLOW.md) builds
+/// every map the same way, and the server writes `topics.goal = 'glance'`
+/// whatever a client sends.
+public struct OnboardingForm: Sendable {
+    public var topic = ""
+    public var interests = ""
+    public var target = 15
+    /// Text extracted from a source the learner attached; the map follows it.
+    public var outline: String?
+
+    public init() {}
+}
+
+/// The topic as it may become `subject` — half the run row's primary key. A
+/// vertical `TextField` lets a stray newline into the middle of it, which a
+/// trim does not reach, so every run of whitespace collapses to one space.
+public func normalizedTopic(_ raw: String) -> String {
+    raw.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+}
+
+/// The daily-target minutes the streak is counted in — `DAILY_TARGETS`.
+public let dailyTargets = [10, 15, 20, 30]

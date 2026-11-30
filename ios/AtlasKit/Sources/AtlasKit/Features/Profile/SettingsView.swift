@@ -1,8 +1,9 @@
 import Navigation
 import SwiftUI
 
-/// "Configurações" — the four things the learner can change about the journey,
-/// and their data. Pushed from the profile; the tab bar stays behind it.
+/// "Configurações" (`SettingsScreen`) — language, country, voice, the daily
+/// target, interests and the reminder, then the learner's data and account.
+/// Pushed from the profile; the tab bar stays behind it.
 struct SettingsView: View {
     @Environment(AtlasStore.self) private var store
     @EnvironmentObject private var navigator: AtlasNavigator
@@ -30,27 +31,12 @@ struct SettingsView: View {
             }
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 26) {
-                    Text("Ajuste a jornada").font(.atlas(.display, 30)).foregroundStyle(Palette.ink)
+                VStack(alignment: .leading, spacing: 30) {
+                    Text("Ajuste a jornada").font(.atlas(.display, 34)).foregroundStyle(Palette.ink)
+                        .padding(.bottom, 6)
 
-                    field("Objetivo", "orienta o que priorizamos") {
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 9), GridItem(.flexible(), spacing: 9)], spacing: 9) {
-                            ForEach(GoalKind.masteryGoals, id: \.self) { goal in
-                                choice(goal.label, on: store.goal == goal) { model.choose(goal: goal) }
-                            }
-                        }
-                    }
-
-                    field("Meta diária", "unidade de sequência") {
-                        HStack(spacing: 9) {
-                            ForEach(dailyTargets, id: \.self) { minutes in
-                                choice("\(minutes) min", on: store.dailyTarget == minutes) { model.choose(dailyTarget: minutes) }
-                            }
-                        }
-                    }
-
-                    field("Idioma", "a interface e o conteúdo gerado") {
-                        HStack(spacing: 9) {
+                    field("Idioma", "interface e conteúdo gerado por IA") {
+                        HStack(spacing: 10) {
                             ForEach(AtlasAPI.languages, id: \.self) { code in
                                 choice(code == "pt-BR" ? "Português" : "English", on: store.language == code) {
                                     model.choose(language: code)
@@ -72,40 +58,59 @@ struct SettingsView: View {
                         }
                     }
 
-                    field("Voz", "fale em vez de digitar") {
+                    field("Voz", "fale em vez de digitar, ouça em vez de ler") {
                         VStack(spacing: 0) {
-                            toggle("Ditado", "microfone em toda caixa de resposta", $store.dictationOn)
+                            toggle(store.dictationOn ? "Ditado ligado — microfone em toda caixa de resposta"
+                                                     : "Ditado desligado — só digitação", $store.dictationOn)
                             Divider().overlay(Palette.hairline)
-                            toggle("Leitura em voz alta", "as seções do Consume podem ser ouvidas", $store.readAloudOn)
+                            toggle(store.readAloudOn ? "Leitura em voz alta ligada — as seções do Consume podem ser ouvidas"
+                                                     : "Leitura em voz alta desligada — a leitura fica em silêncio", $store.readAloudOn)
                         }
-                        .background(Palette.card, in: .rect(cornerRadius: 3))
-                        .overlay { RoundedRectangle(cornerRadius: 3).strokeBorder(Palette.hairlineStrong, lineWidth: 1) }
+                        .boxed(Palette.card, border: Palette.hairlineStrong)
                     }
 
-                    field("Lembrete", "para voltar quando os cartões vencem") {
+                    field("Meta diária", "unidade de sequência e orçamento honesto de fila") {
+                        HStack(spacing: 10) {
+                            ForEach(dailyTargets, id: \.self) { minutes in
+                                choice("\(minutes) min", on: store.dailyTarget == minutes) { model.choose(dailyTarget: minutes) }
+                            }
+                        }
+                    }
+
+                    // What the Consume prompt draws its analogies from — and
+                    // part of that generation's cache key.
+                    field("Interesses", "de onde vêm as analogias e exemplos") {
+                        TextField("ex.: xadrez, investimentos, culinária", text: $store.interests)
+                            .font(.atlas(.serif, 15))
+                            .foregroundStyle(Palette.ink)
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 48)
+                            .boxed(Palette.card, border: Palette.hairlineStrong)
+                    }
+
+                    field("Lembrete") {
                         VStack(alignment: .leading, spacing: 0) {
                             Toggle(isOn: Binding(get: { model.reminderOn }, set: { model.toggleReminder($0) })) {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("Lembrete de revisão").font(.atlas(.serif, 16)).foregroundStyle(Palette.ink)
-                                    Text("uma notificação por dia").font(.atlas(.serif, 14)).foregroundStyle(Palette.inkFaint)
+                                    Text("Lembrete de revisão").font(.atlas(.serif, 15)).foregroundStyle(Palette.ink)
+                                    Text("uma notificação por dia").font(.atlas(.serif, 13.5)).foregroundStyle(Palette.inkFaint)
                                 }
                             }
                             .tint(Palette.accent)
-                            .padding(.horizontal, 16)
+                            .padding(.horizontal, 15)
                             .frame(minHeight: 60)
                             if model.reminderOn {
                                 Divider().overlay(Palette.hairline)
                                 DatePicker("Horário", selection: Bindable(model).reminderTime,
                                            displayedComponents: .hourAndMinute)
-                                    .font(.atlas(.serif, 16))
+                                    .font(.atlas(.serif, 15))
                                     .foregroundStyle(Palette.ink)
                                     .tint(Palette.accent)
-                                    .padding(.horizontal, 16)
+                                    .padding(.horizontal, 15)
                                     .frame(minHeight: 56)
                             }
                         }
-                        .background(Palette.card)
-                        .plate()
+                        .boxed(Palette.card, border: Palette.hairlineStrong)
                         if model.reminderDenied {
                             Text("As notificações do Atlas estão desligadas nos Ajustes do iPhone.")
                                 .font(.atlas(.serif, 14.5))
@@ -149,26 +154,27 @@ struct SettingsView: View {
     // MARK: - Your data
 
     private func data(_ model: SettingsViewModel) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Kicker("Seus dados").padding(.bottom, 3)
-            ShareLink(item: model.exportedMap) { ghostLabel("Exportar mapa (JSON)") }
-            ShareLink(item: model.exportedCards) { ghostLabel("Exportar cartões (CSV)") }
-            Button { model.askToDelete() } label: {
-                Text("Apagar minha conta")
-                    .font(.atlas(.serif, 15, weight: .semibold))
-                    .foregroundStyle(Palette.dangerInk)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(Palette.dangerBg, in: .rect(cornerRadius: 3))
-                    .overlay { RoundedRectangle(cornerRadius: 3).strokeBorder(Palette.dangerInk.opacity(0.3), lineWidth: 1) }
+        VStack(alignment: .leading, spacing: 30) {
+            field("Seus dados", "são seus — leve para onde quiser") {
+                ShareLink(item: model.exportedMap) { exportLabel("Exportar mapa · nós, conexões e domínio (JSON)") }
+                ShareLink(item: model.exportedCards) { exportLabel("Exportar cartões · importável no Anki (CSV)") }
             }
-            .pressable()
-            if !model.message.isEmpty {
-                Text(verbatim: model.message).font(.atlas(.serif, 14.5)).foregroundStyle(Palette.dangerInk)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+            field("Conta", "excluir tudo — sem volta") {
+                Button { model.askToDelete() } label: {
+                    exportLabel("Excluir conta e todos os dados", tint: NodeState.gap.color)
+                }
+                .pressable()
+                if !model.message.isEmpty {
+                    Text(verbatim: model.message).font(.atlas(.serif, 14.5)).foregroundStyle(Palette.dangerInk)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+                Link("Privacidade e dados", destination: model.privacyURL)
+                    .font(.atlas(.serif, 12.5))
+                    .foregroundStyle(Palette.inkMuted)
+                    .underline()
+                    .frame(minHeight: Metrics.tap)
             }
         }
-        .padding(.top, 20)
-        .overlay(alignment: .top) { Divider().overlay(Palette.hairline) }
         .animation(Motion.standard, value: model.message)
     }
 
@@ -178,12 +184,15 @@ struct SettingsView: View {
     static let countries = ["BR", "PT", "US", "GB", "CA", "AU", "IE", "ES", "MX", "AR", "CO", "CL",
                             "FR", "DE", "IT", "NL", "AO", "MZ", "IN", "JP"]
 
-    private func field<Content: View>(_ title: LocalizedStringKey, _ note: LocalizedStringKey,
+    /// `Section`: the label, a dash, the hint in a fainter ink, then the control.
+    private func field<Content: View>(_ title: LocalizedStringKey, _ note: LocalizedStringKey? = nil,
                                       @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 11) {
-            HStack(spacing: 5) {
-                Text(title).font(.atlas(.serif, 15.5)).foregroundStyle(Palette.inkSoft)
-                Text("— \(Text(note))").font(.atlas(.serif, 15.5)).foregroundStyle(Palette.inkGhost)
+        VStack(alignment: .leading, spacing: 12) {
+            if let note {
+                Text("\(Text(title).foregroundStyle(Palette.inkSoft)) \(Text("— \(Text(note))").foregroundStyle(Palette.inkGhost))")
+                    .font(.atlas(.serif, 14))
+            } else {
+                Text(title).font(.atlas(.serif, 14)).foregroundStyle(Palette.inkSoft)
             }
             content()
         }
@@ -201,23 +210,23 @@ struct SettingsView: View {
         .animation(Motion.snap, value: on)
     }
 
-    private func toggle(_ title: LocalizedStringKey, _ note: LocalizedStringKey, _ value: Binding<Bool>) -> some View {
+    /// An on/off row whose sentence says which state it is in, as the web's.
+    private func toggle(_ title: LocalizedStringKey, _ value: Binding<Bool>) -> some View {
         Toggle(isOn: value) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.atlas(.serif, 16)).foregroundStyle(Palette.ink)
-                Text(note).font(.atlas(.serif, 14)).foregroundStyle(Palette.inkFaint)
-            }
+            Text(title).font(.atlas(.serif, 14)).foregroundStyle(value.wrappedValue ? Palette.accent : Palette.inkSoft)
         }
         .tint(Palette.accent)
-        .padding(.horizontal, 16)
-        .frame(minHeight: 60)
+        .padding(.horizontal, 15)
+        .frame(minHeight: 56)
     }
 
-    private func ghostLabel(_ title: LocalizedStringKey) -> some View {
+    private func exportLabel(_ title: LocalizedStringKey, tint: Color = Palette.ink) -> some View {
         Text(title)
-            .font(.atlas(.serif, 15))
-            .foregroundStyle(Palette.inkSoft)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .overlay { RoundedRectangle(cornerRadius: 3).strokeBorder(Palette.hairlineStrong, lineWidth: 1) }
+            .font(.atlas(.serif, 13.5))
+            .foregroundStyle(tint)
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, 15)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .boxed(Palette.card, border: tint == Palette.ink ? Palette.hairlineStrong : tint)
     }
 }

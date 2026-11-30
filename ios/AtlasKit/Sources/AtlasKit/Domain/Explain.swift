@@ -48,6 +48,8 @@ public struct ExplainSession: Sendable {
     public var tried: [Int] = []
     /// The last reply picked, for the reveal under it.
     public var picked: Int?
+    /// The judge's one-line read when the pick came in the learner's own words.
+    public var read: String?
     /// The defusing reply was picked.
     public var done = false
 
@@ -62,10 +64,14 @@ public struct ExplainSession: Sendable {
 
     /// The check waits on the whole model; a reply already ruled out is not a
     /// second try.
-    public mutating func pick(_ index: Int, _ content: ExplainContent) {
+    /// `-1`: their own words expressed none of the replies — a miss that rules
+    /// nothing out; the judge's read says what was missing.
+    public mutating func pick(_ index: Int, _ content: ExplainContent, read: String? = nil) {
+        if index == -1, !done, checking { picked = nil; self.read = read; return }
         guard !done, checking, !tried.contains(index),
               let reply = content.listener.replies[safe: index] else { return }
         picked = index
+        self.read = read
         if reply.correct { done = true } else { tried.append(index) }
     }
 

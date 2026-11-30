@@ -17,13 +17,18 @@ final class HomeViewModel {
     /// this immediately.
     func warm() { store.warmRetain() }
 
-    var greeting: LocalizedStringKey {
-        switch Calendar.current.component(.hour, from: .now) {
-        case ..<12: "Bom dia"
-        case ..<18: "Boa tarde"
-        default: "Boa noite"
-        }
+    /// "Bom dia, Ana" — the web's hours (night runs to five), and the name
+    /// dropped when the address it comes from has a digit in it.
+    var greeting: String {
+        let hour = Calendar.current.component(.hour, from: .now)
+        let hello = hour < 5 || hour >= 18 ? String(localized: "Boa noite")
+            : hour < 12 ? String(localized: "Bom dia") : String(localized: "Boa tarde")
+        let name = ProfileViewModel.displayName(store.session?.email ?? "")
+        return name.isEmpty || name.contains(where: \.isNumber) ? hello : "\(hello), \(name)"
     }
+
+    /// The dashboard's folio on a phone: Hoje, Mapas, Continentes.
+    var folio = 0
 
     var today: String { Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)) }
 
@@ -51,70 +56,27 @@ final class HomeViewModel {
         }
     }
 
-    var reviewTitle: String {
-        if dueTotal > 0 { return String(localized: "\(dueTotal) cartões") }
+    /// Under the deck's count: what it counts, or why there is none. The web
+    /// says "Fila limpa ✓" once the day's target is met; the device keeps no
+    /// such flag, so an empty queue says what is waiting instead.
+    var deckCaption: String {
+        if dueTotal == 1 { return String(localized: "cartão pendente") }
+        if dueTotal > 1 { return String(localized: "cartões pendentes") }
         let fresh = store.freshConcepts
-        return fresh > 0 ? String(localized: "\(fresh) conceitos novos") : String(localized: "Fila limpa")
+        return fresh > 0 ? String(localized: "\(fresh) conceitos aguardam a primeira revisão")
+            : String(localized: "Nada pendente ainda")
     }
 
-    var reviewNote: String {
-        let minutes = Int((Double(dueTotal) * cardMinutes).rounded())
-        if dueTotal > 0 {
-            return dueMaps.count > 1
-                ? String(localized: "~\(minutes) min · em \(dueMaps.count) mapas")
-                : String(localized: "~\(minutes) min · \(dueMaps.first?.subject ?? subject)")
-        }
-        return store.freshConcepts > 0
-            ? String(localized: "Criar os primeiros cartões")
-            : String(localized: "Nada vencendo agora")
+    // MARK: - Sua fronteira
+
+    /// The next concept the learner is ready for (`frontierConcept`).
+    var frontierTitle: String { store.frontier.first?.label ?? String(localized: "Tudo em dia") }
+
+    var frontierBody: String {
+        store.frontier.isEmpty
+            ? String(localized: "Todo conceito em \(subject) já foi aprendido ou está em andamento.")
+            : String(localized: "O próximo conceito que você está pronto para aprender em \(subject).")
     }
-
-    var frontier: [ConceptNode] { store.frontier }
-
-    /// The line under the greeting (`intro` in the web's dashboard copy).
-    var lede: String {
-        let count = store.frontier.count
-        if count > 0 { return String(localized: "Você está na fronteira de \(count) conceitos. Continue de onde parou.") }
-        return store.mastered >= 1
-            ? String(localized: "Seu mapa está totalmente dominado. Mantenha as memórias frescas com revisão.")
-            : String(localized: "Todo conceito do seu mapa está em andamento. Retome um deles pelo mapa.")
-    }
-
-    // MARK: - Continuar
-
-    /// What "continue where you left off" opens: a concept already under way —
-    /// Learning first, then one that went Shaky — and otherwise the next step
-    /// on the frontier. The tile opens the pass itself.
-    var next: ConceptNode? {
-        let shown = store.display
-        let nodes = store.graph.nodes.filter { $0.gap != true }
-        return nodes.first { shown[$0.id] == .learning }
-            ?? nodes.first { shown[$0.id] == .shaky }
-            ?? store.frontier.first
-    }
-
-    var nextStarted: Bool { next.map { store.display[$0.id] != .frontier } ?? false }
-
-    var continueKicker: LocalizedStringKey { nextStarted ? "Continuar" : "Próximo passo" }
-
-    /// "Socratic · ~12 min" — the phase the pass opens on and what the node
-    /// still costs, so the tap is a decision and not a surprise.
-    var continueNote: String? {
-        guard let node = next else { return nil }
-        let phase = store.owedPhase(node)
-        let minutes = node.minutesLeft(store.phasesDone[node.id] ?? [])
-        return minutes > 0
-            ? String(localized: "\(phase.label) · ~\(minutes) min")
-            : phase.label
-    }
-
-    /// The tile's title when there is nothing to continue. Two fallbacks, not
-    /// one: a map with nothing open on its frontier is not a learner with no map.
-    var frontierHeadline: String {
-        hasRun ? String(localized: "Nada na fronteira agora") : String(localized: "Seu mapa ainda está vazio")
-    }
-
-    var hasRun: Bool { !store.subject.isEmpty }
 
     // MARK: - Continentes, folded
 
@@ -125,8 +87,6 @@ final class HomeViewModel {
     }
 
     var subject: String { store.subject }
-    var goal: LocalizedStringKey { store.goal.label }
-    var mastered: Double { store.mastered }
     var streak: Int { store.streak }
     var email: String? { store.session?.email }
 
@@ -139,7 +99,7 @@ final class HomeViewModel {
     /// Today across every map (W4.6) — only worth a list once there are two.
     var dayPlan: [DayItem] { maps.count > 1 ? dailyPlan(maps, targetMinutes: store.dailyTarget) : [] }
 
-    /// One day item as a line: what is due, what opens next, how near the date is.
+    /// One day item as a line: what is due, and what opens next.
     func line(_ item: DayItem) -> String {
         var parts: [String] = []
         if item.due > 0 {
@@ -149,21 +109,13 @@ final class HomeViewModel {
         if let phase = item.nextPhase, let label = item.nextLabel {
             parts.append(String(localized: "\(phase.label) em \(label)"))
         }
-        if let days = item.daysLeft {
-            parts.append(days == 1 ? String(localized: "1 dia até sua data")
-                                   : String(localized: "\(days) dias até sua data"))
-        }
         return parts.joined(separator: " · ")
     }
     func isOpen(_ map: AtlasRun) -> Bool { map.subject == store.subject }
 
-    func frontierCount(_ map: AtlasRun) -> Int {
-        isOpen(map) ? frontier.count : map.frontierCount
-    }
-
-    /// Cards due on this map, by the same rule the open map's count uses.
-    func dueCount(_ map: AtlasRun) -> Int {
-        isOpen(map) ? store.dueCount : AtlasStore.due(map.cards)
+    /// A map card's kicker: how many core concepts it holds.
+    func goalLabel(_ map: AtlasRun) -> String {
+        String(localized: "\(map.graph.nodes.count(where: \.isCore)) conceitos")
     }
 
     /// The map a tap is opening. Switching is a round trip, and a card that

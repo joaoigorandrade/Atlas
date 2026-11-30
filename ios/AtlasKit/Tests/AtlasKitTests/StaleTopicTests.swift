@@ -122,10 +122,8 @@ private func opened(_ host: URL, _ session: URLSession) async throws -> AtlasSto
 }
 
 /// A node the client created carries what settles a claim about it, not just
-/// its kind and its ladder. `ConceptNode` decodes `domain`, so the phone
-/// resolved the right interpretive ladder and sent `phasePlan` — and then had
-/// nowhere to put the axis, so the column went null and every later generation
-/// for that node was prompted as `general` and keyed to the pre-axis cache row.
+/// its kind and its ladder: `domain` is a cache-key axis, and a node row with
+/// a null domain is prompted as `general` and keyed to the pre-axis cache row.
 @MainActor
 @Test func aNodeTakesItsDomainToTheServer() async throws {
     let config = URLSessionConfiguration.ephemeral
@@ -139,7 +137,7 @@ private func opened(_ host: URL, _ session: URLSession) async throws -> AtlasSto
         ConceptNode(
             id: "estrutura-episcopal", label: "Estrutura episcopal",
             kind: .concept, domain: .interpretive,
-            phasePlan: resolvePlan(.concept, .interpretive)
+            phasePlan: ladder
         )
     ])
     await store.saveNow()
@@ -150,7 +148,7 @@ private func opened(_ host: URL, _ session: URLSession) async throws -> AtlasSto
     #expect(body.contains(#""domain":"interpretive""#))
     // The two that always travelled, so this pins the axis and not the shape.
     #expect(body.contains(#""kind":"concept""#))
-    #expect(body.contains("provenance"))
+    #expect(body.contains("perform"))
 }
 
 /// The retry that could never work. `ensureTopic` returned its cached id

@@ -61,7 +61,7 @@ private func check(correct: [Bool]) -> JSONValue {
     reading(store, [section("c1", check: check(correct: [false, false, false]))])
     let model = consume(store)
     #expect(model.chunk?.check == nil)
-    #expect(model.passed)
+    #expect(model.checkDone)
 
     // Two right answers is the same kind of unanswerable, and so is one option.
     reading(store, [])
@@ -71,40 +71,31 @@ private func check(correct: [Bool]) -> JSONValue {
 }
 
 @MainActor
-@Test func aMissSpendsOneOptionAndTheSectionTurnClearsTheSlate() {
+@Test func aCheckIsAnsweredOnceAndAMissLetsTheReadingGoOn() {
     let store = store()
     reading(store, [
         section("c1", check: check(correct: [false, true, false])),
         section("c2", check: check(correct: [true, false, false])),
     ])
     let model = consume(store)
+    model.sawWriting("c1") // past the pretest, onto the end-of-section check
 
-    #expect(model.passed == false)
+    #expect(model.checkDone == false)
     model.pick(0)
-    #expect(model.missed == [0])
-    #expect(model.grade == CheckGrade(correct: false, attempt: 1))
-    #expect(model.passed == false)
-
-    // A second miss is a second event — the haptic reads the attempt, not the
-    // verdict, or a learner who misses twice feels nothing the second time.
-    model.pick(2)
-    #expect(model.grade?.attempt == 2)
-    // An option already spent can't be picked again.
-    model.pick(0)
-    #expect(model.grade?.attempt == 2)
-
+    // A miss shows the right answer and the reading goes on; a second pick
+    // would be elimination, not comprehension.
+    #expect(model.answer == CheckAnswer(oi: 0, correct: false))
+    #expect(model.grade == false)
+    #expect(model.checkDone)
     model.pick(1)
-    #expect(model.passed)
-    // Once found, the answer stands: a stray tap can't un-pass the section.
-    model.pick(0)
-    #expect(model.passed)
+    #expect(model.answer?.correct == false)
+    // Kept in the browser's shape, so the recap there names it too.
+    #expect(store.consumeProgress["lat"]?.fields?["checks"]?.fields?["c1"]?.fields?["correct"] == .bool(false))
 
     model.advance()
     #expect(model.index == 1)
-    #expect(model.picked == nil)
-    #expect(model.missed.isEmpty)
     #expect(model.grade == nil)
-    #expect(model.passed == false)
+    #expect(model.checkDone == false)
 }
 
 @MainActor
@@ -117,6 +108,7 @@ private func check(correct: [Bool]) -> JSONValue {
     ])
 
     let first = consume(store)
+    first.sawWriting("c1")
     first.pick(0)
     first.advance()
     #expect(first.index == 1)
@@ -128,6 +120,7 @@ private func check(correct: [Bool]) -> JSONValue {
     // And the section already answered stays answered.
     #expect(store.reading("lat")?.checks.contains("c1") == true)
 
+    second.sawWriting("c2")
     second.pick(0)
     second.advance()
     let third = consume(store)
@@ -175,11 +168,8 @@ private func check(correct: [Bool]) -> JSONValue {
     // bar and the back button, so a route that asked for it here would push a
     // screen with no way out.
     #expect(SessionViewModel(node: node, store: store, phase: .retain).phase == .consume)
-    // And a phase this node's plan does not contain at all is not a redo of
-    // anything — it opens on what the node is actually owed.
-    #expect(SessionViewModel(node: node, store: store, phase: .perform).phase == .consume)
-    // A rung the node does run is a real redo.
-    #expect(SessionViewModel(node: node, store: store, phase: .crucible).phase == .crucible)
+    // A rung of the ladder is a real redo.
+    #expect(SessionViewModel(node: node, store: store, phase: .perform).phase == .perform)
 }
 
 @MainActor
@@ -247,29 +237,23 @@ struct MarkdownTests {
         section("c2", check: check(correct: [true, false, false])),
     ])
     let model = consume(store)
+    model.sawWriting("c1")
+    model.sawWriting("c2")
     model.pick(0)
     model.advance()
     #expect(model.index == 1)
     model.pick(1)
-    #expect(model.missed == [1])
+    #expect(model.answer?.correct == false)
 
-    // Only one section is on screen at a time, so the rail is the way back to
-    // the prose the learner needs to re-read.
     model.revisit(0)
     #expect(model.index == 0)
     #expect(model.goingBack)
-    #expect(model.missed.isEmpty)
     #expect(model.grade == nil)
-    // The check answered on the way through stays answered — the way forward is
-    // not re-gated by coming back.
-    #expect(model.passed)
-    // And how far the reading got is not undone by re-reading behind it.
+    // The check answered on the way through stays answered.
+    #expect(model.checkDone)
     #expect(store.reading("lat")?.idx == 1)
 
-    // Forwards is not the rail's job, and neither is standing still.
     model.revisit(1)
-    #expect(model.index == 0)
-    model.revisit(0)
     #expect(model.index == 0)
 }
 
@@ -299,11 +283,12 @@ struct MarkdownTests {
 
     // And it cannot be left. Its check has not been written, and "no check"
     // means "ungated" everywhere else on this screen.
+    model.sawWriting("c1")
     model.pick(0)
     model.advance()
     #expect(model.index == 1)
     #expect(model.chunk?.settled == false)
-    #expect(model.passed == false)
+    #expect(model.checkDone == false)
     // Nor read aloud: half a section stops mid-sentence and cannot resume.
     #expect(model.spoken.isEmpty)
 }
@@ -311,29 +296,40 @@ struct MarkdownTests {
 // W3.3 — the section's check, asked once before the section is read.
 
 @MainActor
-@Test func aRightGuessBeforeReadingPassesTheSectionAndIsKept() {
+@Test func aRightGuessBeforeReadingPassesTheSectionAndFoldsIt() {
     let store = store()
     reading(store, [section("c1", check: check(correct: [false, true, false])), section("c2")])
     let model = consume(store)
     #expect(model.pretesting)
 
     model.guess(1)
-    // The guess is held for its ink bet: nothing counts until it is placed.
-    #expect(model.held == 1)
-    #expect(model.passed == false)
+    // Held for its confidence tap: nothing counts until it is placed.
+    #expect(model.held?.oi == 1)
+    #expect(model.checkDone == false)
     model.bet(2)
     #expect(model.held == nil)
-    #expect(model.passed)
-    #expect(model.knewIt)
-    #expect(model.stake == 2)
+    #expect(model.checkDone)
+    #expect(model.folded)
     #expect(model.pretesting == false)
-    // Written in the web's shape, so the browser reads the section as passed.
     #expect(store.reading("lat")?.pretest["c1"] == true)
     #expect(store.reading("lat")?.stakes["c1"] == 2)
     #expect(store.reading("lat")?.checks.contains("c1") == true)
-    #expect(store.ink == 3)
-    // A re-entry does not ask again.
     #expect(consume(store).pretesting == false)
+    #expect(consume(store).folded)
+}
+
+@MainActor
+@Test func aRightGuessBetNotSureIsReadAndCheckedAnyway() {
+    let store = store()
+    reading(store, [section("c1", check: check(correct: [false, true, false]))])
+    let model = consume(store)
+    model.guess(1)
+    model.bet(0)
+    #expect(model.checkDone == false)
+    #expect(model.folded == false)
+    #expect(model.pretestNote != nil)
+    model.pick(1)
+    #expect(model.checkDone)
 }
 
 @MainActor
@@ -344,20 +340,16 @@ struct MarkdownTests {
 
     model.guess(0)
     model.bet(1)
-    // Nothing is marked: the check at the end of the section is still a question.
-    #expect(model.passed == false)
+    #expect(model.checkDone == false)
     #expect(model.grade == nil)
-    #expect(model.missed.isEmpty)
     #expect(model.pretesting == false)
     #expect(model.guessMissed)
     #expect(store.reading("lat")?.pretest["c1"] == false)
-    #expect(store.ink == -1)
-    // A second guess would be elimination.
     model.guess(1)
-    #expect(model.passed == false)
+    #expect(model.checkDone == false)
 
     model.pick(1)
-    #expect(model.passed)
+    #expect(model.checkDone)
     #expect(model.guessMissed == false)
 }
 
@@ -403,10 +395,9 @@ struct MarkdownTests {
     let one = ReadingProgress(total: 1, pretest: ["a": true], finished: true, handedOff: false)
     #expect(pretestClean(one) == false)
 
-    let plan: [Phase] = [.consume, .discriminate, .socratic, .crucible, .recall, .retain]
-    #expect(provesOnSight(plan, [.consume], state: .learning, reading: clean, shaky: nil))
-    #expect(provesOnSight(plan, [.consume, .crucible], state: .learning, reading: clean, shaky: nil) == false)
-    #expect(provesOnSight(plan, [.consume], state: .learning, reading: clean, shaky: .crucibleFail) == false)
+    #expect(provesOnSight(ladder, [.consume], state: .learning, reading: clean, shaky: nil))
+    #expect(provesOnSight(ladder, [.consume, .perform], state: .learning, reading: clean, shaky: nil) == false)
+    #expect(provesOnSight(ladder, [.consume], state: .learning, reading: clean, shaky: .reviewMiss) == false)
 }
 
 @MainActor
@@ -420,48 +411,15 @@ struct MarkdownTests {
     let model = ConsumeViewModel(session: session, api: store.api)
     await model.load()
     model.guess(0)
-    model.bet(0)
+    model.bet(1)
     model.advance()
     model.guess(0)
-    model.bet(0)
+    model.bet(1)
+    model.finish()
     #expect(model.knewAll)
 
-    model.prove()
+    model.knowIt()
     #expect(store.phasesDone["lat"]?.contains(.consume) == true)
     #expect(session.phase == proofGate(store.graph.nodes[0].plan))
     #expect(store.challenge == "lat")
-}
-
-// The Frontier Feed — pretest cards dealt from the frontier's written readings.
-
-@MainActor
-@Test func aFeedRoundDealsPretestsAndAMissStopsThatConcept() {
-    let store = store()
-    reading(store, [
-        section("c1", check: check(correct: [true, false])),
-        section("c2", check: check(correct: [true, false])),
-        section("c3", check: check(correct: [true, false])),
-    ])
-    #expect(store.feedReady == ["lat"])
-    let feed = FeedViewModel(store: store)
-    #expect(feed.card?.chunk.id == "c1")
-
-    feed.guess(0)
-    feed.bet(1)
-    #expect(feed.last?.correct == true)
-    #expect(feed.roundInk == 2)
-    // The answer lands in the reading the pass resumes from.
-    #expect(store.reading("lat")?.pretest["c1"] == true)
-    #expect(store.reading("lat")?.checks.contains("c1") == true)
-
-    feed.next()
-    #expect(feed.card?.chunk.id == "c2")
-    feed.guess(1)
-    feed.bet(2)
-    #expect(feed.missed.map(\.id) == ["lat"])
-    #expect(feed.roundInk == -1)
-    // The sections after a missed one build on it: no card until it is read.
-    feed.next()
-    #expect(feed.card == nil)
-    #expect(store.feedReady.isEmpty)
 }

@@ -154,23 +154,30 @@ public struct ConceptNode: Codable, Sendable, Identifiable, Hashable {
     /// and it lives in the parallel `PhasesDoneMap` beside `shakyReasons` and
     /// `reviewedNodes`, so completing a phase doesn't rewrite the graph.
     public var phasePlan: [Phase]?
-    /// Up to two harder levels past this concept, written by the map
-    /// generation. This build has no screen for them; it only carries them onto
-    /// the rows a map built here creates, so the web can offer them.
+    /// Up to two harder levels past this concept (II, III), written by the map
+    /// generation where the topic really has them. Absent on maps built before
+    /// levels existed.
     public var deeper: [DepthSpec]?
-    /// Set on a deeper level (2 or 3) the web spawned past a mastered concept.
-    /// This build has no screen for levels, so a run drops them on load
-    /// (`ConceptGraph.core`); absent on every ordinary node.
+    /// Set on a spawned level node (`spawnDepth`): which level of its base it
+    /// is, 2 or 3. Absent on every ordinary node, which is level I.
     public var depth: Int?
+
+    /// Part of the map proper. A deeper level runs every phase, but no total —
+    /// progress, frontier, exam — counts it. Mirrors `isCore`.
+    public var isCore: Bool { depth == nil }
 
     public init(
         id: String, label: String, summary: String? = nil, state: NodeState = .unknown,
         g: Int = 0, week: Int = 0, x: Double = 0, y: Double = 0, gap: Bool? = nil,
-        kind: NodeKind? = nil, domain: Domain? = nil, phasePlan: [Phase]? = nil
+        kind: NodeKind? = nil, domain: Domain? = nil, phasePlan: [Phase]? = nil,
+        importance: NodeImportance? = nil, difficulty: NodeDifficulty? = nil,
+        deeper: [DepthSpec]? = nil, depth: Int? = nil
     ) {
         self.id = id; self.label = label; self.summary = summary; self.state = state
         self.g = g; self.week = week; self.x = x; self.y = y; self.gap = gap
         self.kind = kind; self.domain = domain; self.phasePlan = phasePlan
+        self.importance = importance; self.difficulty = difficulty
+        self.deeper = deeper; self.depth = depth
     }
 
     /// Written by hand because a generated map omits what it has nothing to say
@@ -247,38 +254,6 @@ public func initialStates(_ graph: ConceptGraph) -> StateMap {
     StateMap(uniqueKeysWithValues: graph.nodes.map { ($0.id, $0.state) })
 }
 
-/// A sub-concept the re-planner hangs under a node that keeps failing. The
-/// placement diagnostic is where the first ones come from.
-public struct GapSpec: Decodable, Sendable {
-    public let id: String
-    public let label: String
-    /// Why the model split it out — the truest summary a gap node has.
-    public let reason: String
-    public let dx: Double
-    public let dy: Double
-}
-
-/// The gap sub-nodes still open under `id` — read off the gap flag, not the
-/// edge's dash. Mirrors `openGapIds` in `replan.ts`.
-public func openGapIds(_ graph: ConceptGraph, _ id: String) -> [String] {
-    let gaps = Set(graph.nodes.filter { $0.gap == true }.map(\.id))
-    return graph.edges.filter { $0.from == id && gaps.contains($0.to) }.map(\.to)
-}
-
-/// A red gap node hung under its parent by a dashed edge. Idempotent, and a
-/// no-op when the parent isn't on the map. Mirrors `spawnGap` in `replan.ts`.
-public func spawnGap(_ graph: ConceptGraph, parentId: String, _ spec: GapSpec) -> ConceptGraph {
-    guard let parent = graph.nodes.first(where: { $0.id == parentId }),
-          !graph.nodes.contains(where: { $0.id == spec.id }) else { return graph }
-    var next = graph
-    next.nodes.append(ConceptNode(
-        id: spec.id, label: spec.label, summary: spec.reason, state: .gap,
-        g: parent.g, week: 4, x: parent.x + spec.dx, y: parent.y + spec.dy, gap: true
-    ))
-    next.edges.append(ConceptEdge(parentId, spec.id, dashed: true))
-    return next
-}
-
 /// Direction is prerequisite → dependent. A dashed edge hangs a gap node off
 /// its parent and never locks anything.
 public struct ConceptEdge: Codable, Sendable, Hashable {
@@ -312,12 +287,9 @@ public struct ConceptGraph: Codable, Sendable, Equatable {
         self.nodes = nodes; self.edges = edges
     }
 
-    /// The map without its deeper levels — the web's `coreGraph`. A level is a
-    /// bonus node the web hangs off a mastered concept and never draws; kept
-    /// here it would be a stray dot and a share of every progress number.
-    /// Dropped on load rather than filtered at each reader, and safe to drop:
-    /// the save baseline is taken from this graph, so nothing asks the server
-    /// to delete the rows, and a card on a level still finds its own content.
+    /// The map proper — a copy without its deeper levels, the web's
+    /// `coreGraph`. For the surfaces that read a whole map at once (a card, a
+    /// continent); a level node is drawn as its base's relief, never as a dot.
     public var core: ConceptGraph {
         guard nodes.contains(where: { $0.depth != nil }) else { return self }
         let kept = nodes.filter { $0.depth == nil }
@@ -344,18 +316,12 @@ public func displayStates(_ states: StateMap, _ graph: ConceptGraph) -> [String:
     return out
 }
 
-/// Frontier nodes ordered to the goal — the plan itself, mirroring
-/// `orderedFrontier` in `replan.ts`. A deadline-driven goal attacks whatever
-/// unlocks the most territory it has not learned; general mastery walks the map
-/// left to right, foundations first.
-public func orderedFrontier(
-    _ display: [String: NodeState], _ graph: ConceptGraph, _ goal: GoalKind
-) -> [ConceptNode] {
-    let lit = graph.nodes.filter { display[$0.id] == .frontier }
-    guard goal != .mastery else { return lit.sorted { $0.x < $1.x } }
-
-    // Solid edges only, exactly as `descendantsOf` reads them: a dashed edge
-    // hangs a gap off its parent and unlocks nothing.
+/// Frontier nodes in the order to attack them — `orderedFrontier` in
+/// `replan.ts`: whatever unlocks the most territory not yet learned first,
+/// then left to right. Deeper levels are bonus and never on the frontier list.
+public func orderedFrontier(_ display: [String: NodeState], _ graph: ConceptGraph) -> [ConceptNode] {
+    let lit = graph.nodes.filter { $0.isCore && display[$0.id] == .frontier }
+    // Solid edges only, exactly as `descendantsOf` reads them.
     var forward: [String: [String]] = [:]
     for edge in graph.edges where !edge.dashed { forward[edge.from, default: []].append(edge.to) }
     func unlocks(_ id: String) -> Int {
@@ -366,7 +332,6 @@ public func orderedFrontier(
         }
         return seen.filter { display[$0] == .unknown || display[$0] == .frontier }.count
     }
-
     let leverage: [String: Int] = lit.reduce(into: [:]) { $0[$1.id] = unlocks($1.id) }
     return lit.sorted { a, b in
         let (left, right) = (leverage[a.id] ?? 0, leverage[b.id] ?? 0)
@@ -385,9 +350,9 @@ public func orderedFrontier(
 /// taught and may be built on. `later` is every other concept on the map — what
 /// belongs to somebody else's pass.
 ///
-/// Gap nodes are in neither: they are spawned per learner, and a per-learner
-/// list in the prompt would fork the shared `content_cache` row that two
-/// learners on the same topic otherwise hash to.
+/// Gap nodes are in neither, and deeper levels are never another concept's
+/// `later`: both are spawned per learner, and a per-learner list in the prompt
+/// would fork the shared `content_cache` row two learners otherwise hash to.
 public extension ConceptGraph {
     func boundary(of id: String) -> (prior: [String], later: [String]) {
         // Indexed once: scanning every edge per visited ancestor was O(V·E), run
@@ -403,8 +368,14 @@ public extension ConceptGraph {
         }
         var prior: [String] = [], later: [String] = []
         for node in nodes where node.gap != true && node.id != id {
-            if ancestors.contains(node.id) { prior.append(node.label) } else { later.append(node.label) }
+            if ancestors.contains(node.id) { prior.append(node.label) } else if node.isCore { later.append(node.label) }
         }
+        // A level's own levels past it are `later`, read off the shared map's
+        // specs rather than off what this learner has spawned — the same list
+        // on every run, which is what keeps the cache key shared.
+        let index = byId
+        let level = index[id]?.depth ?? 1
+        later += (index[baseIdOf(id)]?.deeper ?? []).dropFirst(level - 1).map(\.label)
         return (prior, later)
     }
 }

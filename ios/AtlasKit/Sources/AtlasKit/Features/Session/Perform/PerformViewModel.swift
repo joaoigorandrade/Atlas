@@ -152,12 +152,14 @@ final class PerformViewModel {
     /// The steps a failed run broke at, once it is being fixed in place. One
     /// fix per case — a second failure gets a new case.
     private(set) var fixing: [String] = []
-    var canFix: Bool { reported && !passed && fixing.isEmpty }
-    /// True for a step whose answer the report shows: the run failed after
-    /// its one fix, and this step is among what it owed.
+    /// A run that only left steps out is fixed in place as often as it takes —
+    /// nothing in it is wrong, so a new case would retest nothing. A wrong
+    /// result gets one fix in place; after that, a new case.
+    var canFix: Bool { reported && !passed && (fixing.isEmpty || broken.isEmpty) }
+    /// True for a step whose answer the report shows: a wrong result after
+    /// its one fix. The re-run is a new case, so this answer gives nothing away.
     func revealsAnswer(_ step: PerformStep) -> Bool {
-        reported && !passed && !fixing.isEmpty
-            && (broken.isEmpty ? skipped : broken).contains { $0.id == step.id }
+        reported && !passed && !fixing.isEmpty && broken.contains { $0.id == step.id }
     }
 
     /// Fix it on this case: keep the work, clear the report, and submit again.
@@ -225,7 +227,7 @@ final class PerformViewModel {
             do {
                 // The verdicts stream first: the report opens on them while
                 // the checker's comment is still being written.
-                let verdict: FeynmanJudgement = try await api.judge("perform", sent) { frame in
+                let verdict: RubricJudgement = try await api.judge("perform", sent) { frame in
                     guard let draft = try? frame.decode(PerformDraft.self) else { return }
                     await self.drafted(draft, steps)
                 }
@@ -251,7 +253,7 @@ final class PerformViewModel {
 
     /// A judgement still being written: whatever of it has landed.
     private struct PerformDraft: Decodable {
-        let verdicts: [FeynmanJudgement.Row]?
+        let verdicts: [RubricJudgement.Row]?
         let response: String?
     }
 
@@ -264,7 +266,7 @@ final class PerformViewModel {
         if let text = draft.response, !text.isEmpty { session.response = text }
     }
 
-    private func apply(_ rows: [FeynmanJudgement.Row], _ steps: [PerformStep]) {
+    private func apply(_ rows: [RubricJudgement.Row], _ steps: [PerformStep]) {
         session.ran = [:]
         session.quotes = [:]
         for row in rows {
@@ -276,9 +278,8 @@ final class PerformViewModel {
 
     func advance() {
         leave()
-        // Right on the first run, before any fix or re-run, earns Trace (W3.2).
         if passed { dropParked() }
-        pass.advance(passed: passed, clean: !rerunning && fixing.isEmpty)
+        pass.advance(passed: passed)
     }
 
     var handOffLabel: LocalizedStringKey { pass.handOffLabel }

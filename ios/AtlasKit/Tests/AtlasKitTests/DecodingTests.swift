@@ -12,28 +12,6 @@ private func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
     try JSONDecoder().decode(T.self, from: Data(json.utf8))
 }
 
-/// A teach-back saved before `fixRuledOut`, `reported` and `pending` existed.
-/// The synthesized decoder refused the whole row, and the first keystroke on
-/// the "fresh" pass overwrote it.
-@Test func aTeachBackSavedByAnOlderClientStillOpens() throws {
-    let saved = try decode(FeynmanSnapshot.self, #"""
-    {"nodeId":"n","explanation":"Um limite é…","verdicts":{"b1":"good","b2":"telepathic"}}
-    """#)
-    #expect(saved.explanation == "Um limite é…")
-    #expect(saved.verdicts == ["b1": .good])
-    #expect(!saved.reported)
-    #expect(saved.fixRuledOut.isEmpty)
-    #expect(saved.previous == nil)
-}
-
-@Test func anElaborationSavedWithoutTheMnemonicFieldsStillOpens() throws {
-    let saved = try decode(ConnectSnapshot.self, #"{"nodeId":"n","drafts":{"c1":"liga porque…"},"linked":{"c1":true}}"#)
-    #expect(saved.drafts["c1"] == "liga porque…")
-    #expect(saved.linked["c1"] == true)
-    #expect(saved.mnemonicDraft.isEmpty)
-    #expect(!saved.mnemonicAccepted)
-}
-
 /// A topic as the server sends it, with the parts under test spliced in.
 private func topic(states: String = "{}", reasons: String = "{}", cards: String = "[]",
                    positions: String = "{}", nodes: String = "[]") -> String {
@@ -78,18 +56,7 @@ private func topic(states: String = "{}", reasons: String = "{}", cards: String 
     #expect(mirrored.graph.nodes[0].x == 99)
 }
 
-/// A rep whose key points past its own answers could never be answered right.
-@Test func aDrillRepWithNoRightAnswerIsDropped() throws {
-    let content = try decode(DrillContent.self, #"""
-    {"nodeId":"n","nodeLabel":"N","reps":[
-     {"id":"1","prompt":"p","answers":["a","b"],"answerIndex":1,"rule":"r"},
-     {"id":"2","prompt":"p","answers":["a","b"],"answerIndex":4,"rule":"r"}]}
-    """#)
-    #expect(content.reps.map(\.id) == ["1"])
-}
 
-/// `updated_at` comes back in Postgres's shape and the mirror stamps its own;
-/// comparing the strings compared the formats.
 @Test func timestampsCompareAsInstantsNotAsStrings() {
     #expect(ISODate.older("2026-09-28T10:00:00.123Z", than: "2026-09-28T10:00:01.000000+00:00"))
     #expect(!ISODate.older("2026-09-28T10:00:02.000Z", than: "2026-09-28T10:00:01.999999+00:00"))

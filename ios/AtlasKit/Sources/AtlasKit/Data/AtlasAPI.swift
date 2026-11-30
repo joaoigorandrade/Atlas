@@ -163,15 +163,24 @@ public actor AtlasAPI {
     ///
     /// Frames replace by index, never append: the settling pass re-sends slots
     /// that already landed once a column's height is known.
-    public func curriculum(_ form: OnboardingForm, language: String = AtlasAPI.language)
-        -> AsyncThrowingStream<MapEvent, Error>
-    {
+    ///
+    /// `scoped` is a picked offer, `essentials` the "Só ir" on the whole topic:
+    /// either way the server never answers too-broad again (#30). Both are
+    /// omitted unless true, so an ordinary build keys to the row it always did.
+    /// No goal: the server builds the one flow whatever a client sends.
+    public func curriculum(
+        _ form: OnboardingForm, scoped: Bool = false, essentials: Bool = false,
+        language: String = AtlasAPI.language
+    ) -> AsyncThrowingStream<MapEvent, Error> {
         var context: [String: JSONValue] = [
             "topic": .string(form.topic),
-            "goal": .string(form.goal.rawValue),
             "language": .string(language),
+            // This client draws the map as it streams and warms behind it, the
+            // way the browser does (`clientWarms`, route.ts).
+            "clientWarms": .bool(true),
         ]
-        if form.goal == .pareto { context["paretoPct"] = .number(Double(form.paretoPct)) }
+        if scoped { context["scoped"] = .bool(true) }
+        if essentials { context["essentials"] = .bool(true) }
         if let outline = form.outline { context["outline"] = .string(outline) }
 
         return AsyncThrowingStream { continuation in
@@ -203,36 +212,6 @@ public actor AtlasAPI {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
-    }
-
-    /// One placement question at the given difficulty. Never batched and never
-    /// cached: how hard the next one is pitched depends on how this one is
-    /// answered, so it can only be asked once the last is graded.
-    ///
-    /// `domain` decides the SHAPE of the probe, and it is not optional here on
-    /// purpose. Omitted, the server falls back to `general` and returns a
-    /// four-option question — which is what this client asked for on every
-    /// placement it has ever run, so an `interpretive` topic was placed by
-    /// recognition and a `formal` one never asked the learner to compute
-    /// anything. Placement is what the map prunes on, so the two clients built
-    /// materially different maps from the same topic. Required means the
-    /// compiler asks the caller for it.
-    public func diagnosticQuestion(
-        _ form: OnboardingForm,
-        domain: Domain,
-        pool: [ConceptNode],
-        difficulty: DiagnosticDifficulty,
-        language: String = AtlasAPI.language
-    ) async throws -> DiagnosticQuestion {
-        try await generate("diagnosticQuestion", [
-            "topic": .string(form.topic),
-            "goal": .string(form.goal.rawValue),
-            "interests": .string(form.interests),
-            "language": .string(language),
-            "domain": .string(domain.rawValue),
-            "difficulty": .string(difficulty.rawValue),
-            "pool": .array(pool.map { .object(["id": .string($0.id), "label": .string($0.label)]) }),
-        ])
     }
 
     // MARK: - The session phases (screens 14-18)
@@ -308,78 +287,82 @@ public actor AtlasAPI {
         list("model", "beats", context, partials: true)
     }
 
-    /// The questioning script, first probe first.
-    public func socratic(_ context: [String: JSONValue]) -> AsyncThrowingStream<Landed<[SocraticStep]>, Error> {
-        list("socratic", "steps", context)
-    }
-
-    /// The teach-back rubric.
-    public func feynman(_ context: [String: JSONValue]) -> AsyncThrowingStream<Landed<[FeynmanBeat]>, Error> {
-        list("feynman", "beats", context)
-    }
-
-    /// Connect and Crucible are the two phases the server answers whole — they
-    /// are one object, not a list, so there is nothing to paint progressively.
-    public func connect(_ context: [String: JSONValue]) async throws -> Landed<ElaborationContent> {
-        try await whole("connect", context)
-    }
-
-    public func crucible(_ context: [String: JSONValue]) async throws -> Landed<CrucibleContent> {
-        try await whole("crucible", context)
-    }
-
-    // The six the catalogue's growth to twelve added. Each is answered whole —
-    // a run of cases, of setups, of stages or of reps is one object the server
-    // validates together, and half a boundary test is not a shorter test, it is
-    // a different one. One method per kind rather than a generic over the four
-    // that look alike: the payloads are genuinely different shapes, and the
-    // judge each one ends in is different too.
-    public func discriminate(_ context: [String: JSONValue]) async throws -> Landed<DiscriminateContent> {
-        try await whole("discriminate", context)
-    }
-
+    /// Explain and Perform are answered whole — one object the server
+    /// validates together, so there is nothing to paint progressively.
     public func explain(_ context: [String: JSONValue]) async throws -> Landed<ExplainContent> {
         try await whole("explain", context)
-    }
-
-    public func predict(_ context: [String: JSONValue]) async throws -> Landed<PredictContent> {
-        try await whole("predict", context)
-    }
-
-    public func trace(_ context: [String: JSONValue]) async throws -> Landed<TraceContent> {
-        try await whole("trace", context)
-    }
-
-    public func drill(_ context: [String: JSONValue]) async throws -> Landed<DrillContent> {
-        try await whole("drill", context)
-    }
-
-    public func recall(_ context: [String: JSONValue]) async throws -> Landed<RecallContent> {
-        try await whole("recall", context)
     }
 
     public func perform(_ context: [String: JSONValue]) async throws -> Landed<PerformContent> {
         try await whole("perform", context)
     }
 
-    // The three the domain axis added. Whole payloads, like the item phases:
-    // there is nothing here a learner reads *while* it lands.
-    public func provenance(
-        _ context: [String: JSONValue]
-    ) async throws -> Landed<ProvenanceContent> {
-        try await whole("provenance", context)
+    /// "Ask about this": the learner's own question about a stretch of prose,
+    /// answered against that section a paragraph at a time. Never cached —
+    /// one learner's selection and one learner's words. Each event is every
+    /// paragraph so far, the one being written included (`partial`).
+    public func passage(
+        topic: String, nodeLabel: String, kicker: String, section: String,
+        selection: String, question: String, language: String = AtlasAPI.language
+    ) -> AsyncThrowingStream<Landed<[String]>, Error> {
+        list("passage", "answer", [
+            "topic": .string(topic), "nodeLabel": .string(nodeLabel),
+            "kicker": .string(kicker), "section": .string(section),
+            "selection": .string(selection), "question": .string(question),
+            "language": .string(language),
+        ], partials: true)
     }
 
-    public func steelman(
-        _ context: [String: JSONValue]
-    ) async throws -> Landed<SteelmanContent> {
-        try await whole("steelman", context)
+    /// The one sentence the node drawer says about a concept whose map arrived
+    /// without it. Free of `interests` on purpose, exactly as the browser
+    /// sends it (`summaryParams`): the sentence is the same for every learner.
+    public func summary(
+        topic: String, nodeId: String, nodeLabel: String, prereqLabels: [String],
+        language: String = AtlasAPI.language
+    ) async throws -> String {
+        struct Answer: Decodable { let summary: String }
+        let answer: Answer = try await generate("summary", [
+            "topic": .string(topic), "nodeId": .string(nodeId), "nodeLabel": .string(nodeLabel),
+            "prereqLabels": .array(prereqLabels.map(JSONValue.string)), "language": .string(language),
+        ])
+        return answer.summary
     }
 
-    public func produce(
-        _ context: [String: JSONValue]
-    ) async throws -> Landed<ProduceContent> {
-        try await whole("produce", context)
+    /// The mock exam, one question per frame — `fetchExamStream`. Each event
+    /// is one finished question, so the learner starts on question 1 while the
+    /// rest are written. Never cached: a retake is meant to be a new paper.
+    /// The stream ending short throws; what landed was already yielded.
+    public func exam(
+        topic: String, interests: String, pool: [(id: String, label: String)],
+        count: Int, difficulty: ExamDifficulty, language: String = AtlasAPI.language
+    ) -> AsyncThrowingStream<ExamQuestion, Error> {
+        let context: [String: JSONValue] = [
+            "topic": .string(topic), "goal": .string("glance"), "interests": .string(interests),
+            "pool": .array(pool.map { .object(["id": .string($0.id), "label": .string($0.label)]) }),
+            "count": .number(Double(count)), "difficulty": .string(difficulty.rawValue),
+            "language": .string(language),
+        ]
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                await refresh()
+                var landed = 0
+                do {
+                    for try await frame in stream("exam", context)
+                    where frame.p == "questions" && frame.i != nil && frame.partial != true {
+                        guard let question = try? frame.v.decode(ExamQuestion.self), question.valid else { continue }
+                        landed += 1
+                        continuation.yield(question)
+                    }
+                    if landed < count {
+                        throw AtlasError(code: "upstream", message: "exam stopped after \(landed) of \(count)")
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
     }
 
     /// `{ content: … }` in, the content decoded *and* kept — the cache stores
@@ -434,7 +417,8 @@ public actor AtlasAPI {
     /// nodes that have none yet, and what it returns is scheduled locally from
     /// then on.
     public func retain(topic: String, budgetMin: Int,
-                       nodes: [(id: String, label: String, state: NodeState, summary: String?)],
+                       nodes: [(id: String, label: String, state: NodeState, summary: String?,
+                                takeaways: [String], reading: String)],
                        interests: String, language: String = AtlasAPI.language) async throws -> Landed<[ReviewCard]> {
         let landed: Landed<RetainContent> = try await whole("retain", [
             "topic": .string(topic),
@@ -451,6 +435,8 @@ public actor AtlasAPI {
                     "state": .string(node.state.rawValue),
                 ]
                 if let summary = node.summary, !summary.isEmpty { fields["summary"] = .string(summary) }
+                if !node.takeaways.isEmpty { fields["takeaways"] = .array(node.takeaways.map(JSONValue.string)) }
+                if !node.reading.isEmpty { fields["reading"] = .string(node.reading) }
                 return .object(fields)
             }),
         ])

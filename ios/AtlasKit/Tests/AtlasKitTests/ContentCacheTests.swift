@@ -63,26 +63,19 @@ private func store() -> AtlasStore {
 @Test func aPassIsAddressedByItsRow_notByStateThatMoves() {
     // The address is the row's own — node, kind, variant — so nothing about
     // the learner's progress can re-address content the topic already owns.
-    // Connect used to be keyed on the pool of concepts they had learned, so
-    // mastering *any* other node re-addressed every web and regenerated it.
     let store = store()
-    store.seedWarm([item("connect", payload: webJSON)])
-    #expect(store.web(node) != nil)
-
+    store.seedWarm([item("consume", payload: .array([sectionJSON]))])
     store.states["other"] = .mastered
-    #expect(store.web(node) != nil)
+    #expect(!store.chunks(node).isEmpty)
 }
 
 @MainActor
-@Test func aSolvedProblemIsForgotten_soARedoAsksAgain() {
-    // A redo asks for a problem in a different domain: re-serving the one the
-    // learner solved measures recall. The server keys the redo to a bumped
-    // `rerun` from the attempts log; the phone only has to stop holding the
-    // old one.
+@Test func aRetiredKindOnTheTopicIsLeftAlone() {
+    // Old rows of removed kinds age out of `content_cache`; on the device they
+    // seed nothing and break nothing.
     let store = store()
     store.seedWarm([item("crucible", payload: .object([:]))])
-    store.forgetContent("crucible", node)
-    #expect(store.problems(node) == nil)
+    #expect(store.warm.content.isEmpty)
 }
 
 @MainActor

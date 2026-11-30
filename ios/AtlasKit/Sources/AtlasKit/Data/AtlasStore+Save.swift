@@ -36,9 +36,6 @@ extension AtlasStore {
                 "phasesDone": .array((phasesDone[node.id] ?? []).map { .string($0.rawValue) }),
                 "reviewed": .bool(reviewed.contains(node.id)),
                 "consumeProgress": consumeProgress[node.id] ?? .null,
-                "socraticProgress": socraticProgress[node.id] ?? .null,
-                "feynmanProgress": feynmanProgress[node.id] ?? .null,
-                "connectProgress": connectProgress[node.id] ?? .null,
                 "phaseProgress": phaseProgress[node.id] ?? .null,
             ]
             shots[node.id] = JSONValue.object(fields).compact
@@ -56,13 +53,9 @@ extension AtlasStore {
     /// shot a save diffs against. One body, so the two can't drift.
     private func topicBody() -> JSONValue {
         .object([
-            "goal": .string(goal.rawValue),
             "interests": .string(interests),
-            "paretoPct": .number(Double(paretoPct)),
-            "examDate": .string(examDate),
             "language": .string(language),
             "calibSamples": (try? JSONValue(encoding: calib)) ?? .array([]),
-            "misconceptions": (try? JSONValue(encoding: misconceptions)) ?? .array([]),
         ])
     }
 
@@ -80,10 +73,7 @@ extension AtlasStore {
     private func currentRun(over base: AtlasRun) -> AtlasRun {
         var run = base
         run.subject = subject
-        run.goal = goal
         run.interests = interests
-        run.paretoPct = paretoPct
-        run.examDate = examDate
         run.language = language
         run.calibSamples = calib
         run.graph = graph
@@ -92,11 +82,7 @@ extension AtlasStore {
         run.phasesDone = phasesDone
         run.reviewedNodes = reviewed.sorted()
         run.consumeProgress = consumeProgress
-        run.socraticProgress = socraticProgress
-        run.feynmanProgress = feynmanProgress
-        run.connectProgress = connectProgress
         run.phaseProgress = phaseProgress
-        run.misconceptions = misconceptions
         run.cards = cards
         return run
     }
@@ -110,7 +96,7 @@ extension AtlasStore {
     }
 
     /// Persist the open run a beat after the last change. Every write the
-    /// learner makes lands here — a graded card, a spawned gap, a settings tap
+    /// learner makes lands here — a graded card, a spawned level, a settings tap
     /// — so the debounce is what keeps a session from being one request per tap.
     func saveSoon() {
         guard !quiet, signedIn else { return }
@@ -227,9 +213,6 @@ extension AtlasStore {
                 delta.phasesDone = phasesDone[node.id] ?? []
                 delta.reviewed = reviewed.contains(node.id)
                 delta.consumeProgress = consumeProgress[node.id]
-                delta.socraticProgress = socraticProgress[node.id]
-                delta.feynmanProgress = feynmanProgress[node.id]
-                delta.connectProgress = connectProgress[node.id]
                 delta.phaseProgress = phaseProgress[node.id]
                 // Only a node the server has never seen needs its edges; an
                 // existing one's prerequisites are already rows, and re-sending
@@ -239,7 +222,7 @@ extension AtlasStore {
                     delta.prereqs = graph.edges.filter { $0.to == node.id }.map(\.from)
                     // Both columns are NOT NULL with a default, and a delta that
                     // names neither lets the default stand — which is what a
-                    // spawned gap wants. A node that carries them says so once,
+                    // spawned level wants. A node that carries them says so once,
                     // on the write that creates the row, and never again.
                     delta.kind = node.kind
                     delta.domain = node.domain
@@ -247,6 +230,7 @@ extension AtlasStore {
                     delta.difficulty = node.difficulty
                     delta.phasePlan = node.phasePlan
                     delta.deeper = node.deeper
+                    delta.depth = node.depth
                 }
                 deltas.append(delta)
             }

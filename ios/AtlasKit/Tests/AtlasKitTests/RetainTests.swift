@@ -63,24 +63,28 @@ private func card(_ id: String = "c1", node: String = "lat") -> ReviewCard {
 }
 
 @MainActor
-@Test func aMissReEntersTheSpiralAndComesBackOnce() {
+@Test func aMissReExplainsAndNeverTouchesTheMap() {
     let owner = store()
     let review = ReviewViewModel(store: owner, deck: [card()])
-    review.flip()
+    review.flip(sure: 2)
     review.grade(.again)
 
-    // The alive-loop: the node is Shaky on the map and the card is at the end
-    // of the deck, not gone for the day.
+    // PLAN-FLOW §5: the fail stage re-explains and links back to the reading;
+    // the node stays as it was. The confidence tap is read against the miss.
     #expect(review.stage == .failed)
-    #expect(owner.states["lat"] == .shaky)
-    #expect(owner.reviewed.isEmpty)
-    #expect(review.deck.count == 2)
+    #expect(owner.states["lat"] == .mastered)
+    #expect(owner.calib.first?.felt == 90)
+    #expect(owner.calib.first?.real == 0)
+}
 
-    review.advance()
-    review.flip()
-    review.grade(.again)
-    // Once. A card nobody can answer is not a session without an end.
-    #expect(review.deck.count == 2)
+@MainActor
+@Test func aSuspendedCardLeavesThePassWithEveryLaterCopy() {
+    let owner = store()
+    let review = ReviewViewModel(store: owner, deck: [card("c1"), card("c2"), card("c1")])
+    review.suspend()
+    #expect(review.deck.map(\.id) == ["c1", "c2"])
+    #expect(review.index == 1)
+    #expect(review.results.isEmpty)
 }
 
 /// A stored card last reviewed `days` ago — what `earnsRetained` measures.
@@ -114,7 +118,7 @@ private func seen(_ days: Double, id: String = "c1") -> StoredCard {
     #expect(owner.reviewed.contains("lat"))
     // Being Mastered alone leaves Retido owed — a real review is what ticks the
     // last rung of the node's own plan.
-    let plan = phasePlans[.concept]!
+    let plan = ladder
     #expect(phaseIndex(plan, planGates(plan), state: .mastered) == plan.count - 1)
     #expect(phaseIndex(plan, planGates(plan), state: .mastered,
                        reviewed: owner.reviewed.contains("lat")) == plan.count)

@@ -51,8 +51,8 @@ import Testing
 
     // Opening a pass marks where the learner is; advancing moves the mark —
     // to Consume, the rung this node skipped, not the plan's successor.
-    let session = SessionViewModel(node: owner.graph.nodes[0], store: owner, phase: .socratic)
-    #expect(SessionViewModel.resumable(in: owner)?.1 == .socratic)
+    let session = SessionViewModel(node: owner.graph.nodes[0], store: owner, phase: .explain)
+    #expect(SessionViewModel.resumable(in: owner)?.1 == .explain)
     session.advance()
     #expect(SessionViewModel.resumable(in: owner)?.0.id == "lat")
     #expect(SessionViewModel.resumable(in: owner)?.1 == .consume)

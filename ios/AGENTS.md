@@ -123,19 +123,17 @@ Sources/AtlasKit/
               (everything that is pushed or presented), LaunchViewModel
   Core/       Theme, Components, Speech, Reminders, Support (ErrorCopy and
               two one-liners)
-  Domain/     the vocabulary and the pure functions — Concept, Phases, Diagnostic,
-              Calibration, Retain, PhaseContent, and one file per phase the
-              catalogue added (Discriminate, Predict, Trace, Drill, Recall,
-              Perform) — mirroring `lib/curriculum/<phase>.ts` one for one.
+  Domain/     the vocabulary and the pure functions — Concept, Phases (the one
+              ladder), Calibration, Depth, Spine, Exam, Retain, PhaseContent,
+              Explain, Perform — mirroring `lib/curriculum/*.ts`.
               No I/O, no SwiftUI state.
   Data/       AtlasAPI + AtlasEndpoint + NDJSONStream, AtlasAuth + SessionStore,
               RunStore + AtlasRun (the `/api/v1` client and its wire shapes),
               Local/LocalStore (the SwiftData mirror), Secrets (uncommitted),
               AtlasStore + Defaults, Warm (the generation cache), Fixtures
   Features/   one folder per surface, each holding its view(s) and view model:
-              Auth, Onboarding, Home, Map, Review, Profile,
-              Session/{Consume,Discriminate,Socratic,Predict,Trace,Feynman,
-                       Perform,Drill,Connect,Crucible,Recall}
+              Auth, Onboarding, Home, Map, Review, Profile, Exam,
+              Session/{Consume,Explain,Perform}
 ```
 
 ## Composition

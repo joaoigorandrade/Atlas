@@ -1,12 +1,8 @@
 import Foundation
 
 /// The handful of preferences that outlive a launch. Not a settings framework —
-/// five keys and the reads that seed the store.
+/// a few keys and the reads that seed the store.
 enum Defaults {
-    static var goal: GoalKind {
-        get { GoalKind(rawValue: UserDefaults.standard.string(forKey: "goal") ?? "") ?? .exam }
-        set { UserDefaults.standard.set(newValue.rawValue, forKey: "goal") }
-    }
     static var dailyTarget: Int {
         get { dailyTargets.contains(UserDefaults.standard.integer(forKey: "dailyTarget")) ? UserDefaults.standard.integer(forKey: "dailyTarget") : 15 }
         set { UserDefaults.standard.set(newValue, forKey: "dailyTarget") }
@@ -65,6 +61,21 @@ enum Defaults {
     static var streak: Int {
         get { UserDefaults.standard.integer(forKey: "streak") }
         set { UserDefaults.standard.set(newValue, forKey: "streak") }
+    }
+    /// A map's mock exam — the paper being sat and the finished ones — kept on
+    /// this device per topic, as the web keeps it in `localStorage`
+    /// (`lib/examStore.ts`, same key). It is the learner's own rehearsal, not
+    /// mastery and not content, so it never travels in the run. Anything
+    /// unreadable is an empty book: a bad save costs the resume, never the exam.
+    static func exam(_ topicId: String) -> ExamSave {
+        guard let data = UserDefaults.standard.data(forKey: "atlas.exam.v1.\(topicId)"),
+              let save = try? JSONDecoder().decode(ExamSave.self, from: data) else { return ExamSave() }
+        return save
+    }
+    static func setExam(_ save: ExamSave, for topicId: String) {
+        let key = "atlas.exam.v1.\(topicId)"
+        if save.session == nil, save.attempts.isEmpty { return UserDefaults.standard.removeObject(forKey: key) }
+        UserDefaults.standard.set(try? JSONEncoder().encode(save), forKey: key)
     }
     static var lastActiveDay: String {
         get { UserDefaults.standard.string(forKey: "lastActiveDay") ?? "" }

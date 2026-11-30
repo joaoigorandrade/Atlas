@@ -61,6 +61,11 @@ struct PerformView: View {
             // not sit inside a scroll (`AnswerEditor`'s `fills`).
             ScrollView {
             VStack(alignment: .leading, spacing: 0) {
+                Text("Execute neste caso, do jeito que você faria de verdade.")
+                    .font(.atlas(.serif, 14.5))
+                    .foregroundStyle(Palette.inkFaint)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 14)
                 Kicker("O caso", tint: Palette.performInk)
                 // The whole brief, with its real values. What is graded is what
                 // each step produced *here*, so the case stays on screen while
@@ -82,7 +87,7 @@ struct PerformView: View {
                 }
 
                 if !model.fixing.isEmpty {
-                    Text("Corrija o que quebrou e envie de novo: \(model.fixing.joined(separator: " · ")).")
+                    Text("Só estes passos precisam de ajuste — corrija ou complete e envie de novo: \(model.fixing.joined(separator: " · ")).")
                         .font(.atlas(.serif, 14.5))
                         .foregroundStyle(Palette.amberInk)
                         .fixedSize(horizontal: false, vertical: true)
@@ -174,11 +179,11 @@ struct PerformView: View {
             .padding(.bottom, 12)
 
             Dock {
-                CTAButton(model.judging ? "Conferindo sua execução…" : "Entregar a execução →",
+                CTAButton(model.judging ? "Conferindo sua execução…" : "Enviar a execução →",
                           tint: Palette.performInk) { model.submit() }
                     .disabled(!model.canSubmit)
                 if !model.nudged {
-                    GhostButton("Estou travado · um empurrão") { model.nudge() }
+                    GhostButton("Por onde começo?") { model.nudge() }
                 }
             }
         }
@@ -191,24 +196,17 @@ struct PerformView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Kicker("A execução", tint: Palette.performInk)
-                    Text(model.passed
-                         ? "Executado em condições reais — o procedimento é seu."
-                         : "A execução não fecha neste caso.")
-                        .font(.atlas(.display, 22))
-                        .foregroundStyle(Palette.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 8)
-                    // The two failures, said apart — and only on a run that
-                    // failed: a pass may leave a step or two out.
-                    if !model.passed, !model.pending {
-                        Text(model.broken.isEmpty
-                             ? "Falta muito da execução."
+                    // The verdict, and on a failed run which of the two failures
+                    // it is: a wrong result, or a step it needed left out.
+                    if !model.pending {
+                        Text(model.passed ? "Executado em condições reais — o procedimento é seu."
+                             : model.broken.isEmpty ? "Falta um passo de que a execução precisa."
                              : "A execução quebra num passo. Resultado errado é passo falhado.")
-                            .font(.atlas(.serif, 15))
-                            .foregroundStyle(Palette.amberInk)
+                            .font(.atlas(.display, 20))
+                            .foregroundStyle(model.passed ? Palette.ink : Palette.amberInk)
                             .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 10)
-                        if model.broken.isEmpty, !model.skipped.isEmpty {
+                            .padding(.top, 8)
+                        if !model.passed, model.broken.isEmpty, !model.skipped.isEmpty {
                             Text(verbatim: model.skipped.map(\.step).joined(separator: " · "))
                                 .font(.atlas(.serif, 14))
                                 .foregroundStyle(Palette.inkGhost)

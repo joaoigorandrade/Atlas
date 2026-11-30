@@ -82,20 +82,37 @@ import Testing
     #expect(abs(a.y - (size.height - b.y)) < 0.5)
 }
 
-/// The fixture run is what phase 3 is looked at through — if its states stop
-/// deriving a frontier, the map opens with nothing lit and no error.
-@Test func fixtureRunHasALiveFrontier() {
-    let shown = displayStates(Fixtures.states, Fixtures.graph)
-    #expect(shown["cadeia"] == .frontier)
-    #expect(shown["epsilon"] == .gap)
-    #expect(shown["seq"] == .unknown)
-    // The fixture nodes carry no kind, so they run the `concept` ladder — which
-    // is what every node ran before the catalogue, and the plan a row with no
-    // `phase_plan` still falls back to.
-    let cadeia = Fixtures.graph.nodes.first { $0.id == "cadeia" }!
-    #expect(cadeia.plan == phasePlans[.concept])
-    #expect(phaseIndex(cadeia.plan, [], state: .frontier) == 0)
-    #expect(phaseIndex(cadeia.plan, [], state: .unknown) == -1)
+/// The fixture run is the finished map the exam invite, the levels and the
+/// seal are looked at through — if it stops being finished, none of them show.
+@Test func fixtureRunIsAFinishedMapWithALevelOnOffer() {
+    let graph = Fixtures.graph
+    #expect(graph.core.nodes.count == 4)
+    #expect(mapFinished(graph, Fixtures.states))
+    #expect(Fixtures.exam.attempts.contains { $0.pct >= examPassPct })
+    // Limites climbed one level, so it stands in the hills; Otimização's
+    // level II is still unreached, which is what the drawer offers.
+    let lim = graph.nodes.first { $0.id == "lim" }!, otim = graph.nodes.first { $0.id == "otim" }!
+    #expect(reliefOf(lim, graph, Fixtures.states) == .medium)
+    #expect(levelsOf(graph, otim).map { $0?.id } == ["otim", nil])
+    #expect(spawnDepth(graph, Fixtures.states, from: "otim")?.node.id == "otim~2")
+}
+
+/// A level is relief, never a dot: the trail draws the map proper only, and a
+/// base climbs one step per deeper level learned.
+@Test func levelsGrowTheirBaseReliefInsteadOfAddingCities() {
+    let base = ConceptNode(id: "a", label: "A", difficulty: .hard,
+                           deeper: [DepthSpec(label: "A2", summary: ""), DepthSpec(label: "A3", summary: "")])
+    var graph = ConceptGraph(nodes: [base])
+    #expect(reliefOf(base, graph, [:]) == .easy)
+    graph = spawnDepth(graph, ["a": .mastered], from: "a")!.graph
+    #expect(TrailMap(graph.core, width: 390).placed.map(\.id) == ["a"])
+    #expect(reliefOf(base, graph, ["a": .mastered]) == .easy)
+    #expect(reliefOf(base, graph, ["a": .mastered, "a~2": .mastered]) == .medium)
+    graph = spawnDepth(graph, ["a~2": .mastered], from: "a~2")!.graph
+    #expect(reliefOf(base, graph, ["a~2": .mastered, "a~3": .mastered]) == .hard)
+    // A concept without levels keeps its own difficulty.
+    let plain = ConceptNode(id: "b", label: "B", difficulty: .hard)
+    #expect(reliefOf(plain, ConceptGraph(nodes: [plain]), [:]) == .hard)
 }
 
 /// The edge index moved out of the renderer, so the drop-a-dangling-edge rule
