@@ -95,7 +95,10 @@ public struct AtlasTabBar: View {
         @ObservedObject var navigator: AtlasNavigator
         @ViewBuilder var bar: Bar
         var body: some View {
-            let inSession = navigator.path.contains { if case .session = $0 { true } else { false } }
+            // The exam owns the screen the way a session does.
+            let inSession = navigator.path.contains {
+                switch $0 { case .session, .exam: true; default: false }
+            }
             if !inSession { bar }
         }
     }

@@ -3210,17 +3210,6 @@
         }
       }
     },
-    "Refazer · %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Redo · %@"
-          }
-        }
-      }
-    },
     "Renomear" : {
       "extractionState" : "stale",
       "localizations" : {

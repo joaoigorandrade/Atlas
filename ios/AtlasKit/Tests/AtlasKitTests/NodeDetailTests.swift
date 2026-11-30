@@ -53,12 +53,11 @@ import Testing
 }
 
 @MainActor
-@Test func aFinishedNodeWithNothingDueOffersItsProofGate() {
-    // The Review tab would open on everything but this concept, so the drawer
-    // offers to prove it again instead.
+@Test func aFinishedNodeWithNothingDueStillOffersReview() {
+    // As on the web (`cta.mastered`): a mastered node's main action is review,
+    // due or not. Redoing a rung is the spiral's own REFAZER.
     let model = drawer(.mastered, reviewed: true, done: planGates(ladder))
-    #expect(model.action == proofGate(model.plan))
-    #expect(model.action != .retain)
+    #expect(model.action == .retain)
 }
 
 @MainActor

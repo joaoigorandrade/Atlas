@@ -68,10 +68,6 @@ final class NodeDetailViewModel {
     /// has none.
     var action: Phase? {
         if isGap { return nil }
-        // A mastered node with nothing due has no review to open: the Review tab
-        // would say "nada vencendo" about everything but this concept. What it
-        // can do is prove it again, at the gate its plan ends on.
-        if state == .mastered, owed == .retain, !hasDueCard { return proofGate(plan) }
         return owed
     }
 
@@ -147,7 +143,9 @@ final class NodeDetailViewModel {
         // Named after the phase the button actually opens.
         case .learning: "Continuar · \(action?.label ?? Phase.explain.label)"
         case .shaky: "Tentar de novo · \(action?.label ?? Phase.perform.label)"
-        case .mastered: action == .retain ? "Revisar agora" : "Refazer · \(action?.label ?? Phase.perform.label)"
+        // Always review, as on the web (`cta.mastered`): redoing a rung is the
+        // spiral's own REFAZER, not the drawer's main action.
+        case .mastered: "Revisar agora"
         case .gap: "Corrigir esta lacuna"
         case .unknown: "Bloqueado"
         }

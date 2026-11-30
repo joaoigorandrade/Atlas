@@ -110,7 +110,7 @@ public struct ReviewView: View {
             HStack(spacing: 10) {
                 figure("\(store.streak)", store.streak == 1 ? "dia seguido" : "dias seguidos", Palette.amberInk)
                 figure("+1", "hoje, dominados", Palette.accent)
-                figure("\(store.states.values.count { $0 == .mastered })", "nós vivos", Palette.ink)
+                figure("\(store.masteredCount)", "nós vivos", Palette.ink)
             }
             .padding(.top, 24)
             CTAButton("Voltar ao mapa →", tint: Palette.accent) { tabs.switchTab(to: .map) }

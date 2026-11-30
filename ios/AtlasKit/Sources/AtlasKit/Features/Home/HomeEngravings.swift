@@ -82,11 +82,13 @@ struct Voyage: View {
             ZStack(alignment: .topLeading) {
                 windRose
                     .rotationEffect(.degrees(turning ? 360 : 0))
+                    .animation(.linear(duration: 480).repeatForever(autoreverses: false), value: turning)
                     // Its heart on the right edge, off the greeting.
                     .position(x: geo.size.width, y: Self.rose / 2 - 90)
 
                 sea
                     .offset(x: drifting ? -Self.tile : 0)
+                    .animation(.linear(duration: 160).repeatForever(autoreverses: false), value: drifting)
                     .frame(width: geo.size.width, height: Self.seaHeight, alignment: .leading)
                     .clipped()
                     .offset(y: geo.size.height - Self.seaHeight)
@@ -111,9 +113,11 @@ struct Voyage: View {
         .onAppear {
             guard !still else { return }
             // A repeat-forever transform each — 480s a turn, 160s a tile —
-            // and nothing redrawn.
-            withAnimation(.linear(duration: 480).repeatForever(autoreverses: false)) { turning = true }
-            withAnimation(.linear(duration: 160).repeatForever(autoreverses: false)) { drifting = true }
+            // and nothing redrawn. Scoped with `.animation(_:value:)`, never
+            // `withAnimation`: that caught the screen's first layout too, and
+            // slid the masthead into place over eight minutes.
+            turning = true
+            drifting = true
         }
     }
 
