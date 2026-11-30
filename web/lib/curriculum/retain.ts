@@ -331,20 +331,21 @@ export function retainBudget(
   return { doneCount, total, spent, left, pct };
 }
 
-/** The header queue chip — time and cards left, or "Queue clear". */
+/** The header queue chip — time and cards left, or "Queue clear". `withTime`
+ *  off drops the minutes (a phone has no room for them). */
 export function retainQueueLabel(
   session: RetainSession,
   content: RetainContent,
   lang: Language = "en",
+  withTime = true,
 ): string {
-  if (lang === "pt-BR") {
-    if (session.finished) return "Fila limpa";
-    const { left, total, doneCount } = retainBudget(session, content);
-    const n = total - doneCount;
-    return `~${left} min restantes · ${n} ${n === 1 ? "cartão" : "cartões"}`;
-  }
-  if (session.finished) return "Queue clear";
+  const pt = lang === "pt-BR";
+  if (session.finished) return pt ? "Fila limpa" : "Queue clear";
   const { left, total, doneCount } = retainBudget(session, content);
   const n = total - doneCount;
-  return `~${left} min left · ${n} ${n === 1 ? "card" : "cards"}`;
+  const cards = pt
+    ? `${n} ${n === 1 ? "cartão" : "cartões"}`
+    : `${n} ${n === 1 ? "card" : "cards"}`;
+  if (!withTime) return cards;
+  return `~${left} min ${pt ? "restantes" : "left"} · ${cards}`;
 }

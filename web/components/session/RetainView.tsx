@@ -126,7 +126,7 @@ export default function RetainView({
               background: color.accent,
             }}
           />
-          {retainQueueLabel(session, content, language)}
+          {retainQueueLabel(session, content, language, !narrow)}
         </div>
       </Masthead>
 
