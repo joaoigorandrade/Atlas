@@ -32,6 +32,19 @@ function plausibleFsrs(v: unknown): boolean {
   );
 }
 
+/** A saved quick aside: a gist and one to five steps, as the generator writes it. */
+function plausibleExplain(v: unknown): boolean {
+  const e = v as { gist?: unknown; steps?: unknown };
+  return (
+    typeof v === "object" &&
+    text(e.gist) &&
+    Array.isArray(e.steps) &&
+    e.steps.length >= 1 &&
+    e.steps.length <= 5 &&
+    e.steps.every((s) => text(s))
+  );
+}
+
 /** Why this card is refused, or null when it may be written. */
 export function cardProblem(card: unknown): string | null {
   if (!card || typeof card !== "object") return "card_shape";
@@ -53,5 +66,7 @@ export function cardProblem(card: unknown): string | null {
     return "card_cloze";
   if (!c.front && !c.cloze) return "card_front";
   if (!plausibleFsrs(c.fsrs)) return "card_fsrs";
+  if (c.explain !== undefined && c.explain !== null && !plausibleExplain(c.explain))
+    return "card_explain";
   return null;
 }

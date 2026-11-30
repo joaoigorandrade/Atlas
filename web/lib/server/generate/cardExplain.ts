@@ -4,8 +4,8 @@
 // so this explains THIS card: what it is really asking, the idea that forces
 // the answer, and how to reason from the question to it.
 //
-// Never cached: it is a few hundred tokens, a card's text is the learner's own
-// deck (cards can be edited and suspended), and nothing else would read it.
+// Never in content_cache: a card's text is the learner's own deck. The client
+// saves the result on the card itself (`StoredCard.explain`) instead.
 import { arr, filled, languageNote, obj, user } from "./common";
 import { Language } from "@/lib/i18n";
 import { generateJson } from "@/lib/server/openrouter";

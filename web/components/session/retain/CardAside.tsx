@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { reviewAside, type ReviewCard } from "@/lib/curriculum";
 import { color, font } from "@/lib/theme";
 import { useLanguage } from "@/lib/i18n";
@@ -15,17 +15,20 @@ const COPY = {
 
 /** The body of "Explain · quick aside": a short explanation of THIS card —
  *  the idea it turns on, then the reasoning from question to answer — fetched
- *  the moment the aside opens. Should that fail, the card's own re-explanation
+ *  the first time the aside opens, then saved on the card (`onExplained`) so
+ *  it is never written twice. Should that fail, the card's own re-explanation
  *  (or the generic prompt) stands in, so the aside is never empty. */
 export default function CardAside({
   card,
   topic,
   nodeLabel,
+  onExplained,
   accent,
 }: {
   card: ReviewCard;
   topic: string;
   nodeLabel: string;
+  onExplained?: (cardId: string, explain: CardExplanation) => void;
   accent: string;
 }) {
   const { language } = useLanguage();
@@ -33,17 +36,26 @@ export default function CardAside({
     { card: string; ok: CardExplanation } | { card: string; failed: true } | null
   >(null);
 
+  const saved = card.explain;
+  // Kept in a ref: a new callback identity every render must not refetch.
+  const save = useRef(onExplained);
+  save.current = onExplained;
+
   useEffect(() => {
+    if (saved) return;
     let live = true;
     fetchCardExplain(card, { topic, nodeLabel, language })
-      .then((ok) => live && setState({ card: card.id, ok }))
+      .then((ok) => {
+        save.current?.(card.id, ok);
+        if (live) setState({ card: card.id, ok });
+      })
       .catch(() => live && setState({ card: card.id, failed: true }));
     return () => {
       live = false;
     };
-  }, [card, topic, nodeLabel, language]);
+  }, [card, saved, topic, nodeLabel, language]);
 
-  const mine = state?.card === card.id ? state : null;
+  const mine = saved ? { ok: saved } : state?.card === card.id ? state : null;
   return (
     <div
       style={{

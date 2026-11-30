@@ -25,6 +25,7 @@ import type {
 } from "@/lib/curriculum";
 import { fmtInterval } from "@/lib/fsrsCopy";
 import type { Language } from "@/lib/i18n";
+import type { CardExplanation } from "@/lib/cardExplain";
 
 export { fmtInterval };
 
@@ -49,6 +50,10 @@ export interface StoredCard extends CardTrace {
   back: string;
   /** The 30-second Socratic re-explanation shown on a miss. */
   reExplain?: string;
+  /** "Explain · quick aside", saved the first time it is written so it is
+   *  never generated twice. A rewritten card arrives without it, so it can't
+   *  outlive the text it explains. */
+  explain?: CardExplanation;
   /** Out of rotation: suspended by hand (a wrong or useless card) or by the
    *  scheduler once it became a leech (`LEECH_LAPSES`). Never dealt, never in
    *  the forecast. Server-owned, like `fsrs`: only a grade or the suspend
@@ -290,6 +295,7 @@ export function toReviewCard(
     queue: queueOf(c),
     fails: true,
     reExplain: c.reExplain,
+    explain: c.explain,
   };
 }
 

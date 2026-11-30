@@ -277,6 +277,10 @@ describe("card writes, checked at the door", () => {
     expect(cardProblem({ ...ok, cloze: ["one"] })).toBe("card_cloze");
     expect(cardProblem({ ...ok, fsrs: { due: "never" } })).toBe("card_fsrs");
     expect(cardProblem(null)).toBe("card_shape");
+    expect(cardProblem({ ...ok, explain: { gist: "g", steps: [] } })).toBe(
+      "card_explain",
+    );
+    expect(cardProblem({ ...ok, explain: { gist: "g", steps: ["s"] } })).toBeNull();
   });
 });
 

@@ -16,6 +16,7 @@ import type { CardTrace } from "./spine";
 import { STATE_COLOR } from "./types";
 import type { ReviewCardType, ReviewGrade, ReviewQueue } from "./retainMeta";
 import { Language } from "@/lib/i18n";
+import type { CardExplanation } from "@/lib/cardExplain";
 
 /**
  * How many nodes one card-draft covers.
@@ -79,6 +80,8 @@ export interface ReviewCard extends CardTrace {
   fails?: boolean;
   /** The 30-second Socratic re-explanation shown when it's missed. */
   reExplain?: string;
+  /** The saved "Explain · quick aside" — see `StoredCard.explain`. */
+  explain?: CardExplanation;
 }
 
 /** Everything the Retain surface needs for one day's honest queue. */

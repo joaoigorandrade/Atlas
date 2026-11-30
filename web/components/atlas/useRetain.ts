@@ -5,6 +5,7 @@
 // `useSpiral` on the `usePerform` precedent — Review is a global surface, not
 // a rung the spiral hands into (it only ever opens it).
 
+import type { CardExplanation } from "@/lib/cardExplain";
 import { useCallback, useEffect, useRef } from "react";
 import {
   CONFIDENCE_FELT,
@@ -371,6 +372,9 @@ export function useRetain(deps: {
       onFlip: retainFlip,
       onGrade: retainGrade,
       onToggleAside: retainToggleAside,
+      // Saved on the card, so the card diff files it and it's never written twice.
+      onExplained: (id: string, explain: CardExplanation) =>
+        setCards((prev) => prev.map((c) => (c.id === id ? { ...c, explain } : c))),
       onReteach: retainReteach,
       onContinue: retainContinue,
       relabel,

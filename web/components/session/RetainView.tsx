@@ -1,5 +1,6 @@
 "use client";
 
+import type { CardExplanation } from "@/lib/cardExplain";
 import { useEffect, useState } from "react";
 import {
   QUEUE_COLOR,
@@ -52,6 +53,8 @@ interface RetainViewProps {
   onGrade: (grade: ReviewGrade) => void;
   /** Toggle the micro-Socratic aside on a revealed card. */
   onToggleAside: () => void;
+  /** The aside was written for a card — keep it on the card. */
+  onExplained?: (cardId: string, explain: CardExplanation) => void;
   /** Failed card → re-teach now (routes back to Consume). */
   onReteach: () => void;
   /** Failed card → schedule the re-teach and continue the queue. */
@@ -78,6 +81,7 @@ export default function RetainView({
   onFlip,
   onGrade,
   onToggleAside,
+  onExplained,
   onReteach,
   onContinue,
   relabel,
@@ -171,6 +175,7 @@ export default function RetainView({
                   onFlip={onFlip}
                   onGrade={onGrade}
                   onToggleAside={onToggleAside}
+                  onExplained={onExplained}
                   onReteach={onReteach}
                   onContinue={onContinue}
                 />
