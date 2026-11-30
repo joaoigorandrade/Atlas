@@ -11,13 +11,16 @@ import { plateStyle } from "@/components/ui/Plate";
 import type { Continents } from "@/components/atlas/useContinents";
 import { color, font, kicker } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
+import { ContinentPlate } from "@/components/dashboard/ContinentPlate";
 
 const STRINGS = {
   en: {
     title: "Your continents",
     found: "+ New continent",
     kicker: "Continent",
-    maps: (n: number) => (n === 1 ? "1 map" : `${n} maps`),
+    open: "Open →",
+    mastered: (pct: number) => `${pct}% mastered`,
+    more: (n: number) => (n === 1 ? "+1 more map" : `+${n} more maps`),
     uncharted: (n: number) => (n === 1 ? "1 uncharted" : `${n} uncharted`),
     name: "Name the continent",
     namePlaceholder: "e.g. Mathematics for machine learning",
@@ -30,7 +33,9 @@ const STRINGS = {
     title: "Seus continentes",
     found: "+ Novo continente",
     kicker: "Continente",
-    maps: (n: number) => (n === 1 ? "1 mapa" : `${n} mapas`),
+    open: "Abrir →",
+    mastered: (pct: number) => `${pct}% dominado`,
+    more: (n: number) => (n === 1 ? "+1 mapa" : `+${n} mapas`),
     uncharted: (n: number) => (n === 1 ? "1 inexplorado" : `${n} inexplorados`),
     name: "Dê um nome ao continente",
     namePlaceholder: "ex.: Matemática para aprendizado de máquina",
@@ -186,45 +191,19 @@ export default function ContinentShelf({ continents }: { continents: Continents 
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(min(220px, 100%), 1fr))",
-            gap: 16,
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(300px, 100%), 1fr))",
+            gap: 24,
+            paddingTop: 6,
           }}
         >
-          {list.map((c) => (
-            <button
+          {list.map((c, i) => (
+            <ContinentPlate
               key={c.id}
-              className="at-lift"
-              data-testid="action-open-continent"
-              data-continent={c.name}
-              onClick={() => continents.openContinent(c.id)}
-              style={{
-                ...plateStyle,
-                padding: "22px 22px 20px",
-                cursor: "pointer",
-                textAlign: "left",
-                font: "inherit",
-                color: color.ink,
-              }}
-            >
-              <div style={{ ...kicker(10, "0.1em"), marginBottom: 10 }}>{t.kicker}</div>
-              <div
-                style={{
-                  fontFamily: font.display,
-                  fontSize: 21,
-                  lineHeight: 1.15,
-                  marginBottom: 8,
-                }}
-              >
-                {c.name}
-              </div>
-              <div style={{ fontSize: 13, color: color.inkMuted, lineHeight: 1.5 }}>
-                {c.members.map((m) => m.subject).join(" · ")}
-              </div>
-              <div style={{ fontSize: 12.5, color: color.inkFaint, marginTop: 10 }}>
-                {t.maps(c.members.length)}
-                {c.uncharted.length > 0 && ` · ${t.uncharted(c.uncharted.length)}`}
-              </div>
-            </button>
+              c={c}
+              index={i}
+              t={t}
+              onOpen={() => continents.openContinent(c.id)}
+            />
           ))}
         </div>
       )}
