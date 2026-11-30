@@ -10,12 +10,12 @@
 import { useMemo, useRef, useState } from "react";
 import Masthead from "@/components/ui/Masthead";
 import Button from "@/components/ui/Button";
-import { plateStyle } from "@/components/ui/Plate";
 import { Land } from "@/components/map/MapTerrain";
 import { continentAtlas, ownerOf } from "@/components/map/continentLayout";
 import { mapBounds } from "@/components/map/mapGeometry";
 import { useBox, type Territory } from "@/components/map/useMapPointer";
 import type { Continents } from "@/components/atlas/useContinents";
+import ContinentBoard from "@/components/ContinentBoard";
 import { color, font, kicker } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 
@@ -26,6 +26,7 @@ const STRINGS = {
     rename: "Rename",
     maps: "Its maps",
     mastered: (pct: number) => `${pct}% mastered`,
+    maps_n: (n: number) => `${n} map${n === 1 ? "" : "s"}`,
     leave: "Take out",
     uncharted: "Uncharted",
     chart: "Chart it",
@@ -44,6 +45,7 @@ const STRINGS = {
     rename: "Renomear",
     maps: "Seus mapas",
     mastered: (pct: number) => `${pct}% dominado`,
+    maps_n: (n: number) => `${n} mapa${n === 1 ? "" : "s"}`,
     leave: "Tirar",
     uncharted: "Inexplorado",
     chart: "Mapear",
@@ -64,7 +66,7 @@ const PAD = 200;
 
 export default function ContinentScreen({ continents }: { continents: Continents }) {
   const t = useT(STRINGS);
-  const { open: c, loose, busy } = continents;
+  const { open: c, busy } = continents;
   const area = useRef<HTMLDivElement>(null);
   const territory = useRef<Territory | null>(null);
   const box = useBox(area);
@@ -96,6 +98,9 @@ export default function ContinentScreen({ continents }: { continents: Continents
   })();
 
   if (!c) return null;
+  const mean = c.members.length
+    ? Math.round(c.members.reduce((n, m) => n + m.masteryPct, 0) / c.members.length)
+    : 0;
 
   const press = (e: React.MouseEvent) => {
     if (!view || !area.current) return;
@@ -179,9 +184,13 @@ export default function ContinentScreen({ continents }: { continents: Continents
         }
       />
 
-      <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
+      <div
+        className="at-continent-body"
+        style={{ flex: 1, display: "flex", minHeight: 0 }}
+      >
         <div
           ref={area}
+          className="at-continent-chart"
           onClick={press}
           style={{ flex: 1, position: "relative", overflow: "hidden", cursor: "pointer" }}
         >
@@ -199,6 +208,7 @@ export default function ContinentScreen({ continents }: { continents: Continents
             </div>
           )}
           <div
+            className="at-continent-hint"
             style={{
               position: "absolute",
               left: 24,
@@ -214,6 +224,7 @@ export default function ContinentScreen({ continents }: { continents: Continents
         </div>
 
         <aside
+          className="at-continent-side"
           style={{
             width: 320,
             flex: "0 0 auto",
@@ -222,112 +233,27 @@ export default function ContinentScreen({ continents }: { continents: Continents
             borderLeft: `1px solid ${color.hairlineStrong}`,
             display: "flex",
             flexDirection: "column",
-            gap: 16,
+            gap: 22,
           }}
         >
-          <div style={{ ...plateStyle, padding: "16px 18px" }}>
-            <div style={{ ...kicker(11), marginBottom: 10 }}>{t.maps}</div>
-            {c.members.map((m) => (
-              <div
-                key={m.id}
-                style={{
-                  display: "flex",
-                  alignItems: "baseline",
-                  gap: 10,
-                  padding: "6px 0",
-                }}
-              >
-                <button
-                  className="at-press"
-                  data-testid="action-open-map"
-                  data-subject={m.subject}
-                  onClick={() => continents.enterMap(m.subject)}
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    textAlign: "left",
-                    background: "none",
-                    border: "none",
-                    padding: 0,
-                    cursor: "pointer",
-                    color: color.ink,
-                    fontFamily: font.serif,
-                    fontSize: 17,
-                  }}
-                >
-                  {m.subject}
-                  <span
-                    style={{ display: "block", fontSize: 12.5, color: color.inkMuted }}
-                  >
-                    {t.mastered(m.masteryPct)}
-                  </span>
-                </button>
-                <Button
-                  variant="quiet"
-                  data-testid="action-leave-continent"
-                  disabled={busy}
-                  onClick={() => continents.leave(m.id)}
-                >
-                  {t.leave}
-                </Button>
-              </div>
-            ))}
-          </div>
-
-          {c.uncharted.length > 0 && (
-            <div style={{ ...plateStyle, padding: "16px 18px" }}>
-              <div style={{ ...kicker(11), marginBottom: 10 }}>{t.uncharted}</div>
-              {c.uncharted.map((s) => (
-                <div key={s.label} style={{ padding: "6px 0" }}>
-                  <div style={{ fontFamily: font.serif, fontSize: 17 }}>{s.label}</div>
-                  <div
-                    style={{ fontSize: 12.5, color: color.inkMuted, margin: "2px 0 8px" }}
-                  >
-                    {s.note}
-                  </div>
-                  <Button
-                    variant="secondary"
-                    data-testid="action-chart-scope"
-                    data-scope={s.label}
-                    onClick={() => continents.chart(c.id, s.label)}
-                  >
-                    {t.chart}
-                  </Button>
-                </div>
-              ))}
+          {/* The phone's masthead drops its title, so the name leads the panel. */}
+          <div className="at-continent-head">
+            <div
+              style={{ ...kicker(10.5, "0.12em"), color: color.gilt, marginBottom: 6 }}
+            >
+              {t.kicker} · {t.maps_n(c.members.length)}
             </div>
-          )}
-
-          <div style={{ ...plateStyle, padding: "16px 18px" }}>
-            <div style={{ ...kicker(11), marginBottom: 10 }}>{t.add}</div>
-            {loose.length ? (
-              <select
-                data-testid="action-add-to-continent"
-                value=""
-                disabled={busy}
-                onChange={(e) => e.target.value && continents.join(c.id, e.target.value)}
-                style={{
-                  width: "100%",
-                  fontFamily: font.serif,
-                  fontSize: 15,
-                  padding: "6px 8px",
-                  background: color.card,
-                  color: color.ink,
-                  border: `1px solid ${color.hairlineStrong}`,
-                  borderRadius: 3,
-                }}
-              >
-                <option value="">{t.addPick}</option>
-                {loose.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.subject}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <div style={{ fontSize: 13, color: color.inkMuted }}>{t.addNone}</div>
-            )}
+            <div style={{ fontFamily: font.display, fontSize: 26, lineHeight: 1.1 }}>
+              {c.name}
+            </div>
+            <div style={{ fontSize: 13, color: color.inkMuted, marginTop: 4 }}>
+              {t.mastered(mean)}
+            </div>
           </div>
+
+          {/* A pinboard of scraps: one per map, one per uncharted scope, and
+              the slot to add another — two across on a phone. */}
+          <ContinentBoard c={c} continents={continents} t={t} />
 
           <div style={{ marginTop: "auto" }}>
             {dissolving ? (

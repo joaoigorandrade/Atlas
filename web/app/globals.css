@@ -1300,3 +1300,35 @@ html[data-turn="back"]::view-transition-new(root) {
     transform: none;
   }
 }
+
+/* The continent screen on a phone: the chart over its panel, one scroll —
+   side by side, the chart is a sliver and the panel a column of words. */
+.at-continent-head {
+  display: none;
+}
+@media (max-width: 767px) {
+  .at-continent-body {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .at-continent-chart {
+    flex: 0 0 min(44vh, 360px) !important;
+  }
+  .at-continent-hint {
+    left: 16px !important;
+    right: 16px;
+    bottom: 10px !important;
+    font-size: 12.5px !important;
+  }
+  .at-continent-side {
+    width: auto !important;
+    overflow: visible !important;
+    padding: 18px 16px 32px !important;
+    border-left: none !important;
+    border-top: 1px solid var(--at-hairline-strong);
+  }
+  .at-continent-head {
+    display: block;
+    padding: 0 2px 4px;
+  }
+}

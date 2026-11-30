@@ -16,6 +16,7 @@ import { mapBounds } from "@/components/map/mapGeometry";
 import { useBox, type Territory } from "@/components/map/useMapPointer";
 import type { ContinentView } from "@/components/atlas/useContinents";
 import { clampLines } from "@/components/dashboard/MapCard";
+import { tearOf } from "@/components/ui/tear";
 import { color, font, kicker } from "@/lib/theme";
 
 /** Map units of margin round the outermost concepts (as ContinentScreen). */
@@ -128,7 +129,13 @@ export function ContinentPlate({
         data-testid="action-open-continent"
         data-continent={c.name}
         {...pressable(onOpen)}
-        style={{ animationDelay: `${delay}ms, ${delay + 700}ms`, height: "100%" }}
+        style={
+          {
+            animationDelay: `${delay}ms, ${delay + 700}ms`,
+            height: "100%",
+            "--tear": tearOf(c.id),
+          } as CSSProperties
+        }
       >
         <span className="at-scrap-pin" style={dot} />
         <div
