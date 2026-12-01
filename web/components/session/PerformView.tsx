@@ -157,7 +157,7 @@ export default function PerformView({
             {copy.fixing(session.fixing.join(" · "))}
           </div>
         ) : null}
-        {!session.reported && !session.previous && (
+        {!session.reported && (
           <div data-testid="perform-steps" style={{ marginTop: 14 }}>
             <div style={{ ...kicker(10, "0.12em", color.inkGhost), marginBottom: 6 }}>
               {copy.steps}

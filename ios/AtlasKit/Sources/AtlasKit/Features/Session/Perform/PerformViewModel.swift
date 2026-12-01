@@ -123,7 +123,6 @@ final class PerformViewModel {
         session.reported = parked.reported
         previous = parked.previous ?? []
         fixing = parked.fixing ?? []
-        rerunning = !previous.isEmpty
         work = parked.work
         session.work = parked.work
     }
@@ -147,8 +146,6 @@ final class PerformViewModel {
 
     /// Where the last run broke, quoted on the re-run (W1.4).
     private(set) var previous: [String] = []
-    /// True once this learner has re-run the case, even when nothing broke.
-    private(set) var rerunning = false
     /// The steps a failed run broke at, once it is being fixed in place. One
     /// fix per case — a second failure gets a new case.
     private(set) var fixing: [String] = []
@@ -181,7 +178,6 @@ final class PerformViewModel {
     /// case that arrives is one this learner has not seen.
     func rerun() {
         previous = broken.map(\.step)
-        rerunning = true
         fixing = []
         work = ""
         drawing = PKDrawing()
