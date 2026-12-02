@@ -230,7 +230,7 @@ struct MarkdownTests {
 }
 
 @MainActor
-@Test func aSectionAlreadyReadIsOneTapBackAndStaysAnswered() {
+@Test func aSectionAlreadyReadStaysOnThePageAndStaysAnswered() {
     let store = store()
     reading(store, [
         section("c1", check: check(correct: [true, false, false])),
@@ -242,19 +242,13 @@ struct MarkdownTests {
     model.pick(0)
     model.advance()
     #expect(model.index == 1)
+    #expect(model.grade == nil)
+    // One scroll: the section read is still on the page, still answered.
+    #expect(model.visible.map(\.id) == ["c1", "c2"])
+    #expect(model.answers["c1"]?.correct == true)
     model.pick(1)
     #expect(model.answer?.correct == false)
-
-    model.revisit(0)
-    #expect(model.index == 0)
-    #expect(model.goingBack)
-    #expect(model.grade == nil)
-    // The check answered on the way through stays answered.
-    #expect(model.checkDone)
     #expect(store.reading("lat")?.idx == 1)
-
-    model.revisit(1)
-    #expect(model.index == 0)
 }
 
 @MainActor
@@ -290,7 +284,7 @@ struct MarkdownTests {
     #expect(model.chunk?.settled == false)
     #expect(model.checkDone == false)
     // Nor read aloud: half a section stops mid-sentence and cannot resume.
-    #expect(model.spoken.isEmpty)
+    #expect(model.spoken(model.chunks[1]).isEmpty)
 }
 
 // W3.3 — the section's check, asked once before the section is read.
@@ -309,13 +303,14 @@ struct MarkdownTests {
     model.bet(2)
     #expect(model.held == nil)
     #expect(model.checkDone)
-    #expect(model.folded)
+    #expect(model.folded(model.chunks[0]))
     #expect(model.pretesting == false)
     #expect(store.reading("lat")?.pretest["c1"] == true)
     #expect(store.reading("lat")?.stakes["c1"] == 2)
     #expect(store.reading("lat")?.checks.contains("c1") == true)
     #expect(consume(store).pretesting == false)
-    #expect(consume(store).folded)
+    let again = consume(store)
+    #expect(again.folded(again.chunks[0]))
 }
 
 @MainActor
@@ -326,8 +321,8 @@ struct MarkdownTests {
     model.guess(1)
     model.bet(0)
     #expect(model.checkDone == false)
-    #expect(model.folded == false)
-    #expect(model.pretestNote != nil)
+    #expect(model.folded(model.chunks[0]) == false)
+    #expect(model.pretestNote(model.chunks[0]) != nil)
     model.pick(1)
     #expect(model.checkDone)
 }
@@ -343,14 +338,14 @@ struct MarkdownTests {
     #expect(model.checkDone == false)
     #expect(model.grade == nil)
     #expect(model.pretesting == false)
-    #expect(model.guessMissed)
+    #expect(model.guessMissed("c1"))
     #expect(store.reading("lat")?.pretest["c1"] == false)
     model.guess(1)
     #expect(model.checkDone == false)
 
     model.pick(1)
     #expect(model.checkDone)
-    #expect(model.guessMissed == false)
+    #expect(model.guessMissed("c1") == false)
 }
 
 @MainActor

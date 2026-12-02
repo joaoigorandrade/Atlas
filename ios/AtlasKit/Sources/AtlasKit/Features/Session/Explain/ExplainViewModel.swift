@@ -88,7 +88,4 @@ final class ExplainViewModel {
     /// explanation rather than proving anything (`explainPassed` on the web
     /// is `session.done`).
     func advance() { pass.advance() }
-
-    var handOffLabel: LocalizedStringKey { pass.handOffLabel }
-    var handOffTint: Color { pass.handOffTint }
 }

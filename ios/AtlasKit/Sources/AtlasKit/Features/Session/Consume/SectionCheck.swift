@@ -7,15 +7,21 @@ import SwiftUI
 /// for a confidence tap before it counts — placed after it is given and before
 /// anything says whether it was right, the order that makes a confident miss
 /// the one that sticks.
+///
+/// Every section on the page keeps its check; only the deepest one's is live.
 struct SectionCheck: View {
     let check: ConsumePrediction
+    /// The section this check closes.
+    let id: String
     @Bindable var model: ConsumeViewModel
 
     var body: some View {
-        let pretest = model.pretesting
-        let answer = model.answer
+        let live = model.chunk?.id == id
+        let pretest = live && model.pretesting
+        let answer = model.answers[id]
+        let held = live ? model.held : nil
         let passed = answer?.correct == true
-        let tint = passed ? NodeState.mastered.color : Phase.consume.tint
+        let tint = passed ? NodeState.mastered.color : NodeState.learning.color
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Circle().fill(tint).frame(width: 6, height: 6)
@@ -30,8 +36,8 @@ struct SectionCheck: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 12)
 
-            if let held = model.held {
-                Kicker("Sua resposta", tint: Phase.consume.tint).padding(.top, 14)
+            if let held {
+                Kicker("Sua resposta", tint: NodeState.learning.color).padding(.top, 14)
                 Text(Markdown.rich(held.said ?? check.opts[safe: held.oi]?.label ?? ""))
                     .font(.atlas(.serif, 16))
                     .foregroundStyle(Palette.inkSoft)
@@ -43,7 +49,7 @@ struct SectionCheck: View {
                 if answer == nil {
                     (pretest
                         ? Text("Arrisque primeiro — uma tentativa. Se você já sabe, esta seção se recolhe; errar faz a leitura fixar.")
-                        : model.guessMissed
+                        : model.guessMissed(id)
                             ? Text("Seu palpite antes da leitura errou — agora responda com o que leu.")
                             : Text("Responda com o que você acabou de ler — uma tentativa, e a leitura segue."))
                         .font(.atlas(.serif, 14))
@@ -54,7 +60,7 @@ struct SectionCheck: View {
                                    placeholder: String(localized: "Responda com suas próprias palavras…"),
                                    submitLabel: "Enviar resposta →", judging: model.judging,
                                    error: model.judgeError, dictation: model.dictation,
-                                   tint: Phase.consume.tint) { model.submitOwnWords() }
+                                   tint: NodeState.learning.color) { model.submitOwnWords() }
                         .padding(.top, 12)
                 }
                 if answer != nil || !model.ownWords {
@@ -71,14 +77,14 @@ struct SectionCheck: View {
                 }
             }
 
-            if let answer { verdict(answer.correct).padding(.top, 14).transition(.opacity) }
+            if let answer { verdict(answer.correct, read: live ? model.read : "").padding(.top, 14).transition(.opacity) }
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .boxed(Palette.card, border: passed ? NodeState.mastered.color.opacity(0.4)
                                             : NodeState.learning.color.opacity(0.28),
                radius: Metrics.cardRadius)
-        .animation(Motion.standard, value: model.held?.oi)
+        .animation(Motion.standard, value: held?.oi)
         .animation(Motion.standard, value: answer)
     }
 
@@ -89,11 +95,11 @@ struct SectionCheck: View {
         return answer.oi == option ? .wrong : .unmarked
     }
 
-    private func verdict(_ correct: Bool) -> some View {
+    private func verdict(_ correct: Bool, read: String) -> some View {
         let tint = correct ? NodeState.mastered.color : NodeState.shaky.color
         return VStack(alignment: .leading, spacing: 6) {
-            if !model.read.isEmpty {
-                Text(verbatim: model.read).italic()
+            if !read.isEmpty {
+                Text(verbatim: read).italic()
             }
             Text(Markdown.rich(correct ? check.right : check.wrong))
             if !correct {

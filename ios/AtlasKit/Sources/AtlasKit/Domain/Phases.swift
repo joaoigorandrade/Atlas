@@ -88,12 +88,12 @@ public extension Phase {
         }
     }
 
-    /// The header kicker the design writes above the node's name.
+    /// The masthead kicker — `Sessão · <phase>`, as `PhaseShell` writes it.
     var kicker: LocalizedStringKey {
         switch self {
-        case .consume: "Consume · leitura"
-        case .explain: "Explain · como explicar"
-        case .perform: "Perform · execução"
+        case .consume: "Sessão · Consume"
+        case .explain: "Sessão · Explain"
+        case .perform: "Sessão · Perform"
         case .retain: "Retido · revisão"
         }
     }

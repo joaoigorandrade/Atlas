@@ -26,11 +26,8 @@ struct ExplainView: View {
     @ViewBuilder
     private func content(_ model: ExplainViewModel) -> some View {
         VStack(spacing: 0) {
-            PhaseBar(.explain, title: model.node.label, back: { navigator.pop() }) {
-                Text("\(model.session.revealed) de \(ExplainCard.allCases.count)")
-                    .font(.atlas(.caps, 12))
-                    .foregroundStyle(Palette.inkFaint)
-            }
+            // The phone masthead keeps its buttons and drops the card count.
+            PhaseBar(.explain, title: model.node.label, back: { navigator.pop() })
             if let content = model.content {
                 sheet(content, model)
             } else {
@@ -50,10 +47,9 @@ struct ExplainView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Como você explicaria isso para alguém que nunca ouviu falar?")
-                        .font(.atlas(.serif, 15.5))
-                        .foregroundStyle(Palette.inkMuted)
+                    Kicker("Como você explicaria isso para alguém que nunca ouviu falar?", size: 10.5)
                         .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, 4)
                     ForEach(model.cards, id: \.self) { card($0, content).transition(.opacity) }
                     if model.checking { check(content, model).transition(.opacity) }
                 }
@@ -65,7 +61,9 @@ struct ExplainView: View {
             if !model.checking {
                 Dock { CTAButton("Próximo cartão →", tint: Palette.explainInk) { model.reveal() } }
             } else if model.session.done {
-                Dock { CTAButton(model.handOffLabel, tint: model.handOffTint) { model.advance() } }
+                // The plan still decides what opens (`advance`); the button
+                // only says go on, as the web's does.
+                Dock { CTAButton("Continuar →") { model.advance() } }
             }
         }
         .sensoryFeedback(.success, trigger: model.session.done)
@@ -104,7 +102,7 @@ struct ExplainView: View {
     }
 
     private func prose(_ text: String) -> some View {
-        Text(verbatim: text)
+        Text(Markdown.rich(text))
             .font(.atlas(.serif, 16.5))
             .lineSpacing(4)
             .foregroundStyle(Palette.ink)
@@ -114,7 +112,7 @@ struct ExplainView: View {
     private func aside(_ head: LocalizedStringKey, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Kicker(head, tint: Palette.inkFaint)
-            Text(verbatim: text)
+            Text(Markdown.rich(text))
                 .font(.atlas(.serif, 15))
                 .foregroundStyle(Palette.inkMuted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -127,10 +125,10 @@ struct ExplainView: View {
     private func check(_ content: ExplainContent, _ model: ExplainViewModel) -> some View {
         @Bindable var model = model
         return VStack(alignment: .leading, spacing: 10) {
-            Kicker("Seu ouvinte diz", tint: Palette.explainInk)
+            Kicker("Seu ouvinte diz", tint: Palette.inkFaint)
                 .padding(.top, 12)
-            Text(verbatim: content.listener.says)
-                .font(.atlas(.display, 18))
+            Text(Markdown.rich(content.listener.says))
+                .font(.atlas(.serif, 16.5))
                 .italic()
                 .foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
@@ -147,12 +145,12 @@ struct ExplainView: View {
             if let picked = model.picked {
                 VStack(alignment: .leading, spacing: 6) {
                     Kicker(picked.correct ? "Isso desfaz o erro" : "Isso deixa o erro de pé",
-                           tint: picked.correct ? Palette.accent : Palette.amberInk)
+                           tint: picked.correct ? Palette.explainInk : Palette.amberInk)
                     Text(verbatim: picked.label)
                         .font(.atlas(.serif, 15.5))
                         .foregroundStyle(Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(verbatim: picked.why)
+                    Text(Markdown.rich(picked.why))
                         .font(.atlas(.serif, 15))
                         .foregroundStyle(Palette.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -171,25 +169,29 @@ struct ExplainView: View {
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .boxed(picked.correct ? Palette.successBg : Palette.amberBg,
-                       border: Palette.hairlineStrong, radius: Metrics.panelRadius)
+                .boxed(Palette.card, border: picked.correct ? Palette.explainInk : Palette.amberInk.opacity(0.45),
+                       radius: Metrics.panelRadius)
             }
 
             if !model.session.done {
                 Text("O que você responde?")
-                    .font(.atlas(.serif, 16))
+                    .font(.atlas(.serif, 16).weight(.semibold))
                     .foregroundStyle(Palette.ink)
                     .padding(.top, 4)
+                // The toggle always shows; the judge needs two replies to map
+                // onto, so with one left the option stands in for the box.
                 if model.open.count > 1 {
-                PhaseAnswerBox(text: $model.draft, ownWords: $model.ownWords,
-                               placeholder: String(localized: "O que você responderia?…"),
-                               submitLabel: "Responder →", judging: model.judging,
-                               error: model.judgeError, dictation: model.dictation,
-                               tint: Palette.explainInk) { model.say() }
+                    PhaseAnswerBox(text: $model.draft, ownWords: $model.ownWords,
+                                   placeholder: String(localized: "O que você responderia?…"),
+                                   submitLabel: "Responder →", judging: model.judging,
+                                   error: model.judgeError, dictation: model.dictation,
+                                   tint: Palette.explainInk) { model.say() }
+                } else {
+                    PhaseAnswerToggle(ownWords: $model.ownWords, tint: Palette.explainInk)
                 }
                 if !model.asksOwnWords {
                     ForEach(model.open, id: \.index) { option in
-                        ChoiceRow(option.reply.label) { model.pick(option.index) }
+                        ChoiceRow(Markdown.plain(option.reply.label)) { model.pick(option.index) }
                     }
                 }
             }

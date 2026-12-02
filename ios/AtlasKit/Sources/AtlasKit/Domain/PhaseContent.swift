@@ -30,10 +30,10 @@ public enum AltKey: String, Codable, Sendable, CaseIterable, Identifiable {
     /// nothing about what is coming. Mirrors `lensNote`.
     var note: LocalizedStringKey {
         switch self {
-        case .simpler: "A mesma ideia, com as palavras mais simples possíveis."
-        case .example: "Um caso concreto, resolvido passo a passo."
-        case .analogy: "Uma comparação com algo que você já conhece."
-        case .deeper: "O que está por trás — para quem já entendeu o básico."
+        case .simpler: "A mesma ideia, reduzida à forma mais simples."
+        case .example: "Um segundo caso resolvido, um passo por vez."
+        case .analogy: "Algo que você já entende, mapeado sobre isto."
+        case .deeper: "A camada rigorosa por baixo da leitura."
         }
     }
 }
@@ -118,9 +118,14 @@ public enum ConsumeSectionBounds {
 }
 
 public struct ConsumeChunk: Decodable, Sendable, Identifiable {
+    /// A key term pre-taught before the paragraph that first uses it.
+    public struct Term: Decodable, Sendable { public let t: String; public let d: String }
+
     public let id: String
     /// Segment label, e.g. "1 · O que é".
     public let kicker: String
+    /// The section's pre-taught terms — a pill each, its definition on tap.
+    public let terms: [Term]
     /// The explanation itself — several paragraphs, on screen the moment the
     /// section is.
     public let body: [String]
@@ -151,16 +156,21 @@ public struct ConsumeChunk: Decodable, Sendable, Identifiable {
     /// is not spoken, and is not counted as a section the reading has.
     public var settled: Bool { !takeaway.isEmpty }
 
-    /// The section as plain text — `sectionText` on the web, less the terms
-    /// this client does not decode. What the card factory reads.
+    /// The section as plain text — `sectionText` on the web, less the terms.
+    /// What the card factory reads.
     var text: String {
         (body + (example.map { [$0.title] + $0.steps } ?? []) + [takeaway])
             .filter { !$0.isEmpty }.joined(separator: "\n\n")
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, kicker, body, example, takeaway, cite, diagram, figure, ask
+        case id, kicker, terms, body, example, takeaway, cite, diagram, figure, ask
         case written = "check"
+    }
+
+    /// The kicker without its "2 · " counter — `sectionName`.
+    public var name: String {
+        kicker.replacing(/^\s*\d+\s*·\s*/, with: "")
     }
 
     /// Lenient on purpose: a redraw of a section mid-sentence is missing every
@@ -172,6 +182,7 @@ public struct ConsumeChunk: Decodable, Sendable, Identifiable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
         kicker = try c.decodeIfPresent(String.self, forKey: .kicker) ?? ""
+        terms = (try? c.decodeIfPresent([Term].self, forKey: .terms)) ?? []
         body = try c.decodeIfPresent([String].self, forKey: .body) ?? []
         example = try c.decodeIfPresent(ConsumeExample.self, forKey: .example)
         takeaway = try c.decodeIfPresent(String.self, forKey: .takeaway) ?? ""

@@ -357,16 +357,6 @@
         }
       }
     },
-    "%lld de %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld of %lld"
-          }
-        }
-      }
-    },
     "%lld de %lld corretas" : {
       "localizations" : {
         "en" : {
@@ -451,6 +441,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld questions · %@"
+          }
+        }
+      }
+    },
+    "%lld seções lidas" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld section read"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sections read"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld seção lida"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld seções lidas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld termos vistos" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld term met"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld terms met"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld termo visto"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld termos vistos"
+                }
+              }
+            }
           }
         }
       }
@@ -589,6 +659,16 @@
         }
       }
     },
+    "A camada rigorosa por baixo da leitura." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The rigorous layer under the reading."
+          }
+        }
+      }
+    },
     "A compreensão está se formando. Ensine de volta em seguida para revelar as partes que você ainda está enrolando." : {
       "localizations" : {
         "en" : {
@@ -631,13 +711,12 @@
         }
       }
     },
-    "A mesma ideia, com as palavras mais simples possíveis." : {
-      "extractionState" : "manual",
+    "A mesma ideia, reduzida à forma mais simples." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The same idea, in the simplest words possible."
+            "value" : "The same idea, stripped to its plainest form."
           }
         }
       }
@@ -721,6 +800,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Below %lld%% — the concepts below are where to go back to before the real thing."
+          }
+        }
+      }
+    },
+    "Abrindo esta visão…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening this view…"
           }
         }
       }
@@ -888,6 +977,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Village — recognise it"
+          }
+        }
+      }
+    },
+    "Algo que você já entende, mapeado sobre isto." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something you already understand, mapped onto this."
           }
         }
       }
@@ -1185,6 +1284,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Good morning"
+          }
+        }
+      }
+    },
+    "Buscar o resto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetch the rest"
           }
         }
       }
@@ -1528,17 +1637,6 @@
         }
       }
     },
-    "Consume · leitura" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Consume · reading"
-          }
-        }
-      }
-    },
     "Conta" : {
       "localizations" : {
         "en" : {
@@ -1617,6 +1715,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continue · %@"
+          }
+        }
+      }
+    },
+    "Continuar · %@ ↓" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue · %@ ↓"
+          }
+        }
+      }
+    },
+    "Continuar →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue →"
           }
         }
       }
@@ -2298,17 +2416,6 @@
         }
       }
     },
-    "Escrevendo esta seção…" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Writing this section…"
-          }
-        }
-      }
-    },
     "Escrevendo os cartões de hoje…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2331,23 +2438,22 @@
         }
       }
     },
+    "Escrevendo sua primeira seção…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing your first section…"
+          }
+        }
+      }
+    },
     "Escrevendo sua prova…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Writing your paper…"
-          }
-        }
-      }
-    },
-    "Escrevendo…" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Writing…"
           }
         }
       }
@@ -2403,6 +2509,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "That confirmation link has expired or has already been used — sign in again below."
+          }
+        }
+      }
+    },
+    "Esta visão voltou vazia — feche e tente outra lente." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This view came back empty — close it and try another lens."
           }
         }
       }
@@ -2535,6 +2651,16 @@
         }
       }
     },
+    "Exemplo resolvido" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worked example"
+          }
+        }
+      }
+    },
     "Experimente" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2542,17 +2668,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try"
-          }
-        }
-      }
-    },
-    "Explain · como explicar" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Explain · how to explain it"
           }
         }
       }
@@ -3368,6 +3483,16 @@
         }
       }
     },
+    "Mostrar tudo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all"
+          }
+        }
+      }
+    },
     "Mudar resposta" : {
       "localizations" : {
         "en" : {
@@ -3620,6 +3745,16 @@
         }
       }
     },
+    "Não deu para ler em voz alta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read this aloud"
+          }
+        }
+      }
+    },
     "Não deu para ler esse arquivo — o tópico digitado ainda funciona." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3809,17 +3944,6 @@
         }
       }
     },
-    "O que está por trás — para quem já entendeu o básico." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What sits underneath it — for once the basics have landed."
-          }
-        }
-      }
-    },
     "O que levou até aqui" : {
       "localizations" : {
         "en" : {
@@ -3889,6 +4013,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What would you say back to them?…"
+          }
+        }
+      }
+    },
+    "O resto desta leitura não chegou — o que está acima está completo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The rest of this reading pass didn’t arrive — what’s above is complete."
           }
         }
       }
@@ -4000,17 +4134,6 @@
         }
       }
     },
-    "Ouvindo… toque para terminar" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Listening… tap to finish"
-          }
-        }
-      }
-    },
     "Ouvir esta seção" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4066,6 +4189,26 @@
         }
       }
     },
+    "Passo %lld de %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beat %lld of %lld"
+          }
+        }
+      }
+    },
+    "Pausar a leitura" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause the reading"
+          }
+        }
+      }
+    },
     "País" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4106,17 +4249,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Learning profile"
-          }
-        }
-      }
-    },
-    "Perform · execução" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Perform · execution"
           }
         }
       }
@@ -4210,17 +4342,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Preferences and notifications"
-          }
-        }
-      }
-    },
-    "Prefiro escrever" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I'd rather type"
           }
         }
       }
@@ -4329,6 +4450,16 @@
         }
       }
     },
+    "Próximo passo ↓" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next beat ↓"
+          }
+        }
+      }
+    },
     "Pulado" : {
       "localizations" : {
         "en" : {
@@ -4417,6 +4548,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recall"
+          }
+        }
+      }
+    },
+    "Recorrer repetidamente à versão mais simples geralmente indica que um conceito anterior está instável." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeatedly reaching for the simpler version usually means an earlier concept is shaky."
           }
         }
       }
@@ -4596,6 +4737,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Review at the right moment so it sticks"
+          }
+        }
+      }
+    },
+    "Revisar pré-requisito →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review prerequisite →"
           }
         }
       }
@@ -4792,12 +4943,42 @@
         }
       }
     },
+    "Sessão · Consume" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session · Consume"
+          }
+        }
+      }
+    },
     "Sessão · Consume — concluída" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Session · Consume — complete"
+          }
+        }
+      }
+    },
+    "Sessão · Explain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session · Explain"
+          }
+        }
+      }
+    },
+    "Sessão · Perform" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session · Perform"
           }
         }
       }
@@ -4942,12 +5123,12 @@
         }
       }
     },
-    "Seções lidas: %lld · ~%lld min" : {
+    "Simplificando bastante?" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sections read: %lld · ~%lld min"
+            "value" : "Simplifying a lot?"
           }
         }
       }
@@ -5020,17 +5201,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your daily goal, in minutes. The deck is every card due — stop whenever you like; what you leave stays due for next time."
-          }
-        }
-      }
-    },
-    "Sua preferência" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your preference"
           }
         }
       }
@@ -5244,6 +5414,16 @@
         }
       }
     },
+    "Termos que você abriu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terms you opened"
+          }
+        }
+      }
+    },
     "Território dominado" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5301,28 +5481,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Every map already belongs to a continent."
-          }
-        }
-      }
-    },
-    "Toque e responda com suas palavras" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap and answer in your own words"
-          }
-        }
-      }
-    },
-    "Toque para continuar falando" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap to keep talking"
           }
         }
       }
@@ -5390,17 +5548,6 @@
         }
       }
     },
-    "Um caso concreto, resolvido passo a passo." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A concrete case, worked step by step."
-          }
-        }
-      }
-    },
     "Um caso novo. A última execução quebrou em: %@." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5432,6 +5579,16 @@
         }
       }
     },
+    "Um segundo caso resolvido, um passo por vez." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A second worked case, one move at a time."
+          }
+        }
+      }
+    },
     "Um tema, uma pergunta, algo de que você sempre ouve falar…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5439,17 +5596,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A topic, a question, a thing you keep hearing about…"
-          }
-        }
-      }
-    },
-    "Uma comparação com algo que você já conhece." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A comparison with something you already know."
           }
         }
       }
@@ -5513,6 +5659,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Town — use it"
+          }
+        }
+      }
+    },
+    "Visão do modelo · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model view · %@"
           }
         }
       }
@@ -5792,6 +5948,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "open that view"
+          }
+        }
+      }
+    },
+    "ainda sendo escrito…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "still writing…"
           }
         }
       }
@@ -6154,6 +6320,16 @@
         }
       }
     },
+    "seu padrão" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your default"
+          }
+        }
+      }
+    },
     "são seus — leve para onde quiser" : {
       "localizations" : {
         "en" : {
@@ -6171,6 +6347,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "money, law and tax topics use its rules"
+          }
+        }
+      }
+    },
+    "termo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "term"
           }
         }
       }
@@ -6225,6 +6411,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "you@example.com"
+          }
+        }
+      }
+    },
+    "~%lld min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "~%lld min"
           }
         }
       }
@@ -6309,6 +6505,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "← Your atlas"
+          }
+        }
+      }
+    },
+    "← Voltar à seção" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "← Back to the section"
           }
         }
       }
