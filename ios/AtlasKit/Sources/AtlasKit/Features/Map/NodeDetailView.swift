@@ -57,13 +57,12 @@ struct NodeDetailView: View {
                     if !model.levels.isEmpty { levels(model) }
                     if model.isGap { repair(model) } else { spiral(model) }
 
-                    let prereqs = model.prerequisites
-                    if !prereqs.isEmpty {
-                        // A locked node's prerequisites are not trivia about it,
-                        // they are the way in — the web names them as such.
-                        Kicker(model.isLocked ? "Aprenda isso primeiro" : "Pré-requisitos").padding(.top, 20)
-                        FlowChips(prereqs, open: reopen).padding(.top, 10)
-                    }
+                    // Open gaps, then what comes before and after — named per
+                    // domain, and on a locked node the way in.
+                    let labels = model.edgeLabels
+                    chips("Lacunas abertas · geradas por falhas", model.openGaps)
+                    chips(labels.back, model.prerequisites)
+                    chips(labels.forward, model.dependents)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Metrics.gutter)
@@ -80,10 +79,14 @@ struct NodeDetailView: View {
                 if model.proving {
                     // Every section known before it was read: the ladder is
                     // re-teaching, so proving it leads (W3.4).
-                    CTAButton("Você já sabia tudo — prove no \(model.proofLabel)", tint: model.actionTint) {
+                    CTAButton("Você já sabia tudo — prove no \(model.proofLabel) →", tint: model.actionTint) {
                         start(model.prove())
                     }
-                    GhostButton(model.actionTitle) { primary(model) }
+                    if let owed = model.owed {
+                        GhostButton("Seguir a escada · \(owed.label)") { primary(model) }
+                    } else {
+                        GhostButton("Seguir a escada") { primary(model) }
+                    }
                 } else {
                     CTAButton(model.actionTitle, tint: model.actionTint) { primary(model) }
                         .disabled(model.isLocked)
@@ -100,65 +103,53 @@ struct NodeDetailView: View {
 
     private func header(_ model: NodeDetailViewModel) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                // Mastery is sealed, here as on the map.
-                if model.state == .mastered {
-                    WaxSeal().frame(width: 18, height: 18)
-                } else {
-                    Circle().fill(model.state.color).frame(width: 11, height: 11)
-                        .shadow(color: model.state.color, radius: 3.5)
-                }
-                Kicker(model.headline, tint: model.state.color, size: 11)
-            }
-            Text(verbatim: node.label)
-                .font(.atlas(.display, 26))
-                .foregroundStyle(Palette.ink)
-                .padding(.top, 6)
-            if let cost = model.cost {
-                Text(verbatim: cost)
-                    .font(.atlas(.serif, 14))
-                    .foregroundStyle(Palette.inkFaint)
-                    .padding(.top, 4)
-            }
-
-            if let summary = node.summary {
-                Text(verbatim: summary)
-                    .font(.atlas(.serif, 15))
-                    .foregroundStyle(Palette.inkSoft)
-                    .padding(.horizontal, 15).padding(.vertical, 13)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Palette.card)
-                    .overlay(alignment: .leading) { Rectangle().fill(model.state.color).frame(width: 3) }
-                    .overlay { RoundedRectangle(cornerRadius: 3).strokeBorder(Palette.hairline, lineWidth: 1) }
-                    .clipShape(.rect(cornerRadius: 3))
-                    .padding(.top, 14)
-            }
-
-            // What the "Guardar" pass kept, and what of it is due — apart.
-            if model.cardCount > 0 {
-                HStack(spacing: 7) {
-                    Chip("\(model.cardCount) cartões")
-                    if model.dueCount > 0 {
-                        Chip("\(model.dueCount) para revisar", dot: Palette.amberInk,
-                             tint: Palette.amberInk, background: Palette.amberBg)
+            // The same mark the map draws this concept with, ring and all, so
+            // the phases below have a picture above them.
+            HStack(spacing: 14) {
+                NodeSeal(node: node, state: model.state, done: model.done)
+                    .overlay(alignment: .bottomTrailing) {
+                        if model.state == .mastered {
+                            WaxSeal().frame(width: 24, height: 24).offset(x: 8, y: 6)
+                        }
                     }
+                VStack(alignment: .leading, spacing: 4) {
+                    if let settlement = model.settlement {
+                        Kicker("\(Text(model.headline)) · \(settlement)", tint: model.state.color, size: 10.5)
+                    } else {
+                        Kicker(model.headline, tint: model.state.color, size: 10.5)
+                    }
+                    Text(verbatim: node.label)
+                        .font(.atlas(.display, model.isGap ? 22 : 27))
+                        .italic(model.isGap)
+                        .foregroundStyle(Palette.ink)
                 }
-                .padding(.top, 14)
             }
 
-            if let nextReview = model.nextReview {
-                Text(verbatim: nextReview)
-                    .font(.atlas(.serif, 14.5))
-                    .foregroundStyle(Palette.inkSoft)
-                    .padding(.top, 14)
+            // What this concept *is*; copy about the state only stands in
+            // when the concept has no sentence of its own.
+            Group {
+                if let summary = node.summary?.trimmingCharacters(in: .whitespacesAndNewlines), !summary.isEmpty {
+                    Text(verbatim: summary)
+                } else {
+                    Text(model.stateLine)
+                }
             }
+            .font(.atlas(.serif, 16))
+            .foregroundStyle(Palette.inkSoft)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, 15).padding(.vertical, 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .leading) { Rectangle().fill(model.state.color).frame(width: 2) }
+            .padding(.top, 16)
+        }
+    }
 
-            if let shakyLine = model.shakyLine {
-                Text(shakyLine)
-                    .font(.atlas(.serif, 14.5))
-                    .foregroundStyle(Palette.inkSoft)
-                    .padding(.top, 14)
-            }
+    /// A titled row of concept chips, or nothing when there are none.
+    @ViewBuilder
+    private func chips(_ title: LocalizedStringKey, _ items: [(ConceptNode, NodeState)]) -> some View {
+        if !items.isEmpty {
+            Kicker(title).padding(.top, 22)
+            FlowChips(items, open: reopen).padding(.top, 10)
         }
     }
 
@@ -166,7 +157,23 @@ struct NodeDetailView: View {
     private func spiral(_ model: NodeDetailViewModel) -> some View {
         Kicker("Espiral de fases").padding(.top, 22)
         VStack(spacing: 2) {
-            ForEach(model.rows) { row($0, model) }
+            ForEach(Array(model.rows.enumerated()), id: \.element.id) { i, one in row(one, first: i == 0, model) }
+        }
+        // The route: one line through every station, inked as far as the
+        // learner has walked it. The stations sit on top of it.
+        .background(alignment: .topLeading) {
+            let walked = CGFloat(max(model.current, 0)) / CGFloat(max(model.plan.count - 1, 1))
+            GeometryReader { geo in
+                let length = max(geo.size.height - 46, 0)
+                ZStack(alignment: .top) {
+                    Rectangle().fill(Palette.hairlineStrong).frame(width: 2, height: length)
+                    Rectangle().fill(NodeState.mastered.color).frame(width: 2, height: length * min(walked, 1))
+                        .frame(height: length, alignment: .top)
+                }
+                .offset(x: 4 + 11 - 1, y: 23)
+            }
+            .animation(Motion.enter, value: walked)
+            .accessibilityHidden(true)
         }
         .padding(.top, 10)
         .animation(Motion.enter, value: model.pendingSkip)
@@ -209,7 +216,7 @@ struct NodeDetailView: View {
         .padding(.top, 10)
 
         if let offer = model.deeperOffer {
-            GhostButton("Subir de nível · Nível \(["I", "II", "III"][model.levelAt + 1])") {
+            GhostButton("Ir mais fundo · Nível \(["I", "II", "III"][model.levelAt + 1])") {
                 if let next = model.goDeeper() { navigator.navigate(to: .session(next, phase: nil)) }
             }
             .padding(.top, 12)
@@ -244,11 +251,7 @@ struct NodeDetailView: View {
         .overlay { RoundedRectangle(cornerRadius: 3).strokeBorder(tint.opacity(0.2), lineWidth: 1) }
         .padding(.top, 10)
 
-        let parents = model.spawnedFrom
-        if !parents.isEmpty {
-            Kicker("Originado de").padding(.top, 20)
-            FlowChips(parents, open: reopen).padding(.top, 10)
-        }
+        chips("Originado de", model.spawnedFrom)
     }
 
     /// A prerequisite chip: the drawer turns to that concept in place.
@@ -266,7 +269,10 @@ struct NodeDetailView: View {
     /// The dock's action is the same action a row is: naming Retido and then
     /// opening the Crisol is the one thing this button must never do.
     private func primary(_ model: NodeDetailViewModel) {
-        if let next = model.walkOn { return reopen(next) }
+        // A part-read reading resumes, whatever the plan says comes next —
+        // the button says "Retomar a leitura" (`onPrimaryAction`).
+        if model.reading != nil, !model.isGap { return open(.consume, model) }
+        if let next = model.walkOn ?? model.gapCta { return reopen(next) }
         guard let phase = model.action else { return }
         open(phase, model)
     }
@@ -274,30 +280,27 @@ struct NodeDetailView: View {
     /// Done phases are green, the current one carries the node's colour, later
     /// ones read as inert but still answer: tapping ahead asks first. Mirrors
     /// the web's phase list — every row of an unlocked node is a button.
-    private func row(_ row: NodeDetailViewModel.PhaseRow, _ model: NodeDetailViewModel) -> some View {
-        HStack(spacing: 12) {
+    private func row(_ row: NodeDetailViewModel.PhaseRow, first: Bool, _ model: NodeDetailViewModel) -> some View {
+        // How far into the reading, on the reading's own row.
+        let reading = first ? model.reading : nil
+        return HStack(spacing: 12) {
             Text(verbatim: row.done ? "✓" : row.isCurrent ? "→" : "·")
                 .font(.atlas(.serif, 13.5))
                 .foregroundStyle(row.tint)
-                .frame(width: 24, height: 24)
-                .background(row.isCurrent ? model.state.color.opacity(0.14) : .clear, in: .circle)
+                .frame(width: 22, height: 22)
+                // Opaque, so the route line passes behind the station.
+                .background(row.done ? Palette.successBg : row.isCurrent ? Palette.amberBg : Palette.paper, in: .circle)
                 .overlay { Circle().strokeBorder(row.done || row.isCurrent ? row.tint : Palette.hairlineStrong, lineWidth: 1) }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: row.phase.label)
-                    .font(.atlas(.serif, 16.5, weight: row.isCurrent ? .semibold : .regular))
-                    .foregroundStyle(row.done || row.isCurrent ? Palette.ink : Palette.inkGhost)
-                // What the rung asks of the learner: twelve English names
-                // on their own said nothing about the work behind them.
-                Text(row.phase.blurb)
-                    .font(.atlas(.serif, 13.5))
-                    .foregroundStyle(row.done || row.isCurrent ? Palette.inkMuted : Palette.inkGhost)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text(verbatim: row.phase.label)
+                .font(.atlas(.serif, 16.5, weight: row.isCurrent ? .semibold : .regular))
+                .foregroundStyle(row.done || row.isCurrent ? Palette.ink : Palette.inkGhost)
             Spacer(minLength: 0)
-            if row.isCurrent {
+            if let reading {
+                Kicker("\(reading.read) de \(reading.total) lidas", tint: Palette.inkMuted)
+            } else if row.isCurrent {
                 Kicker("próximo", tint: model.state.color)
             } else if row.done {
-                Kicker("refazer", tint: NodeState.mastered.color)
+                Kicker("refazer", tint: Palette.inkGhost)
             }
         }
         .frame(minHeight: 46)

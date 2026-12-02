@@ -71,25 +71,46 @@ final class NodeDetailViewModel {
         return owed
     }
 
-    /// This node's own cards — what "Revisar agora" can honestly promise.
-    private var nodeCards: [StoredCard] { store.cards.filter { $0.nodeId == node.id } }
-    var hasDueCard: Bool { dueCount > 0 }
-    /// The cards the "Guardar" pass kept, and how many of them are due — two
-    /// readings, shown apart: a kept deck is not a deck owed today.
-    var cardCount: Int { nodeCards.count }
-    var dueCount: Int { AtlasStore.due(nodeCards) }
+    /// The gap sub-concepts split out of this node's failures, still open
+    /// (`openGapIds`). Kept apart from what it unlocks.
+    var openGaps: [(ConceptNode, NodeState)] {
+        let shown = store.display, index = store.graph.byId
+        return store.graph.edges
+            .compactMap { $0.from == node.id ? index[$0.to] : nil }
+            .filter { $0.gap == true }
+            .map { ($0, shown[$0.id] ?? .unknown) }
+    }
 
-    /// Where a learned concept's button walks on to: the first concept it
-    /// unlocks that is open to start or under way. A deeper level hangs off
-    /// its base by a solid edge too, but it is the level row's quiet offer,
-    /// never the walk-on (`nextStopOf` over `neighboursOf`).
-    var walkOn: ConceptNode? {
-        guard state == .mastered else { return nil }
+    /// What this node unlocks (`neighboursOf`): solid edges out, never a gap
+    /// child and never a deeper level — a level is the level row's quiet offer.
+    var dependents: [(ConceptNode, NodeState)] {
         let shown = store.display, index = store.graph.byId
         return store.graph.edges
             .filter { $0.from == node.id && !$0.dashed && baseIdOf($0.to) == $0.to }
             .compactMap { index[$0.to] }
-            .first { $0.gap != true && (shown[$0.id] == .frontier || shown[$0.id] == .learning) }
+            .filter { $0.gap != true }
+            .map { ($0, shown[$0.id] ?? .unknown) }
+    }
+
+    /// Where a learned concept's button walks on to: the first concept it
+    /// unlocks that is open to start or under way (`nextStopOf`).
+    var walkOn: ConceptNode? {
+        guard state == .mastered else { return nil }
+        return dependents.first { $0.1 == .frontier || $0.1 == .learning }?.0
+    }
+
+    /// A finished ladder that open gaps hold off green: the button opens one.
+    var gapCta: ConceptNode? {
+        guard state == .learning, primaryPhase(plan, done, state: state) == nil else { return nil }
+        return openGaps.first?.0
+    }
+
+    /// A reading pass opened and left part-way: sections read of sections
+    /// there are (`readingProgress`). Nil once finished, or never begun.
+    var reading: (read: Int, total: Int)? {
+        guard let p = store.reading(node.id), !p.finished, p.total > 0 else { return nil }
+        let total = max(p.total, p.idx + 1)
+        return (min(p.idx + 1, total), total)
     }
 
     // MARK: Levels (`DepthLevels`)
@@ -108,7 +129,7 @@ final class NodeDetailViewModel {
     }
     func isMastered(_ level: ConceptNode) -> Bool { store.display[level.id] == .mastered }
 
-    /// "Subir de nível": hang the next level beside its base (`spawnDepth`)
+    /// "Ir mais fundo": hang the next level beside its base (`spawnDepth`)
     /// and hand it back for the same entry the map's CTA uses — the session
     /// asks the node's own plan what it owes. The graph write persists it.
     func goDeeper() -> ConceptNode? {
@@ -117,24 +138,13 @@ final class NodeDetailViewModel {
         return spawned.node
     }
 
-    /// When this concept next comes back for review, if it has a card scheduled.
-    var nextReview: String? {
-        guard state == .mastered, !hasDueCard else { return nil }
-        let dates = nodeCards.compactMap { card -> Date? in
-            guard case .string(let due)? = card.fsrs.fields?["due"] else { return nil }
-            return ISODate.parse(due)
-        }
-        guard let next = dates.min() else { return nil }
-        let when = next.formatted(.relative(presentation: .named))
-        return String(localized: "Próxima revisão \(when).")
-    }
-
     /// The web's five verbs, not one — a Shaky node whose last application
-    /// *failed* is not being invited to "Começar" (`NodeDetail.tsx:54-60`).
+    /// *failed* is not being invited to "Começar" (`NodeDetail.tsx`).
     var actionTitle: LocalizedStringKey {
         // A part-read node's primary action is to get back into the reading,
-        // not to start something new.
-        if state == .learning, store.reading(node.id)?.finished == false { return "Retomar a leitura" }
+        // whatever its state, not to start something new.
+        if reading != nil { return "Retomar a leitura" }
+        if let gapCta { return "Fechar lacuna · \(gapCta.label)" }
         // A concept just learned walks on to what it opened.
         if let walkOn { return "Próxima parada · \(walkOn.label) →" }
         return switch state {
@@ -151,7 +161,9 @@ final class NodeDetailViewModel {
         }
     }
     var actionTint: Color {
-        isGap ? NodeState.gap.color : walkOn != nil ? Palette.accent : (action?.tint ?? Palette.inkGhost)
+        isGap ? NodeState.gap.color
+            : walkOn != nil || gapCta != nil ? Palette.accent
+            : (action?.tint ?? Palette.inkGhost)
     }
 
     /// One row of the spiral, prepared here rather than mapped per redraw.
@@ -175,7 +187,7 @@ final class NodeDetailViewModel {
             // drawer offers, so a phase closed out of order showed as still
             // owed, which is the one thing the record exists to settle. Retido
             // is the exception it always was: review history closes it.
-            let done = phase == .retain ? reviewed : finished.contains(phase)
+            let done = current >= 0 && (phase == .retain ? reviewed : finished.contains(phase))
             let isCurrent = index == current
             return PhaseRow(
                 phase: phase, done: done, isCurrent: isCurrent,
@@ -190,7 +202,7 @@ final class NodeDetailViewModel {
     private var skipRaw: Phase?
     private var skipUnder: NodeState?
     /// A phase tapped ahead of the one the node is owed, waiting on the nudge.
-    /// Dropped when the state moves under it — `NodeDetail.tsx:199` resets on
+    /// Dropped when the state moves under it — `NodeDetail.tsx` resets on
     /// exactly the same change, and a nudge about a phase you no longer owe is
     /// a question about nothing.
     var pendingSkip: Phase? {
@@ -198,16 +210,34 @@ final class NodeDetailViewModel {
         set { skipRaw = newValue; skipUnder = state }
     }
 
-    /// Why this node is Instável, in its own words. Nil for every other state —
-    /// and for a Shaky node written before the reason was recorded, where the
-    /// honest answer is to say nothing rather than to guess at a moment.
-    var shakyLine: LocalizedStringKey? {
-        guard state == .shaky else { return nil }
-        // The gate the line sends them back to is the one its CTA opens.
-        return store.shakyReasons[node.id]?.line(gate: proofGate(plan))
+    /// What the summary box says when the concept has no sentence of its own:
+    /// why it is Instável, or what the state means (`stateConfidence`). A
+    /// Shaky node written before its reason was recorded reads as a failed
+    /// application, as on the web.
+    var stateLine: LocalizedStringKey {
+        switch state {
+        case .shaky: (store.shakyReasons[node.id] ?? .crucibleFail).line(gate: proofGate(plan))
+        case .mastered: "Compreendido, retido e aplicado em um contexto novo. Isso é domínio de verdade — mantenha-o vivo na Revisão."
+        case .frontier: "Pré-requisitos cumpridos. Esta é sua fronteira — o lugar certo para começar. Comece com uma leitura curta no Consume."
+        case .learning: "A compreensão está se formando. Ensine de volta em seguida para revelar as partes que você ainda está enrolando."
+        case .unknown: "Bloqueado. Resolva os pré-requisitos abaixo e isso se acende na sua fronteira."
+        case .gap: "Originado de uma falha detectada. Uma passagem Socrática direcionada fecha só esse subponto."
+        }
     }
 
+    /// The words on the edges, per domain (`edgeLabel`): a map read in time
+    /// says what led here; a craft says what to finish first.
+    var edgeLabels: (back: LocalizedStringKey, forward: LocalizedStringKey) {
+        switch node.domain {
+        case .interpretive: ("O que levou até aqui", "No que isso deu")
+        case .craft: ("Termine isso antes", "Depois vem")
+        default: (isLocked ? "Aprenda isso primeiro" : "Pré-requisitos", "Desbloqueia")
+        }
+    }
+
+    /// A gap's own parent is not its prerequisite: it is "Originado de".
     var prerequisites: [(ConceptNode, NodeState)] {
+        guard !isGap else { return [] }
         let shown = store.display
         return store.graph.prerequisites(of: node.id).map { ($0, shown[$0.id] ?? .unknown) }
     }
@@ -223,28 +253,22 @@ final class NodeDetailViewModel {
 
     var headline: LocalizedStringKey { state.headline }
 
-    /// "Meta: dominar · Difícil · ~38 min restantes" — the bar the node is held
-    /// to, named as a goal rather than a bare verb, its difficulty and the work
-    /// it still owes (`settlementLine` / `minutesLine` on the web).
-    /// Nil on a gap: a sub-point of its parent has no rank or relief of its own.
-    var cost: String? {
-        guard !isGap else { return nil }
-        let owed = state == .mastered ? 0 : node.minutesLeft(done)
+    /// "Cidade · Nas colinas" — the node's two axes in atlas words, set after
+    /// the state in the drawer's kicker (`withSettlement`). Nil on a gap: a
+    /// sub-point of its parent has no rank or relief of its own.
+    var settlement: String? {
+        guard node.gap != true else { return nil }
+        let rank = switch node.importance ?? .core {
+        case .core: String(localized: "Cidade")
+        case .working: String(localized: "Vila")
+        case .peripheral: String(localized: "Aldeia")
+        }
         let relief = switch node.difficulty ?? .medium {
-        case .easy: String(localized: "Fácil")
-        case .medium: String(localized: "Média")
-        case .hard: String(localized: "Difícil")
+        case .easy: String(localized: "Planície")
+        case .medium: String(localized: "Nas colinas")
+        case .hard: String(localized: "Nas montanhas")
         }
-        let bar = switch node.importance ?? .core {
-        case .core: String(localized: "Meta: dominar")
-        case .working: String(localized: "Meta: usar")
-        case .peripheral: String(localized: "Meta: reconhecer")
-        }
-        return [
-            bar,
-            relief,
-            owed > 0 ? String(localized: "~\(owed) min restantes") : nil,
-        ].compactMap(\.self).joined(separator: " · ")
+        return "\(rank) · \(relief)"
     }
 
     /// A reading known end to end leads with proving it (W3.4).

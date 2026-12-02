@@ -1,175 +1,22 @@
 {
   "sourceLanguage" : "pt-BR",
   "strings" : {
-    "1 cartão" : {
+    "%@ %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 card"
+            "value" : "%1$@ %2$@"
           }
         }
       }
     },
-    "Como pensar" : {
+    "%@ Tente outra resposta." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How to think it"
-          }
-        }
-      }
-    },
-    "De um a quatro conceitos · leia, explique, faça, guarde — e uma prova no fim" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "One to four concepts · read, explain, do, keep — then a mock exam"
-          }
-        }
-      }
-    },
-    "Desfeito — o cartão voltou ao que era" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Undone — the card is back as it was"
-          }
-        }
-      }
-    },
-    "Errado" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wrong"
-          }
-        }
-      }
-    },
-    "Este nó" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This node"
-          }
-        }
-      }
-    },
-    "Explicando este cartão…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Explaining this card…"
-          }
-        }
-      }
-    },
-    "Feito certo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Done right"
-          }
-        }
-      }
-    },
-    "Guardar →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep it →"
-          }
-        }
-      }
-    },
-    "Pulado" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skipped"
-          }
-        }
-      }
-    },
-    "Só ir →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Just go →"
-          }
-        }
-      }
-    },
-    "Um mapa com os quatro essenciais, agora mesmo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "One map of its four essentials, straight away."
-          }
-        }
-      }
-    },
-    "Voltar atrás na última resposta" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Take back the last answer"
-          }
-        }
-      }
-    },
-    "— %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "— %@"
-          }
-        }
-      }
-    },
-    "“%@” agora está Dominado — daqui em diante, a Revisão o mantém." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” is now Mastered — from here on, Review keeps it."
-          }
-        }
-      }
-    },
-    "“%@” está em andamento." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” is under way."
-          }
-        }
-      }
-    },
-    "“%@” ficou Instável — o mapa marca onde reforçar." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” went Shaky — the map marks where to shore it up."
+            "value" : "%@ Try another reply."
           }
         }
       }
@@ -181,6 +28,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ on %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld"
+          }
+        }
+      }
+    },
+    "%@ — tente de novo, ou mude para Alternativas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ — try again, or switch to Choices."
           }
         }
       }
@@ -207,8 +84,17 @@
         }
       }
     },
-    "%lld cartões" : {
-      "extractionState" : "stale",
+    "%lld acima" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld over"
+          }
+        }
+      }
+    },
+    "%lld cards para hoje · ~%lld min de orçamento" : {
       "localizations" : {
         "en" : {
           "variations" : {
@@ -216,13 +102,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld card"
+                  "value" : "%lld card due today · ~%lld min budget"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld cards"
+                  "value" : "%lld cards due today · ~%lld min budget"
                 }
               }
             }
@@ -234,16 +120,26 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld cartão"
+                  "value" : "%lld card para hoje · ~%lld min de orçamento"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld cartões"
+                  "value" : "%lld cards para hoje · ~%lld min de orçamento"
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld cartões novos dos conceitos mais recentes — no fim desta rodada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld new cards for your newest concepts — added to the end of this pass"
           }
         }
       }
@@ -255,6 +151,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld cards due"
+          }
+        }
+      }
+    },
+    "%lld conceitos" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld concept"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld concepts"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conceito"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conceitos"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld conceitos aguardam a primeira revisão" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld concept awaiting a first review"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld concepts awaiting a first review"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conceito aguarda a primeira revisão"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conceitos aguardam a primeira revisão"
+                }
+              }
+            }
           }
         }
       }
@@ -341,6 +317,76 @@
         }
       }
     },
+    "%lld conceitos recém-aprendidos prontos para a primeira revisão" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld newly learned concept ready for its first review"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld newly learned concepts ready for their first review"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conceito recém-aprendido pronto para a primeira revisão"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conceitos recém-aprendidos prontos para a primeira revisão"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld de %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of %lld"
+          }
+        }
+      }
+    },
+    "%lld de %lld corretas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of %lld correct"
+          }
+        }
+      }
+    },
+    "%lld de %lld lidas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld read"
+          }
+        }
+      }
+    },
     "%lld dias de sequência" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -399,13 +445,12 @@
         }
       }
     },
-    "%lld para revisar" : {
-      "extractionState" : "stale",
+    "%lld questões · %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld to review"
+            "value" : "%lld questions · %@"
           }
         }
       }
@@ -420,23 +465,12 @@
         }
       }
     },
-    "“%@” é grande — escolha uma parte para começar:" : {
+    "%lld/%lld respondidas" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” is big — pick a part to start with:"
-          }
-        }
-      }
-    },
-    "← Mapa" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "← Map"
+            "value" : "%lld/%lld answered"
           }
         }
       }
@@ -463,13 +497,22 @@
         }
       }
     },
-    "~%lld min restantes" : {
-      "extractionState" : "stale",
+    "1 cartão" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "~%lld min left"
+            "value" : "1 card"
+          }
+        }
+      }
+    },
+    "1 cartão novo dos conceitos mais recentes — no fim desta rodada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 new card for your newest concepts — added to the end of this pass"
           }
         }
       }
@@ -496,6 +539,16 @@
         }
       }
     },
+    "A compreensão está se formando. Ensine de volta em seguida para revelar as partes que você ainda está enrolando." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Understanding is forming. Teach it back next to surface the parts you're still hand-waving."
+          }
+        }
+      }
+    },
     "A execução" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -514,6 +567,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The run breaks at a step. A wrong result is a failed run of it."
+          }
+        }
+      }
+    },
+    "A fila de hoje está zerada — novos cards aparecem conforme a memória enfraquece" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's queue is clear — new cards surface as memories fade"
           }
         }
       }
@@ -540,6 +603,26 @@
         }
       }
     },
+    "A prova não chegou. Tente de novo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That paper didn't come through. Try again."
+          }
+        }
+      }
+    },
+    "A prova veio sem questões. Tente de novo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That paper came back with no questions. Try again."
+          }
+        }
+      }
+    },
     "A queda da República Romana" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -547,6 +630,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The fall of the Roman Republic"
+          }
+        }
+      }
+    },
+    "A resposta certa está marcada acima — o resumo vai lembrar desta." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The right answer is marked above — the recap will name this one."
+          }
+        }
+      }
+    },
+    "A revisar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To review"
           }
         }
       }
@@ -562,6 +665,16 @@
         }
       }
     },
+    "Abaixo de %lld%% — os conceitos abaixo são onde voltar antes da prova de verdade." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Below %lld%% — the concepts below are where to go back to before the real thing."
+          }
+        }
+      }
+    },
     "Aberto" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -573,13 +686,12 @@
         }
       }
     },
-    "abrir essa visão" : {
-      "extractionState" : "stale",
+    "Abrir no mapa →" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "open that view"
+            "value" : "Open on map →"
           }
         }
       }
@@ -649,6 +761,16 @@
         }
       }
     },
+    "Agendar reensino · continuar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schedule re-teach · continue"
+          }
+        }
+      }
+    },
     "Agora não" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -656,6 +778,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not now"
+          }
+        }
+      }
+    },
+    "Ainda não" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not quite"
           }
         }
       }
@@ -682,6 +814,36 @@
         }
       }
     },
+    "Alcançado indo mais fundo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reached by going deeper"
+          }
+        }
+      }
+    },
+    "Aldeia" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Village"
+          }
+        }
+      }
+    },
+    "Aldeia — reconheça" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Village — recognise it"
+          }
+        }
+      }
+    },
     "Alguns cartões estão prestes a esfriar — poucos minutos agora seguram o que você aprendeu." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -693,6 +855,16 @@
         }
       }
     },
+    "Alternativas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choices"
+          }
+        }
+      }
+    },
     "Analogia" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -700,6 +872,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Analogy"
+          }
+        }
+      }
+    },
+    "Antes de continuar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before you continue"
           }
         }
       }
@@ -726,17 +908,6 @@
         }
       }
     },
-    "apagar sua conta" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "delete your account"
-          }
-        }
-      }
-    },
     "Apagar tudo" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -755,6 +926,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apply"
+          }
+        }
+      }
+    },
+    "Aplicação — casos curtos para trabalhar cada conceito." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Application — short cases to work each concept on."
           }
         }
       }
@@ -781,6 +962,36 @@
         }
       }
     },
+    "Aprendendo atualmente para" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Currently learning for"
+          }
+        }
+      }
+    },
+    "Aprovado — %lld%% ou mais. O mapa se sustenta numa prova, não só nas próprias fases." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passed — at or above %lld%%. The map holds up under a paper, not only under its own phases."
+          }
+        }
+      }
+    },
+    "Arrisque primeiro — uma tentativa. Se você já sabe, esta seção se recolhe; errar faz a leitura fixar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guess first — one try. If you already have it, this section folds away; a miss makes the reading stick."
+          }
+        }
+      }
+    },
     "As notificações do Atlas estão desligadas nos Ajustes do iPhone." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -799,6 +1010,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Placing the foundations…"
+          }
+        }
+      }
+    },
+    "Atlas · aprenda qualquer coisa" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atlas · learn anything"
           }
         }
       }
@@ -869,6 +1090,16 @@
         }
       }
     },
+    "Bloqueado. Resolva os pré-requisitos abaixo e isso se acende na sua fronteira." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locked. Clear the prerequisites below and this lights up on your frontier."
+          }
+        }
+      }
+    },
     "Boa noite" : {
       "localizations" : {
         "en" : {
@@ -910,6 +1141,16 @@
         }
       }
     },
+    "Caiu %lld pontos desde a última prova (%lld%%)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Down %lld points on your last paper (%lld%%)."
+          }
+        }
+      }
+    },
     "Calibração" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -943,17 +1184,6 @@
         }
       }
     },
-    "carregar sua revisão" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "load your review"
-          }
-        }
-      }
-    },
     "Cartão %lld de %lld" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -961,6 +1191,77 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Card %lld of %lld"
+          }
+        }
+      }
+    },
+    "Cartão suspenso — ele não volta mais" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Card suspended — it won’t come up again"
+          }
+        }
+      }
+    },
+    "Cerca de %lld min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %lld min"
+          }
+        }
+      }
+    },
+    "Certeza" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certain"
+          }
+        }
+      }
+    },
+    "Cidade" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "City"
+          }
+        }
+      }
+    },
+    "Cidade — domine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "City — master it"
+          }
+        }
+      }
+    },
+    "Comece pelo problema" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start with the problem"
+          }
+        }
+      }
+    },
+    "Começar %@ →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begin %@ →"
           }
         }
       }
@@ -987,13 +1288,12 @@
         }
       }
     },
-    "Comece pelo problema" : {
-      "extractionState" : "manual",
+    "Começar: %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start with the problem"
+            "value" : "Begin: %@"
           }
         }
       }
@@ -1005,6 +1305,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "How vaccines train the immune system"
+          }
+        }
+      }
+    },
+    "Como pensar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How to think it"
           }
         }
       }
@@ -1031,6 +1341,36 @@
         }
       }
     },
+    "Compreendido, retido e aplicado em um contexto novo. Isso é domínio de verdade — mantenha-o vivo na Revisão." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Understood, retained, and applied in a novel context. This is real mastery — keep it alive in Review."
+          }
+        }
+      }
+    },
+    "Conceitos dominados" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concepts mastered"
+          }
+        }
+      }
+    },
+    "Concluir a leitura →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish the reading →"
+          }
+        }
+      }
+    },
     "Concluir e voltar ao mapa →" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1042,6 +1382,16 @@
         }
       }
     },
+    "Concluir · começar %@ →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish · begin %@ →"
+          }
+        }
+      }
+    },
     "Conferindo sua execução…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1049,17 +1399,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Checking your run…"
-          }
-        }
-      }
-    },
-    "conferir sua execução" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "checking your run"
           }
         }
       }
@@ -1152,6 +1491,16 @@
         }
       }
     },
+    "Conta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account"
+          }
+        }
+      }
+    },
     "Continente" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1163,6 +1512,16 @@
         }
       }
     },
+    "Continentes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continents"
+          }
+        }
+      }
+    },
     "Continuar · %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1170,6 +1529,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continue · %@"
+          }
+        }
+      }
+    },
+    "Continuar: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue: %@"
           }
         }
       }
@@ -1218,17 +1587,6 @@
         }
       }
     },
-    "criar o continente" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "create the continent"
-          }
-        }
-      }
-    },
     "Criar uma conta" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1269,6 +1627,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Review schedule"
+          }
+        }
+      }
+    },
+    "Curto, vencível, e acendeu alguma coisa — a sensação que te traz de volta amanhã. O FSRS já agendou cada cartão para seu próximo momento ideal." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Short, winnable, and it lit something up — the feeling that pulls you back tomorrow. FSRS has already scheduled every card for its next optimal moment."
           }
         }
       }
@@ -1336,6 +1704,36 @@
         }
       }
     },
+    "De um a quatro conceitos · leia, explique, faça, guarde — e uma prova no fim" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One to four concepts · read, explain, do, keep — then a mock exam"
+          }
+        }
+      }
+    },
+    "Depois vem" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then comes"
+          }
+        }
+      }
+    },
+    "Desbloqueia" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlocks"
+          }
+        }
+      }
+    },
     "Desconhecido" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1380,6 +1778,17 @@
         }
       }
     },
+    "Desfazer o continente" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dissolve the continent"
+          }
+        }
+      }
+    },
     "Desfazer “%@”?" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1391,24 +1800,22 @@
         }
       }
     },
-    "desfazer o continente" : {
-      "extractionState" : "stale",
+    "Desfeito — o cartão voltou ao que era" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "dissolve the continent"
+            "value" : "Undone — the card is back as it was"
           }
         }
       }
     },
-    "Desfazer o continente" : {
-      "extractionState" : "stale",
+    "Dia seguido" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dissolve the continent"
+            "value" : "Day streak"
           }
         }
       }
@@ -1424,13 +1831,22 @@
         }
       }
     },
-    "dias seguidos" : {
-      "extractionState" : "stale",
+    "Dias seguidos" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "day streak"
+            "value" : "Day streak"
+          }
+        }
+      }
+    },
+    "Dificuldade" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Difficulty"
           }
         }
       }
@@ -1479,6 +1895,16 @@
         }
       }
     },
+    "Ditado desligado — só digitação" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictation off — typing only"
+          }
+        }
+      }
+    },
     "Ditado indisponível neste idioma ou sem conexão." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1490,6 +1916,16 @@
         }
       }
     },
+    "Ditado ligado — microfone em toda caixa de resposta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictation on — a mic on every answer box"
+          }
+        }
+      }
+    },
     "Ditar resposta" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1497,6 +1933,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dictate answer"
+          }
+        }
+      }
+    },
+    "Do mapa dominado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map mastered"
           }
         }
       }
@@ -1519,6 +1965,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wrong email or password."
+          }
+        }
+      }
+    },
+    "Editar perfil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit profile"
           }
         }
       }
@@ -1551,6 +2007,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "English"
+          }
+        }
+      }
+    },
+    "Entendida como:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read as:"
           }
         }
       }
@@ -1643,6 +2109,46 @@
         }
       }
     },
+    "Enviar a execução →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Submit the run →"
+          }
+        }
+      }
+    },
+    "Enviar resposta →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Submit answer →"
+          }
+        }
+      }
+    },
+    "Errado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wrong"
+          }
+        }
+      }
+    },
+    "Errado ou inútil? Tire-o da rotação" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wrong or useless? Take it out of rotation"
+          }
+        }
+      }
+    },
     "Escolha a leitura deste mapa" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1661,6 +2167,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hide the legend"
+          }
+        }
+      }
+    },
+    "Escrevendo a próxima questão…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing the next question…"
           }
         }
       }
@@ -1709,6 +2225,16 @@
         }
       }
     },
+    "Escrevendo sua prova…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing your paper…"
+          }
+        }
+      }
+    },
     "Escrevendo…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1727,17 +2253,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Write"
-          }
-        }
-      }
-    },
-    "escrever sua leitura" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "write your reading"
           }
         }
       }
@@ -1786,13 +2301,12 @@
         }
       }
     },
-    "essencial" : {
-      "extractionState" : "stale",
+    "Este nó" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "load-bearing"
+            "value" : "This node"
           }
         }
       }
@@ -1830,24 +2344,12 @@
         }
       }
     },
-    "Excluir “%@”?" : {
-      "extractionState" : "manual",
+    "Excluir conta e todos os dados" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exclude “%@”?"
-          }
-        }
-      }
-    },
-    "excluir esse mapa" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "exclude this map"
+            "value" : "Delete account & all data"
           }
         }
       }
@@ -1858,6 +2360,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exclude this topic"
+          }
+        }
+      }
+    },
+    "Excluir “%@”?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exclude “%@”?"
           }
         }
       }
@@ -1895,6 +2408,16 @@
         }
       }
     },
+    "Execute neste caso, do jeito que você faria de verdade." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carry it out on this case, the way you would for real."
+          }
+        }
+      }
+    },
     "Exemplo" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1928,6 +2451,26 @@
         }
       }
     },
+    "Explicando este cartão…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explaining this card…"
+          }
+        }
+      }
+    },
+    "Explicar isto →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explain this →"
+          }
+        }
+      }
+    },
     "Explicar por quê" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1935,6 +2478,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Explain why"
+          }
+        }
+      }
+    },
+    "Explicar · aparte rápido" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explain · quick aside"
           }
         }
       }
@@ -1950,13 +2503,32 @@
         }
       }
     },
-    "Fácil" : {
-      "extractionState" : "stale",
+    "Exportar cartões · baralho completo com cronograma (JSON)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Easy"
+            "value" : "Export cards · full deck with scheduling (JSON)"
+          }
+        }
+      }
+    },
+    "Exportar cartões · importável no Anki (CSV)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export cards · Anki-importable (CSV)"
+          }
+        }
+      }
+    },
+    "Exportar mapa · nós, conexões e domínio (JSON)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export map · nodes, edges & mastery states (JSON)"
           }
         }
       }
@@ -1983,6 +2555,16 @@
         }
       }
     },
+    "Falta um passo de que a execução precisa." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The run is missing a step it needs."
+          }
+        }
+      }
+    },
     "Fazer %@ primeiro" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1994,6 +2576,36 @@
         }
       }
     },
+    "Fechar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "Fechar lacuna · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close gap · %@"
+          }
+        }
+      }
+    },
+    "Feito certo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done right"
+          }
+        }
+      }
+    },
     "Fila limpa" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2001,6 +2613,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Queue clear"
+          }
+        }
+      }
+    },
+    "Fila zerada. Você terminou num nó verde." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Queue clear. You ended on a green node."
           }
         }
       }
@@ -2027,6 +2649,17 @@
         }
       }
     },
+    "Fácil" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Easy"
+          }
+        }
+      }
+    },
     "Gerando seu mapa" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2034,6 +2667,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Generating your map"
+          }
+        }
+      }
+    },
+    "Gerar meu simulado →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write my exam →"
+          }
+        }
+      }
+    },
+    "Guardar →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep it →"
+          }
+        }
+      }
+    },
+    "Hoje" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
           }
         }
       }
@@ -2070,6 +2733,16 @@
         }
       }
     },
+    "Ideia central" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takeaway"
+          }
+        }
+      }
+    },
     "Idioma" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2092,13 +2765,12 @@
         }
       }
     },
-    "Início" : {
-      "extractionState" : "stale",
+    "Igual à sua última prova (%lld%%)." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Home"
+            "value" : "Same as your last paper (%lld%%)."
           }
         }
       }
@@ -2110,6 +2782,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shaky"
+          }
+        }
+      }
+    },
+    "Interesses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interests"
+          }
+        }
+      }
+    },
+    "Interesses — usados para analogias e exemplos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interests — used for analogies & examples"
+          }
+        }
+      }
+    },
+    "Início" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home"
+          }
+        }
+      }
+    },
+    "Ir mais fundo · Nível %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go deeper · Level %@"
           }
         }
       }
@@ -2158,6 +2871,16 @@
         }
       }
     },
+    "Isso foi %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That was %@."
+          }
+        }
+      }
+    },
     "Já confirmei — entrar" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2180,6 +2903,16 @@
         }
       }
     },
+    "Já sei isso →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I know this →"
+          }
+        }
+      }
+    },
     "Já tem uma conta? %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2198,6 +2931,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gap"
+          }
+        }
+      }
+    },
+    "Lacunas abertas · geradas por falhas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open gaps · spawned from failures"
+          }
+        }
+      }
+    },
+    "Leitura em voz alta desligada — a leitura fica em silêncio" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read aloud off — the reading stays silent"
+          }
+        }
+      }
+    },
+    "Leitura em voz alta ligada — as seções do Consume podem ser ouvidas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read aloud on — Consume sections can be spoken"
           }
         }
       }
@@ -2234,6 +2997,16 @@
         }
       }
     },
+    "Lendo o trecho…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the passage…"
+          }
+        }
+      }
+    },
     "Lendo sua resposta…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2256,28 +3029,6 @@
         }
       }
     },
-    "ler esse arquivo" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "read that file"
-          }
-        }
-      }
-    },
-    "ler esta seção em voz alta" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "read this section aloud"
-          }
-        }
-      }
-    },
     "Lido pela %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2296,6 +3047,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clear"
+          }
+        }
+      }
+    },
+    "Mais detalhe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More detail"
           }
         }
       }
@@ -2333,6 +3094,16 @@
         }
       }
     },
+    "Mapa concluído" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map complete"
+          }
+        }
+      }
+    },
     "Mapa revisado" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2351,6 +3122,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reviewed map — a person checked it"
+          }
+        }
+      }
+    },
+    "Mapas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maps"
           }
         }
       }
@@ -2377,13 +3158,12 @@
         }
       }
     },
-    "Média" : {
-      "extractionState" : "stale",
+    "Melhor %lld%% · Última %lld%% · aprovação %lld%%" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Medium"
+            "value" : "Best %lld%% · Last %lld%% · pass %lld%%"
           }
         }
       }
@@ -2399,35 +3179,12 @@
         }
       }
     },
-    "Meta: dominar" : {
-      "extractionState" : "stale",
+    "Meta diária, lembretes, voz, andaimes de apoio" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Goal: master"
-          }
-        }
-      }
-    },
-    "Meta: reconhecer" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Goal: recognise"
-          }
-        }
-      }
-    },
-    "Meta: usar" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Goal: use"
+            "value" : "Daily target, reminders, voice, scaffolding"
           }
         }
       }
@@ -2454,50 +3211,6 @@
         }
       }
     },
-    "montar a explicação" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "draft the explanation"
-          }
-        }
-      }
-    },
-    "montar o caso" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "setting the case"
-          }
-        }
-      }
-    },
-    "montar seu mapa" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "build your map"
-          }
-        }
-      }
-    },
-    "montar sua revisão" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "build your review"
-          }
-        }
-      }
-    },
     "Mostrar a legenda" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2505,6 +3218,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show the legend"
+          }
+        }
+      }
+    },
+    "Mostrar resposta · qual a sua certeza?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show answer · how sure are you?"
           }
         }
       }
@@ -2520,13 +3243,32 @@
         }
       }
     },
-    "mover esse mapa" : {
-      "extractionState" : "stale",
+    "Mostrar seção completa →" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "move this map"
+            "value" : "Show full section →"
+          }
+        }
+      }
+    },
+    "Mudar resposta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change answer"
+          }
+        }
+      }
+    },
+    "Mudar tamanho ou dificuldade" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change size or difficulty"
           }
         }
       }
@@ -2542,6 +3284,27 @@
         }
       }
     },
+    "Média" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        }
+      }
+    },
+    "Na fronteira" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the frontier"
+          }
+        }
+      }
+    },
     "Nada para revisar ainda. Aprenda um conceito e ele volta aqui." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2553,6 +3316,16 @@
         }
       }
     },
+    "Nada pendente ainda" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing due yet"
+          }
+        }
+      }
+    },
     "Nada vencendo agora. Suas memórias ainda estão firmes." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2560,6 +3333,120 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nothing due right now. Your memories are still holding."
+          }
+        }
+      }
+    },
+    "Nas colinas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the hills"
+          }
+        }
+      }
+    },
+    "Nas montanhas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the mountains"
+          }
+        }
+      }
+    },
+    "Nenhum texto nesse arquivo — um PDF escaneado é só imagem. O tópico digitado ainda funciona." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No text in that file — a scanned PDF is only images. The typed topic still works."
+          }
+        }
+      }
+    },
+    "Nenhuma das alternativas — vai contar como erro." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None of the choices — this will count as a miss."
+          }
+        }
+      }
+    },
+    "No que isso deu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What it led to"
+          }
+        }
+      }
+    },
+    "Nome do continente" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continent name"
+          }
+        }
+      }
+    },
+    "Nova prova, mesmas configurações" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New paper, same settings"
+          }
+        }
+      }
+    },
+    "Novo continente…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New continent…"
+          }
+        }
+      }
+    },
+    "Novo no Atlas? %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New to Atlas? %@"
+          }
+        }
+      }
+    },
+    "Novos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New"
+          }
+        }
+      }
+    },
+    "Não consegui responder essa." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t answer that one."
           }
         }
       }
@@ -2608,6 +3495,16 @@
         }
       }
     },
+    "Não conseguimos ler sua resposta — tente de novo, ou mude para Alternativas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn't read your answer — try again, or switch to Choices."
+          }
+        }
+      }
+    },
     "Não conseguimos salvar a senha agora. Tente de novo." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2652,12 +3549,22 @@
         }
       }
     },
-    "Progresso não salvo · tentando de novo" : {
+    "Não sabe o que perguntar?" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Progress not saved · retrying"
+            "value" : "Not sure what to ask?"
+          }
+        }
+      }
+    },
+    "Não sei" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not sure"
           }
         }
       }
@@ -2684,46 +3591,42 @@
         }
       }
     },
-    "Nenhum texto nesse arquivo — um PDF escaneado é só imagem. O tópico digitado ainda funciona." : {
-      "extractionState" : "stale",
+    "Níveis" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No text in that file — a scanned PDF is only images. The typed topic still works."
+            "value" : "Levels"
           }
         }
       }
     },
-    "Nome do continente" : {
-      "extractionState" : "stale",
+    "Nível %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Continent name"
+            "value" : "Level %@"
           }
         }
       }
     },
-    "Novo continente…" : {
-      "extractionState" : "stale",
+    "Nível de prova — vários passos, casos novos, conceitos combinados." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New continent…"
+            "value" : "Exam-grade — multi-step, unfamiliar cases, concepts combined."
           }
         }
       }
     },
-    "Novo no Atlas? %@" : {
-      "extractionState" : "stale",
+    "O FSRS prevê a lembrança de cada cartão e o mostra no seu espaçamento ideal — não em passos fixos do SM-2." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New to Atlas? %@"
+            "value" : "FSRS predicts recall per card and surfaces each at its optimal spacing — not fixed SM-2 steps."
           }
         }
       }
@@ -2735,17 +3638,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The case"
-          }
-        }
-      }
-    },
-    "O círculo que pulsa é por onde começar. Discos menores, com o nome em itálico, são conceitos para usar ou só reconhecer — não para dominar." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The pulsing circle is where to start. Smaller discs with italic names are concepts to use or just recognise — not to master."
           }
         }
       }
@@ -2772,6 +3664,16 @@
         }
       }
     },
+    "O gabarito" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The key"
+          }
+        }
+      }
+    },
     "O mapa, seus estados de domínio, seus cartões e tudo que foi gerado para ele são apagados. Sua sequência permanece. Não dá para desfazer." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2779,6 +3681,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The map, its mastery states, its cards and everything generated for it are deleted. Your streak stays. This can't be undone."
+          }
+        }
+      }
+    },
+    "O próximo conceito que você está pronto para aprender em %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The next concept you're ready to learn in %@."
           }
         }
       }
@@ -2815,6 +3727,26 @@
         }
       }
     },
+    "O que levou até aqui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What led here"
+          }
+        }
+      }
+    },
+    "O que não ficou claro? Pergunte com suas palavras…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What didn’t land? Ask in your own words…"
+          }
+        }
+      }
+    },
     "O que seu ouvinte vai entender errado" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2822,6 +3754,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What your listener will get wrong"
+          }
+        }
+      }
+    },
+    "O que você leva daqui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you took away"
           }
         }
       }
@@ -2848,13 +3790,22 @@
         }
       }
     },
-    "Ocultar senha" : {
-      "extractionState" : "stale",
+    "O que você responderia?…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hide password"
+            "value" : "What would you say back to them?…"
+          }
+        }
+      }
+    },
+    "O resto desta prova não chegou — ela tem %lld questões." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The rest of this paper didn't come through — it is %lld questions long."
           }
         }
       }
@@ -2866,6 +3817,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
+          }
+        }
+      }
+    },
+    "Ocultar senha" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide password"
           }
         }
       }
@@ -2910,6 +3872,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spawned from"
+          }
+        }
+      }
+    },
+    "Originado de uma falha detectada. Uma passagem Socrática direcionada fecha só esse subponto." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spawned from a detected failure. A targeted Socratic pass closes just this sub-point."
+          }
+        }
+      }
+    },
+    "Orçamento de hoje" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today’s budget"
           }
         }
       }
@@ -2969,13 +3951,13 @@
         }
       }
     },
-    "País" : {
+    "PDF ou ementa" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Country"
+            "value" : "PDF or outline"
           }
         }
       }
@@ -3013,13 +3995,13 @@
         }
       }
     },
-    "PDF ou ementa" : {
+    "País" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PDF or outline"
+            "value" : "Country"
           }
         }
       }
@@ -3068,6 +4050,66 @@
         }
       }
     },
+    "Perguntar de novo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask again"
+          }
+        }
+      }
+    },
+    "Perguntar sobre esta seção →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask about this section →"
+          }
+        }
+      }
+    },
+    "Perguntar →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask →"
+          }
+        }
+      }
+    },
+    "Planície" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lowland"
+          }
+        }
+      }
+    },
+    "Por conceito · os mais fracos primeiro" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By concept · weakest first"
+          }
+        }
+      }
+    },
+    "Por onde começo?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where do I start?"
+          }
+        }
+      }
+    },
     "Por que é tentador" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3086,17 +4128,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Portuguese"
-          }
-        }
-      }
-    },
-    "Pré-requisitos" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prerequisites"
           }
         }
       }
@@ -3123,6 +4154,16 @@
         }
       }
     },
+    "Privacidade e dados" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy & data"
+          }
+        }
+      }
+    },
     "Progresso" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3134,24 +4175,63 @@
         }
       }
     },
-    "Próxima revisão %@." : {
-      "extractionState" : "stale",
+    "Progresso não salvo · tentando de novo" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Next review %@."
+            "value" : "Progress not saved · retrying"
           }
         }
       }
     },
-    "próximo" : {
+    "Pronto — voltar ao mapa →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done — back to the map →"
+          }
+        }
+      }
+    },
+    "Pré-requisitos" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "next"
+            "value" : "Prerequisites"
+          }
+        }
+      }
+    },
+    "Pré-requisitos cumpridos. Esta é sua fronteira — o lugar certo para começar. Comece com uma leitura curta no Consume." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prerequisites met. This is your edge — the right place to start. Begin with a short Consume pass."
+          }
+        }
+      }
+    },
+    "Próxima parada · %@ →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next stop · %@ →"
+          }
+        }
+      }
+    },
+    "Próxima questão →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next question →"
           }
         }
       }
@@ -3178,6 +4258,16 @@
         }
       }
     },
+    "Pulado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skipped"
+          }
+        }
+      }
+    },
     "Pular para %@ →" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3185,6 +4275,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Skip to %@ →"
+          }
+        }
+      }
+    },
+    "Pular — já sei isso" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip — I know this"
+          }
+        }
+      }
+    },
+    "Quase certo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fairly sure"
+          }
+        }
+      }
+    },
+    "Questão %lld de %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Question %lld of %lld"
+          }
+        }
+      }
+    },
+    "Questões" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questions"
+          }
+        }
+      }
+    },
+    "Quão seguro você está dessa resposta?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How sure are you of that answer?"
           }
         }
       }
@@ -3200,6 +4340,16 @@
         }
       }
     },
+    "Reconhecimento — o que é cada conceito e quando se aplica." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recognition — what each concept is and when it applies."
+          }
+        }
+      }
+    },
     "Recordar" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3207,6 +4357,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recall"
+          }
+        }
+      }
+    },
+    "Reensinar agora →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Re-teach now →"
           }
         }
       }
@@ -3233,13 +4393,12 @@
         }
       }
     },
-    "refazer" : {
-      "extractionState" : "stale",
+    "Registrar resposta →" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "redo"
+            "value" : "Record answer →"
           }
         }
       }
@@ -3251,17 +4410,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rename"
-          }
-        }
-      }
-    },
-    "renomear o continente" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "rename the continent"
           }
         }
       }
@@ -3299,6 +4447,66 @@
         }
       }
     },
+    "Responda com o que você acabou de ler — uma tentativa, e a leitura segue." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer from what you just read — one try, then the reading goes on."
+          }
+        }
+      }
+    },
+    "Responda com suas próprias palavras…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer in your own words…"
+          }
+        }
+      }
+    },
+    "Responder →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Say it →"
+          }
+        }
+      }
+    },
+    "Resposta correta: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correct answer: %@"
+          }
+        }
+      }
+    },
+    "Resultado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Result"
+          }
+        }
+      }
+    },
+    "Retain · Revisão" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retain · Review"
+          }
+        }
+      }
+    },
     "Retido · revisão" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3317,6 +4525,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resume reading"
+          }
+        }
+      }
+    },
+    "Revisar agora" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review now"
+          }
+        }
+      }
+    },
+    "Revisar no momento certo para não esquecer" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review at the right moment so it sticks"
+          }
+        }
+      }
+    },
+    "Revisar →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review →"
           }
         }
       }
@@ -3342,24 +4582,34 @@
         }
       }
     },
-    "Revisar agora" : {
-      "extractionState" : "stale",
+    "Revisão de hoje · %lld min" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Review now"
+            "value" : "Today’s review · %lld min"
           }
         }
       }
     },
-    "Revisar no momento certo para não esquecer" : {
+    "SUBESTIMA" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Review at the right moment so it sticks"
+            "value" : "UNDERRATES"
+          }
+        }
+      }
+    },
+    "SUPERESTIMA" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OVERRATES"
           }
         }
       }
@@ -3419,24 +4669,22 @@
         }
       }
     },
-    "Seção %lld" : {
-      "extractionState" : "manual",
+    "Seguir a escada" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Section %lld"
+            "value" : "Walk the ladder"
           }
         }
       }
     },
-    "Seção %lld de %lld" : {
-      "extractionState" : "manual",
+    "Seguir a escada · %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Section %lld of %lld"
+            "value" : "Walk the ladder · %@"
           }
         }
       }
@@ -3496,6 +4744,16 @@
         }
       }
     },
+    "Sessão · Consume — concluída" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session · Consume — complete"
+          }
+        }
+      }
+    },
     "Seu mapa não ficou pronto. Tente de novo." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3551,6 +4809,16 @@
         }
       }
     },
+    "Seu palpite acertou, mas sem certeza — leia para ter certeza" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your guess was right, but you weren't sure — read it to be sure"
+          }
+        }
+      }
+    },
     "Seu palpite antes da leitura errou — a resposta está aqui" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3594,13 +4862,54 @@
         }
       }
     },
-    "Só PDF ou texto simples — ou cole o sumário direto como seu tópico." : {
-      "extractionState" : "stale",
+    "Seção %lld" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PDF or plain text only — or paste the contents straight in as your topic."
+            "value" : "Section %lld"
+          }
+        }
+      }
+    },
+    "Seção %lld de %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section %lld of %lld"
+          }
+        }
+      }
+    },
+    "Seções lidas: %lld · ~%lld min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sections read: %lld · ~%lld min"
+          }
+        }
+      }
+    },
+    "Simulado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mock exam"
+          }
+        }
+      }
+    },
+    "Sobre esta seção" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About this section"
           }
         }
       }
@@ -3612,6 +4921,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your confidence against what you deliver"
+          }
+        }
+      }
+    },
+    "Sua escolha:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your choice:"
           }
         }
       }
@@ -3633,6 +4952,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your frontier"
+          }
+        }
+      }
+    },
+    "Sua meta diária, em minutos. A fila traz todos os cartões vencidos — pare quando quiser; o que ficar continua vencido para a próxima vez." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your daily goal, in minutes. The deck is every card due — stop whenever you like; what you leave stays due for next time."
           }
         }
       }
@@ -3659,6 +4988,36 @@
         }
       }
     },
+    "Sua resposta, com suas palavras…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your answer, in your own words…"
+          }
+        }
+      }
+    },
+    "Sua resposta: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your answer: %@"
+          }
+        }
+      }
+    },
+    "Sua resposta: Nenhuma alternativa correspondente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your answer: No matching choice"
+          }
+        }
+      }
+    },
     "Sua sessão expirou — entre de novo para %@." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3670,35 +5029,73 @@
         }
       }
     },
-    "SUBESTIMA" : {
-      "extractionState" : "stale",
+    "Suas palavras" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "UNDERRATES"
+            "value" : "Own words"
           }
         }
       }
     },
-    "SUPERESTIMA" : {
-      "extractionState" : "stale",
+    "Suas provas neste mapa" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OVERRATES"
+            "value" : "Your papers on this map"
           }
         }
       }
     },
-    "temas de finanças, direito e impostos usam as regras dele" : {
+    "Subiu %lld pontos desde a última prova (%lld%%)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up %lld points on your last paper (%lld%%)."
+          }
+        }
+      }
+    },
+    "Suspender cartão" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suspend card"
+          }
+        }
+      }
+    },
+    "Só PDF ou texto simples — ou cole o sumário direto como seu tópico." : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "money, law and tax topics use its rules"
+            "value" : "PDF or plain text only — or paste the contents straight in as your topic."
+          }
+        }
+      }
+    },
+    "Só estes passos precisam de ajuste — corrija ou complete e envie de novo: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only these steps need work — fix or add them, then submit again: %@."
+          }
+        }
+      }
+    },
+    "Só ir →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Just go →"
           }
         }
       }
@@ -3769,6 +5166,26 @@
         }
       }
     },
+    "Terminar simulado →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish exam →"
+          }
+        }
+      }
+    },
+    "Termine isso antes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish first"
+          }
+        }
+      }
+    },
     "Terra inexplorada" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3787,6 +5204,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Territory mastered"
+          }
+        }
+      }
+    },
+    "Teste o mapa inteiro com um simulado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test the whole map with a mock exam"
+          }
+        }
+      }
+    },
+    "Todo conceito em %@ já foi aprendido ou está em andamento." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every concept in %@ is learned or under way."
+          }
+        }
+      }
+    },
+    "Todos os conceitos deste mapa estão dominados. Faça uma prova sobre os %lld — responda com suas palavras ou escolha entre as alternativas, e veja o gabarito só no fim." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every concept on this map is mastered. Sit a paper across all %lld of them — answer in your own words or pick from the choices, and see the key only at the end."
           }
         }
       }
@@ -3813,17 +5260,6 @@
         }
       }
     },
-    "trocar" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "replace"
-          }
-        }
-      }
-    },
     "Trocar a variante do idioma" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3846,6 +5282,26 @@
         }
       }
     },
+    "Tudo abaixo saiu da leitura que você acabou de fazer. %@ começa daqui, e trabalha em cima disso sem deixar você olhar de volta." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything below came out of the reading you just did. %@ starts from here, and works from it without letting you look back."
+          }
+        }
+      }
+    },
+    "Tudo em dia" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All caught up"
+          }
+        }
+      }
+    },
     "Um cartão de revisão disso escorregou — a retenção está amolecendo. Tente %@ de novo para firmar." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3853,6 +5309,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A review card on this slipped — retention is softening. Re-attempt %@ to firm it back up."
+          }
+        }
+      }
+    },
+    "Um cartão que falha não só reagenda — uma reexplicação de 30 segundos, bem aqui:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A failed card doesn’t just reschedule — a 30-second re-explanation, right here:"
           }
         }
       }
@@ -3879,6 +5345,16 @@
         }
       }
     },
+    "Um mapa com os quatro essenciais, agora mesmo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One map of its four essentials, straight away."
+          }
+        }
+      }
+    },
     "Um tema, uma pergunta, algo de que você sempre ouve falar…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3901,24 +5377,12 @@
         }
       }
     },
-    "uma notificação por dia" : {
-      "extractionState" : "stale",
+    "Uma pausa de 30 segundos: não repita a resposta — pergunte o que a obriga a ser verdadeira. Que conceito anterior torna isso verdadeiro? Percorra um exemplo concreto e veja até onde a regra leva." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "one notification a day"
-          }
-        }
-      }
-    },
-    "uma passagem · fecha esta lacuna" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "one pass · closes this gap"
+            "value" : "A 30-second aside: don’t restate the answer — ask what forces it. Which earlier concept makes this true? Trace one concrete example through and watch where the rule takes it."
           }
         }
       }
@@ -3952,6 +5416,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show figure"
+          }
+        }
+      }
+    },
+    "Vila" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Town"
+          }
+        }
+      }
+    },
+    "Vila — use" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Town — use it"
           }
         }
       }
@@ -4011,6 +5495,27 @@
         }
       }
     },
+    "Você escreveu: “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You wrote: “%@”"
+          }
+        }
+      }
+    },
+    "Você estava muito seguro. Um erro com certeza é o que mais fixa quando você lê a correção." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You were very sure. A miss you were sure of is the one that sticks once you read the fix."
+          }
+        }
+      }
+    },
     "Você está sem conexão. Verifique e tente de novo." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4033,17 +5538,6 @@
         }
       }
     },
-    "Você estava muito seguro. Um erro com certeza é o que mais fixa quando você lê a correção." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You were very sure. A miss you were sure of is the one that sticks once you read the fix."
-          }
-        }
-      }
-    },
     "Você hesitou nisso no nivelamento — provavelmente é frágil. Uma tentativa em %@ mostra se resiste." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4055,13 +5549,42 @@
         }
       }
     },
-    "Você já sabia tudo — prove no %@" : {
-      "extractionState" : "manual",
+    "Você já percorreu este conceito. A revisão evita que ele se apague." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You knew all of it — prove it in %@"
+            "value" : "You have already walked this concept. Review keeps it from fading."
+          }
+        }
+      }
+    },
+    "Você já sabia cada seção — prove no %@ →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You knew every section — prove it in %@ →"
+          }
+        }
+      }
+    },
+    "Você já sabia isto — a seção completa está a um toque" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You already had this — the full section is one tap away"
+          }
+        }
+      }
+    },
+    "Você já sabia tudo — prove no %@ →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You knew all of it — prove it in %@ →"
           }
         }
       }
@@ -4121,17 +5644,6 @@
         }
       }
     },
-    "voce@exemplo.com" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "you@example.com"
-          }
-        }
-      }
-    },
     "Voltar" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4150,6 +5662,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Back to the map"
+          }
+        }
+      }
+    },
+    "Voltar ao mapa →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to the map →"
+          }
+        }
+      }
+    },
+    "Voltar atrás na última resposta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take back the last answer"
           }
         }
       }
@@ -4176,632 +5708,35 @@
         }
       }
     },
-    "Simulado" : {
+    "abrir essa visão" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mock exam"
+            "value" : "open that view"
           }
         }
       }
     },
-    "%lld/%lld respondidas" : {
+    "apagar sua conta" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld/%lld answered"
+            "value" : "delete your account"
           }
         }
       }
     },
-    "O resto desta prova não chegou — ela tem %lld questões." : {
+    "carregar sua revisão" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The rest of this paper didn't come through — it is %lld questions long."
-          }
-        }
-      }
-    },
-    "Todos os conceitos deste mapa estão dominados. Faça uma prova sobre os %lld — responda com suas palavras ou escolha entre as alternativas, e veja o gabarito só no fim." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every concept on this map is mastered. Sit a paper across all %lld of them — answer in your own words or pick from the choices, and see the key only at the end."
-          }
-        }
-      }
-    },
-    "Questões" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questions"
-          }
-        }
-      }
-    },
-    "Dificuldade" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Difficulty"
-          }
-        }
-      }
-    },
-    "Reconhecimento — o que é cada conceito e quando se aplica." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recognition — what each concept is and when it applies."
-          }
-        }
-      }
-    },
-    "Aplicação — casos curtos para trabalhar cada conceito." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Application — short cases to work each concept on."
-          }
-        }
-      }
-    },
-    "Nível de prova — vários passos, casos novos, conceitos combinados." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exam-grade — multi-step, unfamiliar cases, concepts combined."
-          }
-        }
-      }
-    },
-    "Escrevendo sua prova…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Writing your paper…"
-          }
-        }
-      }
-    },
-    "Gerar meu simulado →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Write my exam →"
-          }
-        }
-      }
-    },
-    "A prova veio sem questões. Tente de novo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That paper came back with no questions. Try again."
-          }
-        }
-      }
-    },
-    "A prova não chegou. Tente de novo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That paper didn't come through. Try again."
-          }
-        }
-      }
-    },
-    "Cerca de %lld min" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About %lld min"
-          }
-        }
-      }
-    },
-    "Suas provas neste mapa" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your papers on this map"
-          }
-        }
-      }
-    },
-    "Melhor %lld%% · Última %lld%% · aprovação %lld%%" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Best %lld%% · Last %lld%% · pass %lld%%"
-          }
-        }
-      }
-    },
-    "%lld questões · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld questions · %@"
-          }
-        }
-      }
-    },
-    "Questão %lld de %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Question %lld of %lld"
-          }
-        }
-      }
-    },
-    "← Anterior" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "← Previous"
-          }
-        }
-      }
-    },
-    "Escrevendo a próxima questão…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Writing the next question…"
-          }
-        }
-      }
-    },
-    "Terminar simulado →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finish exam →"
-          }
-        }
-      }
-    },
-    "Próxima questão →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next question →"
-          }
-        }
-      }
-    },
-    "Suas palavras" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Own words"
-          }
-        }
-      }
-    },
-    "Alternativas" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choices"
-          }
-        }
-      }
-    },
-    "Sua resposta, com suas palavras…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your answer, in your own words…"
-          }
-        }
-      }
-    },
-    "Registrar resposta →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Record answer →"
-          }
-        }
-      }
-    },
-    "Não conseguimos ler sua resposta — tente de novo, ou mude para Alternativas." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We couldn't read your answer — try again, or switch to Choices."
-          }
-        }
-      }
-    },
-    "Nenhuma das alternativas — vai contar como erro." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "None of the choices — this will count as a miss."
-          }
-        }
-      }
-    },
-    "Entendida como:" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Read as:"
-          }
-        }
-      }
-    },
-    "Sua escolha:" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your choice:"
-          }
-        }
-      }
-    },
-    "Mudar resposta" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change answer"
-          }
-        }
-      }
-    },
-    "Resultado" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Result"
-          }
-        }
-      }
-    },
-    "%lld de %lld corretas" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld of %lld correct"
-          }
-        }
-      }
-    },
-    "Aprovado — %lld%% ou mais. O mapa se sustenta numa prova, não só nas próprias fases." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Passed — at or above %lld%%. The map holds up under a paper, not only under its own phases."
-          }
-        }
-      }
-    },
-    "Abaixo de %lld%% — os conceitos abaixo são onde voltar antes da prova de verdade." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Below %lld%% — the concepts below are where to go back to before the real thing."
-          }
-        }
-      }
-    },
-    "Por conceito · os mais fracos primeiro" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "By concept · weakest first"
-          }
-        }
-      }
-    },
-    "Abrir no mapa →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open on map →"
-          }
-        }
-      }
-    },
-    "O gabarito" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The key"
-          }
-        }
-      }
-    },
-    "Nova prova, mesmas configurações" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New paper, same settings"
-          }
-        }
-      }
-    },
-    "Mudar tamanho ou dificuldade" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change size or difficulty"
-          }
-        }
-      }
-    },
-    "Igual à sua última prova (%lld%%)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Same as your last paper (%lld%%)."
-          }
-        }
-      }
-    },
-    "Subiu %lld pontos desde a última prova (%lld%%)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Up %lld points on your last paper (%lld%%)."
-          }
-        }
-      }
-    },
-    "Caiu %lld pontos desde a última prova (%lld%%)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Down %lld points on your last paper (%lld%%)."
-          }
-        }
-      }
-    },
-    "Você escreveu: “%@”" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You wrote: “%@”"
-          }
-        }
-      }
-    },
-    "Sua resposta: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your answer: %@"
-          }
-        }
-      }
-    },
-    "Sua resposta: Nenhuma alternativa correspondente" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your answer: No matching choice"
-          }
-        }
-      }
-    },
-    "Resposta correta: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Correct answer: %@"
-          }
-        }
-      }
-    },
-    "Mapa concluído" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Map complete"
-          }
-        }
-      }
-    },
-    "Teste o mapa inteiro com um simulado" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Test the whole map with a mock exam"
-          }
-        }
-      }
-    },
-    "Começar: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Begin: %@"
-          }
-        }
-      }
-    },
-    "Continuar: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continue: %@"
-          }
-        }
-      }
-    },
-    "Próxima parada · %@ →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next stop · %@ →"
-          }
-        }
-      }
-    },
-    "Níveis" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Levels"
-          }
-        }
-      }
-    },
-    "Nível %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Level %@"
-          }
-        }
-      }
-    },
-    "Alcançado indo mais fundo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reached by going deeper"
-          }
-        }
-      }
-    },
-    "Subir de nível · Nível %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Go deeper · Level %@"
-          }
-        }
-      }
-    },
-    "Hoje" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Today"
-          }
-        }
-      }
-    },
-    "Mapas" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Maps"
-          }
-        }
-      }
-    },
-    "Continentes" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continents"
-          }
-        }
-      }
-    },
-    "Tudo em dia" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All caught up"
-          }
-        }
-      }
-    },
-    "O próximo conceito que você está pronto para aprender em %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The next concept you're ready to learn in %@."
-          }
-        }
-      }
-    },
-    "Todo conceito em %@ já foi aprendido ou está em andamento." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every concept in %@ is learned or under way."
-          }
-        }
-      }
-    },
-    "Revisar →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Review →"
+            "value" : "load your review"
           }
         }
       }
@@ -4826,352 +5761,24 @@
         }
       }
     },
-    "%lld conceitos aguardam a primeira revisão" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld concept awaiting a first review"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld concepts awaiting a first review"
-                }
-              }
-            }
-          }
-        },
-        "pt-BR" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conceito aguarda a primeira revisão"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conceitos aguardam a primeira revisão"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Nada pendente ainda" : {
+    "conferir sua execução" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nothing due yet"
+            "value" : "checking your run"
           }
         }
       }
     },
-    "%lld conceitos" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld concept"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld concepts"
-                }
-              }
-            }
-          }
-        },
-        "pt-BR" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conceito"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conceitos"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Editar perfil" : {
+    "criar o continente" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edit profile"
-          }
-        }
-      }
-    },
-    "Dia seguido" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Day streak"
-          }
-        }
-      }
-    },
-    "Dias seguidos" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Day streak"
-          }
-        }
-      }
-    },
-    "Conceitos dominados" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Concepts mastered"
-          }
-        }
-      }
-    },
-    "Na fronteira" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On the frontier"
-          }
-        }
-      }
-    },
-    "Do mapa dominado" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Map mastered"
-          }
-        }
-      }
-    },
-    "Aprendendo atualmente para" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Currently learning for"
-          }
-        }
-      }
-    },
-    "Interesses — usados para analogias e exemplos" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Interests — used for analogies & examples"
-          }
-        }
-      }
-    },
-    "Meta diária, lembretes, voz, andaimes de apoio" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daily target, reminders, voice, scaffolding"
-          }
-        }
-      }
-    },
-    "%lld conceitos recém-aprendidos prontos para a primeira revisão" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld newly learned concept ready for its first review"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld newly learned concepts ready for their first review"
-                }
-              }
-            }
-          }
-        },
-        "pt-BR" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conceito recém-aprendido pronto para a primeira revisão"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conceitos recém-aprendidos prontos para a primeira revisão"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "A fila de hoje está zerada — novos cards aparecem conforme a memória enfraquece" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Today's queue is clear — new cards surface as memories fade"
-          }
-        }
-      }
-    },
-    "%lld cards para hoje · ~%lld min de orçamento" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld card due today · ~%lld min budget"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld cards due today · ~%lld min budget"
-                }
-              }
-            }
-          }
-        },
-        "pt-BR" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld card para hoje · ~%lld min de orçamento"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld cards para hoje · ~%lld min de orçamento"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "interface e conteúdo gerado por IA" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "interface & AI-generated content"
-          }
-        }
-      }
-    },
-    "fale em vez de digitar, ouça em vez de ler" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "speak instead of typing, listen instead of reading"
-          }
-        }
-      }
-    },
-    "Ditado ligado — microfone em toda caixa de resposta" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dictation on — a mic on every answer box"
-          }
-        }
-      }
-    },
-    "Ditado desligado — só digitação" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dictation off — typing only"
-          }
-        }
-      }
-    },
-    "Leitura em voz alta ligada — as seções do Consume podem ser ouvidas" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Read aloud on — Consume sections can be spoken"
-          }
-        }
-      }
-    },
-    "Leitura em voz alta desligada — a leitura fica em silêncio" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Read aloud off — the reading stays silent"
-          }
-        }
-      }
-    },
-    "unidade de sequência e orçamento honesto de fila" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "streak unit & honest queue budget"
-          }
-        }
-      }
-    },
-    "Interesses" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Interests"
+            "value" : "create the continent"
           }
         }
       }
@@ -5186,662 +5793,13 @@
         }
       }
     },
-    "ex.: xadrez, investimentos, culinária" : {
+    "desfazer o continente" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "e.g. chess, investing, cooking"
-          }
-        }
-      }
-    },
-    "são seus — leve para onde quiser" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "it's yours — take it anywhere"
-          }
-        }
-      }
-    },
-    "Exportar mapa · nós, conexões e domínio (JSON)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export map · nodes, edges & mastery states (JSON)"
-          }
-        }
-      }
-    },
-    "Exportar cartões · importável no Anki (CSV)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export cards · Anki-importable (CSV)"
-          }
-        }
-      }
-    },
-    "Exportar cartões · baralho completo com cronograma (JSON)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export cards · full deck with scheduling (JSON)"
-          }
-        }
-      }
-    },
-    "Conta" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Account"
-          }
-        }
-      }
-    },
-    "excluir tudo — sem volta" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "delete everything — no take-backs"
-          }
-        }
-      }
-    },
-    "Excluir conta e todos os dados" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete account & all data"
-          }
-        }
-      }
-    },
-    "Privacidade e dados" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Privacy & data"
-          }
-        }
-      }
-    },
-    "%@ %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$@"
-          }
-        }
-      }
-    },
-    "← Seu atlas" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "← Your atlas"
-          }
-        }
-      }
-    },
-    "Atlas · aprenda qualquer coisa" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atlas · learn anything"
-          }
-        }
-      }
-    },
-    "Já sei isso →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I know this →"
-          }
-        }
-      }
-    },
-    "Mostrar seção completa →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show full section →"
-          }
-        }
-      }
-    },
-    "Pular — já sei isso" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skip — I know this"
-          }
-        }
-      }
-    },
-    "Ideia central" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Takeaway"
-          }
-        }
-      }
-    },
-    "para ler depois · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "further reading · %@"
-          }
-        }
-      }
-    },
-    "Perguntar sobre esta seção →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask about this section →"
-          }
-        }
-      }
-    },
-    "O que não ficou claro? Pergunte com suas palavras…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What didn’t land? Ask in your own words…"
-          }
-        }
-      }
-    },
-    "Lendo o trecho…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reading the passage…"
-          }
-        }
-      }
-    },
-    "Não consegui responder essa." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t answer that one."
-          }
-        }
-      }
-    },
-    "Explicar isto →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Explain this →"
-          }
-        }
-      }
-    },
-    "Perguntar →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask →"
-          }
-        }
-      }
-    },
-    "Perguntar de novo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask again"
-          }
-        }
-      }
-    },
-    "Sobre esta seção" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About this section"
-          }
-        }
-      }
-    },
-    "Fechar" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close"
-          }
-        }
-      }
-    },
-    "Não sabe o que perguntar?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not sure what to ask?"
-          }
-        }
-      }
-    },
-    "Isso foi %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That was %@."
-          }
-        }
-      }
-    },
-    "Seções lidas: %lld · ~%lld min" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sections read: %lld · ~%lld min"
-          }
-        }
-      }
-    },
-    "Sessão · Consume — concluída" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Session · Consume — complete"
-          }
-        }
-      }
-    },
-    "O que você leva daqui" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What you took away"
-          }
-        }
-      }
-    },
-    "Você já percorreu este conceito. A revisão evita que ele se apague." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You have already walked this concept. Review keeps it from fading."
-          }
-        }
-      }
-    },
-    "Tudo abaixo saiu da leitura que você acabou de fazer. %@ começa daqui, e trabalha em cima disso sem deixar você olhar de volta." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Everything below came out of the reading you just did. %@ starts from here, and works from it without letting you look back."
-          }
-        }
-      }
-    },
-    "Você já sabia cada seção — prove no %@ →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You knew every section — prove it in %@ →"
-          }
-        }
-      }
-    },
-    "Pronto — voltar ao mapa →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Done — back to the map →"
-          }
-        }
-      }
-    },
-    "Começar %@ →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Begin %@ →"
-          }
-        }
-      }
-    },
-    "Concluir a leitura →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finish the reading →"
-          }
-        }
-      }
-    },
-    "Concluir · começar %@ →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finish · begin %@ →"
-          }
-        }
-      }
-    },
-    "Você já sabia isto — a seção completa está a um toque" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You already had this — the full section is one tap away"
-          }
-        }
-      }
-    },
-    "Seu palpite acertou, mas sem certeza — leia para ter certeza" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your guess was right, but you weren't sure — read it to be sure"
-          }
-        }
-      }
-    },
-    "ler sua resposta" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "read your answer"
-          }
-        }
-      }
-    },
-    "pulada" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "skipped"
-          }
-        }
-      }
-    },
-    "pergunta errada · revise esta" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "check missed · review this"
-          }
-        }
-      }
-    },
-    "%lld de %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld of %lld"
-          }
-        }
-      }
-    },
-    "%@ Tente outra resposta." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Try another reply."
-          }
-        }
-      }
-    },
-    "O que você responderia?…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What would you say back to them?…"
-          }
-        }
-      }
-    },
-    "Responder →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Say it →"
-          }
-        }
-      }
-    },
-    "Execute neste caso, do jeito que você faria de verdade." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carry it out on this case, the way you would for real."
-          }
-        }
-      }
-    },
-    "Só estes passos precisam de ajuste — corrija ou complete e envie de novo: %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Only these steps need work — fix or add them, then submit again: %@."
-          }
-        }
-      }
-    },
-    "Enviar a execução →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Submit the run →"
-          }
-        }
-      }
-    },
-    "Por onde começo?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Where do I start?"
-          }
-        }
-      }
-    },
-    "Falta um passo de que a execução precisa." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The run is missing a step it needs."
-          }
-        }
-      }
-    },
-    "%@ — tente de novo, ou mude para Alternativas." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ — try again, or switch to Choices."
-          }
-        }
-      }
-    },
-    "Mais detalhe" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "More detail"
-          }
-        }
-      }
-    },
-    "Arrisque primeiro — uma tentativa. Se você já sabe, esta seção se recolhe; errar faz a leitura fixar." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guess first — one try. If you already have it, this section folds away; a miss makes the reading stick."
-          }
-        }
-      }
-    },
-    "Responda com o que você acabou de ler — uma tentativa, e a leitura segue." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Answer from what you just read — one try, then the reading goes on."
-          }
-        }
-      }
-    },
-    "Responda com suas próprias palavras…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Answer in your own words…"
-          }
-        }
-      }
-    },
-    "Enviar resposta →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Submit answer →"
-          }
-        }
-      }
-    },
-    "Ainda não" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not quite"
-          }
-        }
-      }
-    },
-    "Antes de continuar" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Before you continue"
-          }
-        }
-      }
-    },
-    "A resposta certa está marcada acima — o resumo vai lembrar desta." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The right answer is marked above — the recap will name this one."
-          }
-        }
-      }
-    },
-    "Quão seguro você está dessa resposta?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "How sure are you of that answer?"
-          }
-        }
-      }
-    },
-    "Retain · Revisão" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retain · Review"
-          }
-        }
-      }
-    },
-    "Fila zerada. Você terminou num nó verde." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Queue clear. You ended on a green node."
-          }
-        }
-      }
-    },
-    "Curto, vencível, e acendeu alguma coisa — a sensação que te traz de volta amanhã. O FSRS já agendou cada cartão para seu próximo momento ideal." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Short, winnable, and it lit something up — the feeling that pulls you back tomorrow. FSRS has already scheduled every card for its next optimal moment."
-          }
-        }
-      }
-    },
-    "Voltar ao mapa →" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Back to the map →"
+            "value" : "dissolve the continent"
           }
         }
       }
@@ -5856,6 +5814,80 @@
         }
       }
     },
+    "dias seguidos" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "day streak"
+          }
+        }
+      }
+    },
+    "escrever sua leitura" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "write your reading"
+          }
+        }
+      }
+    },
+    "essencial" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "load-bearing"
+          }
+        }
+      }
+    },
+    "ex.: xadrez, investimentos, culinária" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e.g. chess, investing, cooking"
+          }
+        }
+      }
+    },
+    "excluir esse mapa" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "exclude this map"
+          }
+        }
+      }
+    },
+    "excluir tudo — sem volta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "delete everything — no take-backs"
+          }
+        }
+      }
+    },
+    "fale em vez de digitar, ouça em vez de ler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "speak instead of typing, listen instead of reading"
+          }
+        }
+      }
+    },
     "hoje, dominados" : {
       "localizations" : {
         "en" : {
@@ -5866,102 +5898,88 @@
         }
       }
     },
-    "nós vivos" : {
+    "interface e conteúdo gerado por IA" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nodes alive"
+            "value" : "interface & AI-generated content"
           }
         }
       }
     },
-    "Revisão de hoje · %lld min" : {
+    "ler esse arquivo" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today’s review · %lld min"
+            "value" : "read that file"
           }
         }
       }
     },
-    "Sua meta diária, em minutos. A fila traz todos os cartões vencidos — pare quando quiser; o que ficar continua vencido para a próxima vez." : {
+    "ler esta seção em voz alta" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your daily goal, in minutes. The deck is every card due — stop whenever you like; what you leave stays due for next time."
+            "value" : "read this section aloud"
           }
         }
       }
     },
-    "Orçamento de hoje" : {
+    "ler sua resposta" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today’s budget"
+            "value" : "read your answer"
           }
         }
       }
     },
-    "O FSRS prevê a lembrança de cada cartão e o mostra no seu espaçamento ideal — não em passos fixos do SM-2." : {
+    "montar a explicação" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FSRS predicts recall per card and surfaces each at its optimal spacing — not fixed SM-2 steps."
+            "value" : "draft the explanation"
           }
         }
       }
     },
-    "Novos" : {
+    "montar o caso" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New"
+            "value" : "setting the case"
           }
         }
       }
     },
-    "A revisar" : {
+    "montar seu mapa" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To review"
+            "value" : "build your map"
           }
         }
       }
     },
-    "Suspender cartão" : {
+    "montar sua revisão" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suspend card"
-          }
-        }
-      }
-    },
-    "Errado ou inútil? Tire-o da rotação" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wrong or useless? Take it out of rotation"
-          }
-        }
-      }
-    },
-    "Mostrar resposta · qual a sua certeza?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show answer · how sure are you?"
+            "value" : "build your review"
           }
         }
       }
@@ -5976,112 +5994,245 @@
         }
       }
     },
-    "Não sei" : {
+    "mover esse mapa" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not sure"
+            "value" : "move this map"
           }
         }
       }
     },
-    "Quase certo" : {
+    "nós vivos" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fairly sure"
+            "value" : "nodes alive"
           }
         }
       }
     },
-    "Certeza" : {
+    "para ler depois · %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Certain"
+            "value" : "further reading · %@"
           }
         }
       }
     },
-    "Uma pausa de 30 segundos: não repita a resposta — pergunte o que a obriga a ser verdadeira. Que conceito anterior torna isso verdadeiro? Percorra um exemplo concreto e veja até onde a regra leva." : {
+    "pergunta errada · revise esta" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A 30-second aside: don’t restate the answer — ask what forces it. Which earlier concept makes this true? Trace one concrete example through and watch where the rule takes it."
+            "value" : "check missed · review this"
           }
         }
       }
     },
-    "Explicar · aparte rápido" : {
+    "próximo" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Explain · quick aside"
+            "value" : "next"
           }
         }
       }
     },
-    "Um cartão que falha não só reagenda — uma reexplicação de 30 segundos, bem aqui:" : {
+    "pulada" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A failed card doesn’t just reschedule — a 30-second re-explanation, right here:"
+            "value" : "skipped"
           }
         }
       }
     },
-    "Reensinar agora →" : {
+    "refazer" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Re-teach now →"
+            "value" : "redo"
           }
         }
       }
     },
-    "Agendar reensino · continuar" : {
+    "renomear o continente" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schedule re-teach · continue"
+            "value" : "rename the continent"
           }
         }
       }
     },
-    "1 cartão novo dos conceitos mais recentes — no fim desta rodada" : {
+    "são seus — leve para onde quiser" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 new card for your newest concepts — added to the end of this pass"
+            "value" : "it's yours — take it anywhere"
           }
         }
       }
     },
-    "%lld cartões novos dos conceitos mais recentes — no fim desta rodada" : {
+    "temas de finanças, direito e impostos usam as regras dele" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld new cards for your newest concepts — added to the end of this pass"
+            "value" : "money, law and tax topics use its rules"
           }
         }
       }
     },
-    "Cartão suspenso — ele não volta mais" : {
+    "trocar" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Card suspended — it won’t come up again"
+            "value" : "replace"
+          }
+        }
+      }
+    },
+    "uma notificação por dia" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "one notification a day"
+          }
+        }
+      }
+    },
+    "uma passagem · fecha esta lacuna" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "one pass · closes this gap"
+          }
+        }
+      }
+    },
+    "unidade de sequência e orçamento honesto de fila" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "streak unit & honest queue budget"
+          }
+        }
+      }
+    },
+    "voce@exemplo.com" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "you@example.com"
+          }
+        }
+      }
+    },
+    "— %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "— %@"
+          }
+        }
+      }
+    },
+    "“%@” agora está Dominado — daqui em diante, a Revisão o mantém." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is now Mastered — from here on, Review keeps it."
+          }
+        }
+      }
+    },
+    "“%@” está em andamento." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is under way."
+          }
+        }
+      }
+    },
+    "“%@” ficou Instável — o mapa marca onde reforçar." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” went Shaky — the map marks where to shore it up."
+          }
+        }
+      }
+    },
+    "“%@” é grande — escolha uma parte para começar:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is big — pick a part to start with:"
+          }
+        }
+      }
+    },
+    "← Anterior" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "← Previous"
+          }
+        }
+      }
+    },
+    "← Mapa" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "← Map"
+          }
+        }
+      }
+    },
+    "← Seu atlas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "← Your atlas"
           }
         }
       }
