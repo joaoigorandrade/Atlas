@@ -5,10 +5,12 @@ import SwiftUI
 /// masthead, then the sections as folios side by side, one screen each,
 /// swiped or tapped from their own tab row instead of scrolled down — Hoje
 /// (the greeting, the frontier pinned beside today's deck, today across every
-/// map), Mapas, and Continentes once there are any. A voyage passes behind.
+/// map), Mapas, and Continentes once there is a continent or two loose maps
+/// to found one from. A voyage passes behind.
 public struct HomeView: View {
     @Environment(AtlasStore.self) private var store
     @EnvironmentObject private var tabs: AtlasTabNavigator
+    @EnvironmentObject private var navigator: AtlasNavigator
     @State private var model: HomeViewModel?
 
     public init() {}
@@ -27,7 +29,7 @@ public struct HomeView: View {
 
     private func content(_ model: HomeViewModel) -> some View {
         @Bindable var model = model
-        let folios: [LocalizedStringKey] = model.continents.isEmpty ? ["Hoje", "Mapas"] : ["Hoje", "Mapas", "Continentes"]
+        let folios: [LocalizedStringKey] = model.hasShelf ? ["Hoje", "Mapas", "Continentes"] : ["Hoje", "Mapas"]
         return VStack(spacing: 0) {
             // The web's masthead: the rose, the streak in words, the avatar.
             TopBar {
@@ -76,19 +78,12 @@ public struct HomeView: View {
             TabView(selection: $model.folio) {
                 folio { todayPage(model) }.tag(0)
                 folio { mapsPage(model) }.tag(1)
-                if !model.continents.isEmpty {
-                    folio {
-                        VStack(spacing: 8) {
-                            ForEach(model.continents) { continentPlate($0, model) }
-                        }
-                    }
-                    .tag(2)
-                }
+                if model.hasShelf { folio { shelf(model) }.tag(2) }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             .animation(Motion.standard, value: model.maps.map(\.subject))
             .animation(Motion.standard, value: model.maps.map(\.continent))
-            .animation(Motion.standard, value: model.folded)
+            .animation(Motion.standard, value: model.founding)
         }
         // The × on a map tile excludes it. The map, its mastery states, its
         // cards and everything generated for it are one row, and the delete
@@ -99,106 +94,6 @@ public struct HomeView: View {
         } message: {
             Text("O mapa, seus estados de domínio, seus cartões e tudo que foi gerado para ele são apagados. Sua sequência permanece. Não dá para desfazer.")
         }
-        .alert(model.dissolveAsk, isPresented: model.isConfirmingDissolve) {
-            Button("Manter", role: .cancel) {}
-            Button("Desfazer", role: .destructive) { Task { await model.dissolve() } }
-        } message: {
-            Text("Os mapas continuam em Seus mapas; só o agrupamento some.")
-        }
-        .alert("Nome do continente", isPresented: model.isNaming) {
-            TextField("Nome do continente", text: Bindable(model).draftName)
-            Button("Cancelar", role: .cancel) {}
-            Button("Salvar") { Task { await model.saveName() } }
-        }
-    }
-
-    /// A continent: a header that folds, its member maps as rows, and the land
-    /// still uncharted — each one tap from being built into it.
-    private func continentPlate(_ group: HomeViewModel.ContinentGroup, _ model: HomeViewModel) -> some View {
-        let folded = model.folded.contains(group.continent.id)
-        return VStack(spacing: 0) {
-            HStack(spacing: 4) {
-                Button { model.toggleFold(group.continent.id) } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(Palette.inkFaint)
-                            .rotationEffect(.degrees(folded ? 0 : 90))
-                        VStack(alignment: .leading, spacing: 0) {
-                            Kicker("Continente", tint: Palette.amberInk)
-                            Text(verbatim: group.continent.name).font(.atlas(.display, 17)).foregroundStyle(Palette.ink)
-                        }
-                        Spacer(minLength: 0)
-                        if folded {
-                            Text(verbatim: "\(group.maps.count)").font(.atlas(.caps, 13)).foregroundStyle(Palette.inkFaint)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, minHeight: Metrics.tap, alignment: .leading)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityValue(folded ? Text("Recolhido") : Text("Aberto"))
-                Menu {
-                    Button("Renomear", systemImage: "pencil") { model.startRename(group.continent) }
-                    Button("Desfazer o continente", systemImage: "square.split.2x1", role: .destructive) {
-                        model.askToDissolve(group.continent)
-                    }
-                } label: {
-                    Image(systemName: "ellipsis").foregroundStyle(Palette.inkMuted)
-                        .frame(width: Metrics.tap, height: Metrics.tap)
-                }
-                .accessibilityLabel("Opções do continente")
-            }
-            .padding(.leading, 12)
-            .padding(.vertical, 4)
-
-            if !folded {
-                ForEach(group.maps) { map in
-                    Divider().overlay(Palette.hairline)
-                    Button {
-                        Task {
-                            await model.open(map)
-                            tabs.switchTab(to: .map)
-                        }
-                    } label: {
-                        HStack(spacing: 10) {
-                            Text(verbatim: map.subject).font(.atlas(.serif, 16.5)).foregroundStyle(Palette.ink)
-                                .lineLimit(1)
-                            if model.switching == map.id { AtlasPulse(size: 14) }
-                            Spacer(minLength: 8)
-                            Text("\(Int((map.mastered * 100).rounded()))% dominado")
-                                .font(.atlas(.serif, 12.5)).foregroundStyle(Palette.inkMuted)
-                        }
-                        .padding(.horizontal, 14)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(Pressable())
-                    .disabled(model.switching != nil)
-                    .contextMenu { mapActions(map, model) }
-                }
-                ForEach(group.uncharted, id: \.label) { scope in
-                    Divider().overlay(Palette.hairline)
-                    Button { Task { await model.chart(scope, in: group.continent) } } label: {
-                        HStack(spacing: 10) {
-                            VStack(alignment: .leading, spacing: 1) {
-                                Kicker("Terra inexplorada")
-                                Text(verbatim: scope.label).font(.atlas(.serif, 16.5)).foregroundStyle(Palette.inkSoft)
-                                    .lineLimit(1)
-                            }
-                            Spacer(minLength: 0)
-                            Text("Mapear →").font(.atlas(.serif, 15, weight: .semibold)).foregroundStyle(Palette.amberInk)
-                        }
-                        .padding(.horizontal, 14)
-                        .frame(maxWidth: .infinity, minHeight: 56)
-                        .contentShape(.rect)
-                    }
-                    .pressable()
-                }
-            }
-        }
-        .background(Palette.card)
-        .plate()
     }
 
     /// One folio: a screen of its own. ponytail: it scrolls only as the
@@ -273,20 +168,12 @@ public struct HomeView: View {
         }
     }
 
-    /// Today's review: every map's due cards added up. Review deals one map
-    /// at a time, so the tap opens the map with the most waiting — switching
-    /// to it first when it is not the open one.
+    /// Today's review: the open map's due cards, and the way into them.
     private func reviewDeck(_ model: HomeViewModel) -> some View {
-        Button {
-            Task {
-                if let target = model.reviewTarget, !model.isOpen(target) { await model.open(target) }
-                tabs.switchTab(to: .review)
-            }
-        } label: {
-            ReviewDeck(cards: model.dueTotal, label: "Revisão de hoje", caption: model.deckCaption, cta: "Revisar →")
+        Button { tabs.switchTab(to: .review) } label: {
+            ReviewDeck(cards: model.due, label: "Revisão de hoje", caption: model.deckCaption, cta: "Revisar →")
         }
         .buttonStyle(Pressable())
-        .disabled(model.switching != nil)
     }
 
     /// Today across every map (W4.6): each row opens its map.
@@ -333,7 +220,7 @@ public struct HomeView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Seus mapas").font(.atlas(.serif, 22)).foregroundStyle(Palette.ink)
                 Spacer(minLength: 8)
-                newMapButton(model)
+                link("+ Novo mapa") { Task { await model.newMap() } }
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
                       alignment: .leading, spacing: 10) {
@@ -370,13 +257,7 @@ public struct HomeView: View {
                     .multilineTextAlignment(.leading)
                     .frame(maxHeight: .infinity, alignment: .topLeading)
                     .padding(.bottom, 12)
-                Capsule().fill(Palette.cardAlt).frame(height: 6)
-                    .overlay(alignment: .leading) {
-                        GeometryReader { geo in
-                            Capsule().fill(Palette.accent).frame(width: geo.size.width * map.mastered)
-                        }
-                    }
-                    .padding(.bottom, 9)
+                MasteryBar(pct: pct, height: 6).padding(.bottom, 9)
                 Text("\(pct)% dominado").font(.atlas(.serif, 12.5)).foregroundStyle(Palette.inkMuted)
             }
             .padding(EdgeInsets(top: 14, leading: 14, bottom: 12, trailing: 14))
@@ -394,42 +275,143 @@ public struct HomeView: View {
             .pressable()
             .accessibilityLabel("Excluir este tópico")
         }
-        .contextMenu { mapActions(map, model) }
         .accessibilityValue(model.isOpen(map) ? Text("Em andamento") : Text(verbatim: ""))
     }
 
-    @ViewBuilder
-    private func mapActions(_ map: AtlasRun, _ model: HomeViewModel) -> some View {
-        if map.continent != nil {
-            Button("Sair do continente", systemImage: "arrow.up.forward.square") {
-                Task { await model.move(map, to: nil) }
-            }
-        } else {
-            Menu("Adicionar a um continente", systemImage: "square.stack.3d.up") {
-                ForEach(model.continents) { group in
-                    Button { Task { await model.move(map, to: group.continent) } } label: {
-                        Text(verbatim: group.continent.name)
-                    }
-                }
-                Button("Novo continente…", systemImage: "plus") { model.startContinent(with: map) }
-            }
-        }
-        Button("Excluir este tópico", systemImage: "trash", role: .destructive) {
-            model.askToDelete(map)
-        }
-    }
-
-    /// Clearing the run is what shows onboarding, so there is nowhere to
-    /// navigate to — the shell swaps itself out from under this screen. A link
-    /// beside the "Seus mapas" heading, where the web keeps it.
-    private func newMapButton(_ model: HomeViewModel) -> some View {
-        Button { Task { await model.newMap() } } label: {
-            Text("+ Novo mapa")
+    /// A link beside a folio's heading, where the web keeps "+ Novo mapa" and
+    /// "+ Novo continente". "+ Novo mapa" clears the run, which is what shows
+    /// onboarding — the shell swaps itself out from under this screen.
+    private func link(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
                 .font(.atlas(.sans, 13.5))
                 .foregroundStyle(Palette.accent)
                 .frame(minHeight: Metrics.tap)
                 .contentShape(.rect)
         }
         .pressable()
+    }
+
+    // MARK: - Continentes
+
+    /// `ContinentShelf`: the continents as torn charts pinned to the page, each
+    /// opening its own screen, and the way to found a new one.
+    private func shelf(_ model: HomeViewModel) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Seus continentes").font(.atlas(.serif, 22)).foregroundStyle(Palette.ink)
+                Spacer(minLength: 8)
+                if !model.founding { link("+ Novo continente") { model.founding = true } }
+            }
+            if model.founding { foundingForm(model) }
+            VStack(spacing: 24) {
+                ForEach(Array(model.continents.enumerated()), id: \.element.id) { i, group in
+                    Button { navigator.navigate(to: .continent(group.id)) } label: { continentPlate(group, index: i, model) }
+                        .buttonStyle(Pressable())
+                }
+            }
+            .padding(.top, 6)
+        }
+        .setIn(0)
+    }
+
+    /// A name and the maps it gathers — at least two not in a continent yet.
+    private func foundingForm(_ model: HomeViewModel) -> some View {
+        @Bindable var model = model
+        return VStack(alignment: .leading, spacing: 0) {
+            if model.looseMaps.count < 2 {
+                Text("Um continente precisa de pelo menos dois mapas que ainda não estejam em um.")
+                    .font(.atlas(.serif, 14)).foregroundStyle(Palette.inkMuted)
+                    .padding(.bottom, 12)
+            } else {
+                Kicker("Dê um nome ao continente", size: 11).padding(.bottom, 8)
+                TextField("ex.: Matemática para aprendizado de máquina", text: $model.foundName)
+                    .font(.atlas(.serif, 18))
+                    .foregroundStyle(Palette.ink)
+                    .padding(.vertical, 6)
+                    .overlay(alignment: .bottom) { Rectangle().fill(Palette.rule).frame(height: 1) }
+                    .padding(.bottom, 16)
+                Text("Reúna pelo menos dois dos seus mapas:").font(.atlas(.serif, 13.5)).foregroundStyle(Palette.inkMuted)
+                    .padding(.bottom, 4)
+                ForEach(model.looseMaps) { map in
+                    let on = model.picked.contains(map.id)
+                    Button { model.togglePick(map) } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: on ? "checkmark.square.fill" : "square")
+                                .foregroundStyle(on ? Palette.accent : Palette.inkMuted)
+                            Text(verbatim: map.subject).font(.atlas(.serif, 15)).foregroundStyle(Palette.ink)
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
+                        }
+                        .frame(minHeight: Metrics.tap)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+                .padding(.bottom, 12)
+            }
+            HStack(spacing: 12) {
+                if model.looseMaps.count >= 2 {
+                    CTAButton("Fundar") { Task { await model.found() } }
+                        .fixedSize()
+                        .disabled(!model.canFound)
+                }
+                QuietButton("Cancelar") { model.closeFounding() }
+            }
+        }
+        .padding(EdgeInsets(top: 20, leading: 22, bottom: 20, trailing: 22))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .plate()
+    }
+
+    private static let pins = [Palette.gilt, NodeState.frontier.color, NodeState.mastered.color, Palette.accent]
+
+    /// `ContinentPlate` on a phone: the pin and its kicker, the name, up to
+    /// three of its maps with their mastery, what else it holds, and the
+    /// average beside the way in. Neighbours lean differently, so a column of
+    /// them reads as a pinboard. ponytail: the web's chart of the landmass
+    /// heads the scrap; it waits on the continent chart (see `ContinentView`).
+    private func continentPlate(_ group: ContinentGroup, index i: Int, _ model: HomeViewModel) -> some View {
+        let pin = Self.pins[i % Self.pins.count]
+        let lean = Double(i % 2 == 1 ? -1 : 1) * (0.4 + Double(group.id.utf8.reduce(0) { $0 &+ Int($1) } % 5) / 10)
+        return Scrap(pin: pin) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Circle().fill(pin).frame(width: 7, height: 7).shadow(color: pin.opacity(0.6), radius: 4)
+                    Kicker("Continente", tint: pin, size: 10.5)
+                }
+                .padding(.bottom, 6)
+                Text(verbatim: group.continent.name).font(.atlas(.display, 21)).foregroundStyle(Palette.ink)
+                    .multilineTextAlignment(.leading)
+                    .padding(.bottom, 14)
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(group.members.prefix(HomeViewModel.plateRows)) { m in
+                        HStack(spacing: 10) {
+                            Text(verbatim: m.map.subject).font(.atlas(.serif, 13)).foregroundStyle(Palette.ink)
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            MasteryBar(pct: m.pct).frame(width: 64)
+                            Text(verbatim: "\(m.pct)%").font(.atlas(.caps, 11)).foregroundStyle(Palette.inkMuted)
+                                .frame(width: 34, alignment: .trailing)
+                        }
+                    }
+                    if let tail = model.plateTail(group) {
+                        Text(verbatim: tail).font(.atlas(.serif, 12.5)).foregroundStyle(Palette.inkFaint)
+                    }
+                }
+                .padding(.bottom, 12)
+                HStack(alignment: .firstTextBaseline) {
+                    Text("\(group.mean)% dominado").font(.atlas(.serif, 12.5)).foregroundStyle(Palette.inkMuted)
+                    Spacer(minLength: 8)
+                    Text("Abrir →").font(.atlas(.serif, 13.5, weight: .semibold)).foregroundStyle(pin)
+                }
+                .padding(.top, 10)
+                .overlay(alignment: .top) { Rectangle().fill(Palette.hairlineStrong).frame(height: 1) }
+            }
+            .padding(EdgeInsets(top: 20, leading: 20, bottom: 16, trailing: 20))
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .rotationEffect(.degrees(lean), anchor: .top)
     }
 }

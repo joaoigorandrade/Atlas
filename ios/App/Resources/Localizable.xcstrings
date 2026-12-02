@@ -1,6 +1,286 @@
 {
   "sourceLanguage" : "pt-BR",
   "strings" : {
+    "Desfazer continente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dissolve continent"
+          }
+        }
+      }
+    },
+    "Todos os mapas já pertencem a um continente." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every map already belongs to a continent."
+          }
+        }
+      }
+    },
+    "Tirar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take out"
+          }
+        }
+      }
+    },
+    "✦ Inexplorado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✦ Uncharted"
+          }
+        }
+      }
+    },
+    "Mapear" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chart it"
+          }
+        }
+      }
+    },
+    "Adicionar um mapa" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a map"
+          }
+        }
+      }
+    },
+    "Escolha um mapa…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a map…"
+          }
+        }
+      }
+    },
+    "Desfazer este continente? Os mapas continuam exatamente como estão." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dissolve this continent? Its maps stay exactly as they are."
+          }
+        }
+      }
+    },
+    "Seus continentes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your continents"
+          }
+        }
+      }
+    },
+    "+ Novo continente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+ New continent"
+          }
+        }
+      }
+    },
+    "Um continente precisa de pelo menos dois mapas que ainda não estejam em um." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A continent needs at least two maps that aren't in one already."
+          }
+        }
+      }
+    },
+    "Reúna pelo menos dois dos seus mapas:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gather at least two of your maps:"
+          }
+        }
+      }
+    },
+    "Dê um nome ao continente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name the continent"
+          }
+        }
+      }
+    },
+    "ex.: Matemática para aprendizado de máquina" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e.g. Mathematics for machine learning"
+          }
+        }
+      }
+    },
+    "Fundar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Found it"
+          }
+        }
+      }
+    },
+    "Abrir →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open →"
+          }
+        }
+      }
+    },
+    "Continente · %lld mapas" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Continent · %lld map"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Continent · %lld maps"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Continente · %lld mapa"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Continente · %lld mapas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "+%lld mapas" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld more map"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld more maps"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld mapa"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld mapas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "✦ %lld inexplorados" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "✦ %lld uncharted"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "✦ %lld uncharted"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "✦ %lld inexplorado"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "✦ %lld inexplorados"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "De um a quatro conceitos · leia, explique, faça, guarde — e uma prova no fim" : {
       "localizations" : {
         "en" : {
@@ -472,17 +752,6 @@
         }
       }
     },
-    "Aberto" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Expanded"
-          }
-        }
-      }
-    },
     "abrir essa visão" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -544,17 +813,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lighting the frontier…"
-          }
-        }
-      }
-    },
-    "Adicionar a um continente" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add to a continent"
           }
         }
       }
@@ -1301,17 +1559,6 @@
         }
       }
     },
-    "Desfazer “%@”?" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dissolve “%@”?"
-          }
-        }
-      }
-    },
     "desfazer o continente" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1319,17 +1566,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "dissolve the continent"
-          }
-        }
-      }
-    },
-    "Desfazer o continente" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dissolve the continent"
           }
         }
       }
@@ -2320,17 +2556,6 @@
         }
       }
     },
-    "Mapear →" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chart it →"
-          }
-        }
-      }
-    },
     "Média" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2650,28 +2875,6 @@
         }
       }
     },
-    "Nome do continente" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continent name"
-          }
-        }
-      }
-    },
-    "Novo continente…" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New continent…"
-          }
-        }
-      }
-    },
     "Novo no Atlas? %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2847,17 +3050,6 @@
         }
       }
     },
-    "Opções do continente" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continent options"
-          }
-        }
-      }
-    },
     "Originado de" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2865,17 +3057,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spawned from"
-          }
-        }
-      }
-    },
-    "Os mapas continuam em Seus mapas; só o agrupamento some." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The maps stay in Your maps; only the grouping goes."
           }
         }
       }
@@ -3155,17 +3336,6 @@
         }
       }
     },
-    "Recolhido" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collapsed"
-          }
-        }
-      }
-    },
     "Recordar" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3206,28 +3376,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "redo"
-          }
-        }
-      }
-    },
-    "Renomear" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rename"
-          }
-        }
-      }
-    },
-    "renomear o continente" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "rename the continent"
           }
         }
       }
@@ -3348,17 +3496,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign out of your account?"
-          }
-        }
-      }
-    },
-    "Sair do continente" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leave the continent"
           }
         }
       }
@@ -3731,17 +3868,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Done for today"
-          }
-        }
-      }
-    },
-    "Terra inexplorada" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uncharted land"
           }
         }
       }
