@@ -127,10 +127,6 @@ struct ProfileView: View {
                 row("Cronograma de revisão", verbatim: model.reviewSummary)
             }
             Divider().overlay(Palette.hairline)
-            Button { navigator.navigate(to: .calibration) } label: {
-                row("Calibração", "Sua confiança contra o que você entrega")
-            }
-            Divider().overlay(Palette.hairline)
             Button { model.confirmingSignOut = true } label: {
                 row("Sair", nil, tint: NodeState.gap.color)
             }

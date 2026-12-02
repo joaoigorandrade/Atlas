@@ -134,6 +134,47 @@
         }
       }
     },
+    "%lld cartões" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld card"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cards"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cartão"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cartões"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld cartões novos dos conceitos mais recentes — no fim desta rodada" : {
       "localizations" : {
         "en" : {
@@ -5153,17 +5194,6 @@
         }
       }
     },
-    "Sua confiança contra o que você entrega" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your confidence against what you deliver"
-          }
-        }
-      }
-    },
     "Sua escolha:" : {
       "localizations" : {
         "en" : {
@@ -6421,6 +6451,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "~%lld min"
+          }
+        }
+      }
+    },
+    "~%lld min restantes" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "~%lld min left"
           }
         }
       }
