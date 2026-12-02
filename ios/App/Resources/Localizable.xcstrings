@@ -1,6 +1,26 @@
 {
   "sourceLanguage" : "pt-BR",
   "strings" : {
+    "1 cartão" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 card"
+          }
+        }
+      }
+    },
+    "Como pensar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How to think it"
+          }
+        }
+      }
+    },
     "De um a quatro conceitos · leia, explique, faça, guarde — e uma prova no fim" : {
       "localizations" : {
         "en" : {
@@ -11,12 +31,72 @@
         }
       }
     },
+    "Desfeito — o cartão voltou ao que era" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undone — the card is back as it was"
+          }
+        }
+      }
+    },
+    "Errado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wrong"
+          }
+        }
+      }
+    },
+    "Este nó" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This node"
+          }
+        }
+      }
+    },
+    "Explicando este cartão…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explaining this card…"
+          }
+        }
+      }
+    },
+    "Feito certo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done right"
+          }
+        }
+      }
+    },
     "Guardar →" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keep it →"
+          }
+        }
+      }
+    },
+    "Pulado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skipped"
           }
         }
       }
@@ -37,6 +117,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "One map of its four essentials, straight away."
+          }
+        }
+      }
+    },
+    "Voltar atrás na última resposta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take back the last answer"
           }
         }
       }
@@ -764,17 +854,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Well calibrated"
-          }
-        }
-      }
-    },
-    "Bem explicado" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Well explained"
           }
         }
       }
@@ -1564,17 +1643,6 @@
         }
       }
     },
-    "Errado · confuso" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wrong · confused"
-          }
-        }
-      }
-    },
     "Escolha a leitura deste mapa" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1801,17 +1869,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Executed under real conditions — the procedure is yours."
-          }
-        }
-      }
-    },
-    "Executar de novo" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Run it again"
           }
         }
       }
@@ -3117,17 +3174,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next card →"
-          }
-        }
-      }
-    },
-    "Pulado · enrolado" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skipped · hand-waved"
           }
         }
       }
@@ -6006,26 +6052,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schedule re-teach · continue"
-          }
-        }
-      }
-    },
-    "~%lld min restantes · 1 cartão" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "~%lld min left · 1 card"
-          }
-        }
-      }
-    },
-    "~%lld min restantes · %lld cartões" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "~%1$lld min left · %2$lld cards"
           }
         }
       }

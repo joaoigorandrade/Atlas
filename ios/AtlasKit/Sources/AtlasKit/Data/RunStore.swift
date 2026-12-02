@@ -155,6 +155,14 @@ public actor RunStore {
         return payload.card
     }
 
+    /// Take back the latest grade on a card; the card as it was before it.
+    public func undoGrade(_ id: String, cardId: String, token: String) async throws -> StoredCard {
+        struct Payload: Decodable { let card: StoredCard }
+        let body = JSONValue.object(["cardId": .string(cardId)])
+        let payload: Payload = try await decode(try RunEndpoint.undoGrade(id, body: body, token: token))
+        return payload.card
+    }
+
     /// Active seconds spent on one phase of one node.
     public func phaseTime(
         _ id: String, nodeId: String, phase: Phase, seconds: Int, token: String

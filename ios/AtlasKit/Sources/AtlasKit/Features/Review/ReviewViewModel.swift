@@ -27,7 +27,14 @@ public final class ReviewViewModel {
     public private(set) var message = ""
     public private(set) var drafting = false
     /// The 30-second aside on a turned card ("Explicar · aparte rápido").
-    public var aside = false
+    public private(set) var aside = false
+    /// The aside's body for the card on screen — nil while it is written.
+    public private(set) var explanation: CardExplanation?
+    /// The aside could not be written; the card's own re-explanation stands in.
+    public private(set) var explainFailed = false
+    /// What the latest grade or suspension changed, so it can be taken back.
+    private var undo: Undo?
+    public var canUndo: Bool { undo != nil }
 
     private let store: AtlasStore
     /// The map this deck was dealt from. The tab outlives a switch in "Seus
@@ -48,6 +55,27 @@ public final class ReviewViewModel {
     public private(set) var suggest: (grade: ReviewGrade, read: String)?
     private var judge: Task<Void, Never>?
     let dictation = Dictation()
+
+    /// One grade or suspension, as `useRetainUndo`'s `UndoEntry`.
+    private struct Undo {
+        let card: ReviewCard
+        let index: Int
+        /// The stage it was taken from — a suspension from the fail stage goes
+        /// back to the fail stage, since its grade stands.
+        let stage: Stage
+        /// The grade's ticket; nil for a suspension.
+        let ticket: Int?
+        /// The node this grade earned Retido.
+        let retained: String?
+        /// A suspension's deck before it, and how long the deck was after it.
+        let deck: [ReviewCard], relearn: Set<Int>, kept: Int
+    }
+    /// Grades numbered as they are sent, so a scheduler answer for one that was
+    /// taken back cannot requeue it.
+    private var tickets = 0
+    private var voided: Set<Int> = []
+    /// Where a grade's requeued copy landed in the deck, by ticket.
+    private var requeuedAt: [Int: Int] = [:]
 
     /// `CONFIDENCE_FELT` — the three ways to turn a card, as a percentage.
     static let felt = [35, 65, 90]
@@ -93,12 +121,11 @@ public final class ReviewViewModel {
         return out
     }
 
-    /// The queue chip — time and cards left, or "Fila limpa".
+    /// The queue chip — cards left, or "Fila limpa". A phone has no room for
+    /// the minutes (`retainQueueLabel(…, withTime: false)`).
     public var queueLabel: String {
         if !hasCard { return String(localized: "Fila limpa") }
-        return remaining == 1
-            ? String(localized: "~\(minutesLeft) min restantes · 1 cartão")
-            : String(localized: "~\(minutesLeft) min restantes · \(remaining) cartões")
+        return remaining == 1 ? String(localized: "1 cartão") : String(localized: "\(remaining) cartões")
     }
 
     public var waitingCopy: String {
@@ -197,6 +224,7 @@ public final class ReviewViewModel {
         relearn = []
         finished = deck.isEmpty
         message = ""
+        (undo, requeuedAt) = (nil, [:])
     }
 
     /// Try again after a failure.
@@ -242,12 +270,16 @@ public final class ReviewViewModel {
         guard stage == .reveal, let card else { return }
         let at = index
         let trips = deck.count { $0.id == card.id }
+        tickets += 1
+        let ticket = tickets
         // Read before the grade moves it: Retido is earned across a real gap.
         let lastSeen = store.cards.first { $0.id == card.id }?.lastSeen
         store.grade(card, grade) { [weak self] graded in
             guard let self, trips < Self.maxTrips, self.topicId == self.store.topicId,
+                  !self.voided.contains(ticket),
                   case .string(let text)? = graded.fsrs.fields?["due"], let due = ISODate.parse(text),
                   due.timeIntervalSinceNow <= Self.learnAhead else { return }
+            self.requeuedAt[ticket] = self.deck.count
             self.relearn.insert(self.deck.count)
             self.deck.append(card)
             // The pass ended before the scheduler answered: it isn't over yet.
@@ -262,7 +294,9 @@ public final class ReviewViewModel {
             let came = (suggest?.grade ?? grade) != .again
             store.recordCalib(card.node, felt: Self.felt[sure], real: came ? 100 : 0)
         }
-        if earnsRetained(grade, lastSeen: lastSeen) { store.reviewed.insert(card.node) }
+        let retained = earnsRetained(grade, lastSeen: lastSeen) && store.reviewed.insert(card.node).inserted
+        undo = Undo(card: card, index: at, stage: stage, ticket: ticket, retained: retained ? card.node : nil,
+                    deck: [], relearn: [], kept: 0)
         if grade == .again { stage = .failed } else { advance() }
     }
 
@@ -276,18 +310,85 @@ public final class ReviewViewModel {
             if relearn.contains(i) { again.insert(kept.count) }
             kept.append(c)
         }
+        undo = Undo(card: card, index: index, stage: stage, ticket: nil, retained: nil,
+                    deck: deck, relearn: relearn, kept: kept.count)
         (deck, relearn) = (kept, again)
         store.say(String(localized: "Cartão suspenso — ele não volta mais"))
         advance()
     }
 
-    /// Leave the fail stage, or the revealed card, for the next one.
-    public func advance() {
+    /// Take back the latest grade or suspension: the card, the pass, and the
+    /// Retido it earned. The calibration reading stays — it recorded how sure
+    /// the learner felt, which the undo doesn't change.
+    public func takeBack() {
+        guard let entry = undo else { return }
+        undo = nil
+        if let ticket = entry.ticket {
+            voided.insert(ticket)
+            if let at = requeuedAt.removeValue(forKey: ticket), at < deck.count {
+                deck.remove(at: at)
+                relearn = Set(relearn.compactMap { $0 == at ? nil : $0 > at ? $0 - 1 : $0 })
+            }
+            results[entry.index] = nil
+            if let node = entry.retained { store.reviewed.remove(node) }
+            store.undoGrade(entry.card)
+        } else {
+            // Whatever was dealt since the suspension stays, after the deck it took from.
+            let shift = entry.deck.count - entry.kept
+            let since = deck.dropFirst(entry.kept)
+            relearn = entry.relearn.union(relearn.filter { $0 >= entry.kept }.map { $0 + shift })
+            deck = entry.deck + since
+            store.unsuspend(entry.card)
+        }
+        clearCard()
+        (index, finished) = (entry.index, false)
+        stage = entry.ticket == nil && entry.stage == .failed ? .failed : .question
+        store.say(String(localized: "Desfeito — o cartão voltou ao que era"))
+    }
+
+    /// Open or close the quick aside. Its body is written the first time it
+    /// opens on a card, then saved on the card so it is never written twice;
+    /// should that fail, the card's own re-explanation stands in.
+    public func toggleAside() {
+        aside.toggle()
+        guard aside, let card, explanation == nil else { return }
+        if let saved = card.explain ?? store.cards.first(where: { $0.id == card.id })?.explain {
+            return explanation = saved
+        }
+        explainFailed = false
+        let at = index
+        let label = store.graph.byId[card.node]?.label ?? String(localized: "Este nó")
+        let body: [String: JSONValue] = [
+            "topic": .string(store.subject), "nodeLabel": .string(label),
+            "cardType": .string(card.type.rawValue),
+            "brief": .string(card.cloze.map { $0.joined(separator: " ___ ") } ?? card.front ?? ""),
+            "answer": .string(card.answer ?? card.back), "language": .string(AtlasAPI.language),
+        ]
+        Task {
+            do {
+                let written: CardExplanation = try await store.api.generate("cardExplain", body)
+                if let i = store.cards.firstIndex(where: { $0.id == card.id }) { store.cards[i].explain = written }
+                if at == index { explanation = written }
+            } catch {
+                if at == index { explainFailed = true }
+            }
+        }
+    }
+
+    /// What a card leaves behind when the next one is dealt: nothing.
+    private func clearCard() {
         judge?.cancel()
         said = ""
         suggest = nil
         sure = nil
         aside = false
+        explanation = nil
+        explainFailed = false
+    }
+
+    /// Leave the fail stage, or the revealed card, for the next one.
+    public func advance() {
+        clearCard()
         guard index + 1 < deck.count else { return finished = true }
         index += 1
         stage = .question

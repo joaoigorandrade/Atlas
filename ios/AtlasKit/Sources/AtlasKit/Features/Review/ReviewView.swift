@@ -69,6 +69,8 @@ public struct ReviewView: View {
             VStack(alignment: .leading, spacing: 0) {
                 if model.finished, model.gradedCount > 0 {
                     finished
+                    // The last answer of the pass can be taken back too.
+                    if model.canUndo { tools(model).padding(.top, 8) }
                 } else {
                     Kicker("Revisão", size: 10)
                     Text(verbatim: model.waitingCopy)
@@ -204,15 +206,7 @@ public struct ReviewView: View {
 
                 if model.stage == .failed { failed(card).padding(.top, 22) }
 
-                // Quiet, under the card — never competing with the grades.
-                HStack {
-                    Spacer()
-                    Button("Suspender cartão") { model.suspend() }
-                        .font(.atlas(.serif, 14)).foregroundStyle(Palette.inkMuted)
-                        .frame(minHeight: Metrics.tap)
-                        .accessibilityHint("Errado ou inútil? Tire-o da rotação")
-                }
-                .padding(.top, 8)
+                tools(model).padding(.top, 8)
 
                 budget(model).padding(.top, 20)
                 if !model.forecast.isEmpty { health(model).padding(.top, 14) }
@@ -222,6 +216,24 @@ public struct ReviewView: View {
             .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.interactively)
+    }
+
+    /// The two ways out of a card that are not a grade (`CardTools`): take back
+    /// the last answer, and pull a wrong or useless card out of rotation. Quiet,
+    /// under the card — never competing with the grades.
+    private func tools(_ model: ReviewViewModel) -> some View {
+        HStack {
+            Button { model.takeBack() } label: { Text(verbatim: "↶ ") + Text("Desfazer") }
+                .disabled(!model.canUndo)
+                .accessibilityHint("Voltar atrás na última resposta")
+            Spacer()
+            if model.hasCard {
+                Button("Suspender cartão") { model.suspend() }
+                    .accessibilityHint("Errado ou inútil? Tire-o da rotação")
+            }
+        }
+        .font(.atlas(.serif, 14)).foregroundStyle(Palette.inkMuted)
+        .frame(minHeight: Metrics.tap)
     }
 
     /// Anki's counts — new · learning · to review, the card on screen's queue
@@ -271,7 +283,7 @@ public struct ReviewView: View {
                 switch model.stage {
                 case .question: turnOver(model, card).padding(.top, 22)
                 case .reveal:
-                    aside(model).padding(.top, 18)
+                    aside(model, card).padding(.top, 18)
                     if !model.said.trimmed.isEmpty { suggestion(model).padding(.top, 14) }
                 case .failed: EmptyView()
                 }
@@ -320,21 +332,49 @@ public struct ReviewView: View {
     /// `TurnOver`'s three taps, in `CONFIDENCE_FELT` order.
     private static let sure: [LocalizedStringKey] = ["Não sei", "Quase certo", "Certeza"]
 
-    /// "Explicar · aparte rápido" — the 30-second aside on any turned card.
-    private func aside(_ model: ReviewViewModel) -> some View {
+    /// "Explicar · aparte rápido" — a short explanation of this card on any
+    /// turned card (`CardAside`): the idea it turns on, then how to reason
+    /// from the question to the answer.
+    private func aside(_ model: ReviewViewModel, _ card: ReviewCard) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Button("Explicar · aparte rápido") { model.aside.toggle() }
+            Button("Explicar · aparte rápido") { model.toggleAside() }
                 .font(.atlas(.serif, 14)).italic().foregroundStyle(Palette.connectInk)
                 .frame(minHeight: Metrics.tap)
             if model.aside {
-                Text("Uma pausa de 30 segundos: não repita a resposta — pergunte o que a obriga a ser verdadeira. Que conceito anterior torna isso verdadeiro? Percorra um exemplo concreto e veja até onde a regra leva.")
+                asideBody(model, card)
                     .font(.atlas(.serif, 14.5)).foregroundStyle(Palette.inkSoft).lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.leading, 15)
                     .overlay(alignment: .leading) { Rectangle().fill(Palette.connectInk).frame(width: 3) }
                     .transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func asideBody(_ model: ReviewViewModel, _ card: ReviewCard) -> some View {
+        if let explained = model.explanation {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Markdown.rich(explained.gist)).foregroundStyle(Palette.ink).padding(.bottom, 4)
+                Kicker("Como pensar", tint: Palette.connectInk)
+                ForEach(Array(explained.steps.enumerated()), id: \.offset) { i, step in
+                    Text(verbatim: "\(i + 1). ") + Text(Markdown.rich(step))
+                }
+            }
+        } else if model.explainFailed {
+            if let reExplain = card.reExplain {
+                Text(verbatim: reExplain)
+            } else {
+                Text("Uma pausa de 30 segundos: não repita a resposta — pergunte o que a obriga a ser verdadeira. Que conceito anterior torna isso verdadeiro? Percorra um exemplo concreto e veja até onde a regra leva.")
+            }
+        } else {
+            HStack(spacing: 8) {
+                AtlasPulse(tint: Palette.connectInk, size: 14)
+                Text("Explicando este cartão…").italic()
+            }
+        }
     }
 
     /// What the answer written before the flip came to (W4.3).

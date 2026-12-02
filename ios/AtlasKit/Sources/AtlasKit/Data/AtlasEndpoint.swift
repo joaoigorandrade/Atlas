@@ -141,6 +141,13 @@ enum RunEndpoint {
             .jsonBody(body).bearer(token)
     }
 
+    /// Take back the latest grade on a card — the server restores the state
+    /// the grade moved it from and answers with it.
+    static func undoGrade(_ id: String, body: JSONValue, token: String) throws -> HTTPRequestData {
+        try HTTPRequestData(path: "api/v1/topics/\(id)/review", method: .delete)
+            .jsonBody(body).bearer(token)
+    }
+
     /// Active seconds on one phase of one node — what the per-cell time budgets
     /// are tuned against. Added atomically server-side (`add_phase_seconds`).
     static func phaseTime(_ id: String, body: JSONValue, token: String) throws -> HTTPRequestData {

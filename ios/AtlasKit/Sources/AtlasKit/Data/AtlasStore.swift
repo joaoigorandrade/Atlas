@@ -209,6 +209,8 @@ public final class AtlasStore {
     /// the whole run.
     var savedNodes: [String: String] = [:]
     var savedCards: [String: String] = [:]
+    /// The latest grade on its way up — an undo must land after it.
+    var grading: Task<Void, Never>?
     var savedTopic = ""
     var savedProfile = ""
     /// True while the store is being written *to* rather than *by* the learner
@@ -553,7 +555,7 @@ public extension AtlasStore {
     func grade(_ card: ReviewCard, _ grade: ReviewGrade, landed: (@MainActor (StoredCard) -> Void)? = nil) {
         deck.removeAll { $0.id == card.id }
         guard let topicId else { return }
-        Task {
+        grading = Task {
             guard let token = await bearer() else { return }
             do {
                 let graded = try await runs.grade(
@@ -574,6 +576,28 @@ public extension AtlasStore {
                 // A grade that did not land is a card that comes back tomorrow
                 // rather than one that is lost — the row still holds its old
                 // due date. Worth the chip, not worth blocking the deck.
+                saveFailed = true
+            }
+        }
+    }
+
+    /// Take back the latest grade (`useRetainUndo`): the card returns to
+    /// today's deck, and once the grade itself has landed the server restores
+    /// the state it moved the card from.
+    func undoGrade(_ card: ReviewCard) {
+        if !deck.contains(where: { $0.id == card.id }) { deck.insert(card, at: 0) }
+        guard let topicId else { return }
+        let before = grading
+        Task {
+            await before?.value
+            guard let token = await bearer() else { return }
+            do {
+                let restored = try await runs.undoGrade(topicId, cardId: card.id, token: token)
+                silently {
+                    if let index = cards.firstIndex(where: { $0.id == restored.id }) { cards[index] = restored }
+                }
+                savedCards[restored.id] = (try? JSONValue(encoding: restored))?.compact ?? restored.id
+            } catch {
                 saveFailed = true
             }
         }

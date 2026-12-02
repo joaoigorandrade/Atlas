@@ -223,13 +223,13 @@ public enum TeachVerdict: String, Codable, Sendable {
         }
     }
 
-    /// The verdict in words. Colour alone is invisible to VoiceOver and
-    /// indistinguishable to a colour-blind learner.
+    /// The verdict in words (`verdictLabel` in perform.ts). Colour alone is
+    /// invisible to VoiceOver and indistinguishable to a colour-blind learner.
     public var label: String {
         switch self {
-        case .good: String(localized: "Bem explicado")
-        case .confused: String(localized: "Errado · confuso")
-        case .skipped: String(localized: "Pulado · enrolado")
+        case .good: String(localized: "Feito certo")
+        case .confused: String(localized: "Errado")
+        case .skipped: String(localized: "Pulado")
         }
     }
 
