@@ -157,6 +157,9 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 30) {
             field("Seus dados", "são seus — leve para onde quiser") {
                 ShareLink(item: model.exportedMap) { exportLabel("Exportar mapa · nós, conexões e domínio (JSON)") }
+                ShareLink(item: model.exportedCardsJSON) {
+                    exportLabel("Exportar cartões · baralho completo com cronograma (JSON)")
+                }
                 ShareLink(item: model.exportedCards) { exportLabel("Exportar cartões · importável no Anki (CSV)") }
             }
             field("Conta", "excluir tudo — sem volta") {

@@ -132,11 +132,10 @@ public struct RootView: View {
     /// stored session is picked up. It fades up rather than cutting in, so a
     /// restore that finishes in a frame reads as one arrival and not a flash.
     private var splash: some View {
-        VStack(spacing: 18) {
-            Text(verbatim: "Atlas")
-                .font(.atlas(.display, 34))
-                .foregroundStyle(Palette.ink)
-            CompassRose(size: 72)
+        // The web's `AppGate`: the rose, and the tagline under it.
+        VStack(spacing: 22) {
+            CompassRose(size: 88)
+            Kicker("Atlas · aprenda qualquer coisa, a fundo", size: 11)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .paper()
@@ -199,8 +198,9 @@ public struct RootView: View {
         // banner drew straight over every header underneath it.
         VStack(spacing: 0) {
             if store.saveFailed {
-                Chip("Não salvo · tentando de novo", dot: Palette.amberInk, background: .clear)
-                    .glassEffect(.regular, in: .capsule)
+                // The web's `SaveFailedPill`: danger ink on its own wash.
+                Chip("Progresso não salvo · tentando de novo", dot: Palette.dangerInk, tint: Palette.dangerInk,
+                     background: Palette.dangerBg)
                     .padding(.vertical, 6)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
@@ -232,14 +232,15 @@ public struct RootView: View {
                 if let toast = store.toast {
                     Text(verbatim: toast)
                         .font(.atlas(.serif, 16))
-                        .foregroundStyle(Palette.ink)
+                        .foregroundStyle(Palette.accentInk)
                         .lineSpacing(3)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 14)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 13)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        // Glass reads as a pane at a real radius; the engraved 3pt is for paper.
-                        .glassEffect(.regular.tint(Palette.card.opacity(0.5)), in: .rect(cornerRadius: 18))
+                        // The web's `Toast`: an ink slip, engraved 3pt corners.
+                        .background(Palette.ink, in: .rect(cornerRadius: 3))
+                        .shadow(color: Palette.ink.opacity(0.3), radius: 16, y: 12)
                         .padding(.horizontal, Metrics.gutter)
                         // Above the tab bar.
                         .padding(.bottom, AtlasTabBar.reserve + 4)

@@ -2177,17 +2177,6 @@
         }
       }
     },
-    "lendo o tema…" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "reading the topic…"
-          }
-        }
-      }
-    },
     "Lendo sua resposta…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2606,13 +2595,12 @@
         }
       }
     },
-    "Não salvo · tentando de novo" : {
-      "extractionState" : "stale",
+    "Progresso não salvo · tentando de novo" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not saved · retrying"
+            "value" : "Progress not saved · retrying"
           }
         }
       }
@@ -5188,6 +5176,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Export cards · Anki-importable (CSV)"
+          }
+        }
+      }
+    },
+    "Exportar cartões · baralho completo com cronograma (JSON)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export cards · full deck with scheduling (JSON)"
           }
         }
       }
