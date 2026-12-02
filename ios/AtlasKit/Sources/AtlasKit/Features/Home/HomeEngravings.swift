@@ -279,50 +279,93 @@ struct Scrap<Content: View>: View {
     }
 }
 
+/// A map's mastery as the web's bar: verdigris on the darker card, rounded.
+struct MasteryBar: View {
+    let pct: Int
+    var height: CGFloat = 4
+
+    var body: some View {
+        Capsule().fill(Palette.cardAlt).frame(height: height)
+            .overlay(alignment: .leading) {
+                GeometryReader { geo in
+                    Capsule().fill(Palette.accent).frame(width: geo.size.width * CGFloat(min(max(pct, 0), 100)) / 100)
+                }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// The web's `Button variant="quiet"`: an italic line of text, for the way out.
+struct QuietButton: View {
+    let title: LocalizedStringKey
+    let action: () -> Void
+    @Environment(\.isEnabled) private var enabled
+
+    init(_ title: LocalizedStringKey, action: @escaping () -> Void) {
+        self.title = title
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(.atlas(.display, 15)).italic().foregroundStyle(Palette.inkMuted)
+                .frame(minHeight: Metrics.tap)
+                .contentShape(.rect)
+        }
+        .pressable()
+        .opacity(enabled ? 1 : 0.5)
+    }
+}
+
 // MARK: - Today's review, a standing deck
 
 /// `ReviewDeck`: the face — label, the count large, what it counts, the call
 /// to action — with one card back peeking out behind it for each card due,
-/// up to six. The backs hold still; the web's breathing is left out.
+/// up to six. The backs hold still; the web's breathing is left out. With no
+/// label it is the continent screen's `mini` deck: just the count, smaller.
 struct ReviewDeck: View {
     let cards: Int
-    let label: LocalizedStringKey
-    let caption: String
-    let cta: LocalizedStringKey
+    var label: LocalizedStringKey?
+    var caption = ""
+    var cta: LocalizedStringKey?
 
-    private static let step: CGFloat = 4
+    private var mini: Bool { label == nil }
+    private var step: CGFloat { mini ? 3 : 4 }
+    private var radius: CGFloat { mini ? 7 : 10 }
     private var backs: Int { min(cards, 6) }
 
     var body: some View {
-        let pile = CGFloat(backs) * Self.step
+        let pile = CGFloat(backs) * step
         VStack(spacing: 6) {
-            Kicker(label, tint: Palette.accent, size: 9).multilineTextAlignment(.center)
+            if let label { Kicker(label, tint: Palette.accent, size: 9).multilineTextAlignment(.center) }
             VStack(spacing: 4) {
                 Text(verbatim: cards > 99 ? "99+" : cards > 0 ? "\(cards)" : "✓")
-                    .font(.atlas(.display, 40))
+                    .font(.atlas(.display, mini ? 28 : 40))
                     .contentTransition(.numericText())
                 Text(verbatim: "✦").font(.system(size: 10))
             }
             .foregroundStyle(Palette.accent)
             .frame(maxHeight: .infinity)
-            Text(verbatim: caption).font(.atlas(.serif, 12.5)).foregroundStyle(Palette.inkMuted)
-                .multilineTextAlignment(.center)
-            Text(cta).font(.atlas(.serif, 13, weight: .semibold)).foregroundStyle(Palette.accent)
+            if let cta {
+                Text(verbatim: caption).font(.atlas(.serif, 12.5)).foregroundStyle(Palette.inkMuted)
+                    .multilineTextAlignment(.center)
+                Text(cta).font(.atlas(.serif, 13, weight: .semibold)).foregroundStyle(Palette.accent)
+            }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 10)
-        .frame(width: 112)
-        .frame(minHeight: 150)
-        .background(Palette.card, in: .rect(cornerRadius: 10))
-        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.accent.opacity(0.6), lineWidth: 1) }
+        .padding(.horizontal, mini ? 6 : 8)
+        .padding(.vertical, mini ? 6 : 10)
+        .frame(width: mini ? 58 : 112)
+        .frame(minHeight: mini ? 80 : 150)
+        .background(Palette.card, in: .rect(cornerRadius: radius))
+        .overlay { RoundedRectangle(cornerRadius: radius).strokeBorder(Palette.accent.opacity(0.6), lineWidth: 1) }
         .shadow(color: .black.opacity(0.28), radius: 9, y: 6)
         .background {
             ZStack {
                 ForEach(0..<backs, id: \.self) { i in
                     let d = CGFloat(backs - i)
-                    CardBack()
+                    CardBack(radius: radius)
                         .rotationEffect(.degrees(Double(Int(d) % 2 == 1 ? 1 : -1) * Double(d) * 0.6))
-                        .offset(x: d * Self.step, y: d * Self.step)
+                        .offset(x: d * step, y: d * step)
                         .transition(.offset(x: 0, y: -48).combined(with: .opacity))
                 }
             }
@@ -335,6 +378,7 @@ struct ReviewDeck: View {
 
 /// One card back: the deck's diagonal hatching inside a verdigris edge.
 private struct CardBack: View {
+    let radius: CGFloat
     var body: some View {
         Canvas { context, size in
             var hatch = Path()
@@ -345,7 +389,7 @@ private struct CardBack: View {
             context.stroke(hatch, with: .color(Palette.accent.opacity(0.14)), lineWidth: 2)
         }
         .background(Palette.cardAlt)
-        .clipShape(.rect(cornerRadius: 10))
-        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.accent.opacity(0.55), lineWidth: 1) }
+        .clipShape(.rect(cornerRadius: radius))
+        .overlay { RoundedRectangle(cornerRadius: radius).strokeBorder(Palette.accent.opacity(0.55), lineWidth: 1) }
     }
 }

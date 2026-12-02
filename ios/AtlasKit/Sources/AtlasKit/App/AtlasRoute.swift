@@ -20,14 +20,16 @@ public enum AtlasRoute: @preconcurrency ModalRoute {
     /// The mock exam that closes the map (PLAN-FLOW §6). Pushed like a
     /// session: it owns the screen and has its own way back.
     case exam
+    /// One continent, by id — pushed from Início's continents folio.
+    case continent(String)
 
     public var presentationStyle: ModalPresentation {
         switch self {
         case .nodeDetail: .sheet
         // Only read by `Navigator.present(_:)`, which this app never calls —
-        // these three are pushed. Declared honestly so the first `present(_:)`
+        // these are pushed. Declared honestly so the first `present(_:)`
         // does not put a full session inside a half sheet.
-        case .session, .settings, .calibration, .exam: .fullScreenCover
+        case .session, .settings, .calibration, .exam, .continent: .fullScreenCover
         }
     }
 
@@ -44,6 +46,7 @@ public enum AtlasRoute: @preconcurrency ModalRoute {
             case .settings: SettingsView()
             case .calibration: CalibrationView()
             case .exam: ExamView().contentMargins(.bottom, 0, for: .scrollContent)
+            case .continent(let id): ContinentView(id: id)
             }
         }
         // The system bar stays hidden on every pushed screen too: `AtlasTabBar`

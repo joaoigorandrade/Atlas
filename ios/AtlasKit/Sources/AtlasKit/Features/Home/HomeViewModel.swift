@@ -32,36 +32,18 @@ final class HomeViewModel {
 
     var today: String { Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)) }
 
-    // MARK: - Revisar — the whole account's day, one tile
+    // MARK: - Revisão de hoje
 
-    /// The cards one map's session actually offers: its due pile, budgeted to
-    /// the deck Review deals (`AtlasStore.dueToday`, the same floor). The open
-    /// map answers from live state, the others from their saved rows.
-    private func session(_ map: AtlasRun) -> Int {
-        let budget = max(1, Int(Double(store.reviewBudgetMin) / cardMinutes))
-        return isOpen(map) ? store.dueToday : min(AtlasStore.due(map.cards), budget)
-    }
-
-    /// Every map's session, added up — the number a learner opening the app
-    /// wants, since review is per map and a count for the open one alone read
-    /// as the whole day.
-    var dueTotal: Int { maps.reduce(0) { $0 + session($1) } }
-    private var dueMaps: [AtlasRun] { maps.filter { session($0) > 0 } }
-
-    /// What "Revisar" opens: the map with the most due, the open one on a tie
-    /// — Review deals one map at a time.
-    var reviewTarget: AtlasRun? {
-        dueMaps.max { a, b in
-            (session(a), isOpen(a) ? 1 : 0) < (session(b), isOpen(b) ? 1 : 0)
-        }
-    }
+    /// The open map's cards due now (`queue.cards`, `dealableCount`) — the
+    /// deck Review deals. No budget: the daily minutes are a target, not a cut.
+    var due: Int { store.dueCount }
 
     /// Under the deck's count: what it counts, or why there is none. The web
     /// says "Fila limpa ✓" once the day's target is met; the device keeps no
     /// such flag, so an empty queue says what is waiting instead.
     var deckCaption: String {
-        if dueTotal == 1 { return String(localized: "cartão pendente") }
-        if dueTotal > 1 { return String(localized: "cartões pendentes") }
+        if due == 1 { return String(localized: "cartão pendente") }
+        if due > 1 { return String(localized: "cartões pendentes") }
         let fresh = store.freshConcepts
         return fresh > 0 ? String(localized: "\(fresh) conceitos aguardam a primeira revisão")
             : String(localized: "Nada pendente ainda")
@@ -76,14 +58,6 @@ final class HomeViewModel {
         store.frontier.isEmpty
             ? String(localized: "Todo conceito em \(subject) já foi aprendido ou está em andamento.")
             : String(localized: "O próximo conceito que você está pronto para aprender em \(subject).")
-    }
-
-    // MARK: - Continentes, folded
-
-    /// Continents the learner folded down to their header.
-    private(set) var folded: Set<String> = []
-    func toggleFold(_ id: String) {
-        if folded.contains(id) { folded.remove(id) } else { folded.insert(id) }
     }
 
     var subject: String { store.subject }
@@ -131,115 +105,58 @@ final class HomeViewModel {
         await store.switchTo(map)
     }
 
-    // MARK: - Continentes
+    // MARK: - Seus continentes
 
-    /// One continent on "Seus mapas": its member maps, and the scopes it was
-    /// charted from that no member covers yet (`useContinents.ts`).
-    struct ContinentGroup: Identifiable {
-        let continent: Continent
-        let maps: [AtlasRun]
-        let uncharted: [AtlasAPI.ScopeOffer]
-        var id: String { continent.id }
-    }
+    var continents: [ContinentGroup] { ContinentGroup.all(in: store) }
 
-    var continents: [ContinentGroup] {
-        let same = { (a: String, b: String) in
-            a.trimmingCharacters(in: .whitespaces).lowercased() == b.trimmingCharacters(in: .whitespaces).lowercased()
-        }
-        return Dictionary(grouping: maps.filter { $0.continent != nil }) { $0.continent!.id }
-            .values
-            .map { members in
-                let continent = members[0].continent!
-                return ContinentGroup(
-                    continent: continent, maps: members,
-                    uncharted: continent.scopes.filter { scope in !members.contains { same($0.subject, scope.label) } }
-                )
-            }
-            .sorted { $0.continent.name.localizedCompare($1.continent.name) == .orderedAscending }
-    }
-
-    /// Maps in no continent.
+    /// Maps in no continent — the "Seus mapas" grid, and what founding picks
+    /// from. A map in a continent is reached through its continent.
     var looseMaps: [AtlasRun] { maps.filter { $0.continent == nil } }
 
-    /// Build an uncharted scope into its continent: the store clears the open
-    /// run, and the fresh onboarding picks the scope up and builds it.
-    func chart(_ scope: AtlasAPI.ScopeOffer, in continent: Continent) async {
-        store.charting = (scope.label, continent.id)
-        await store.newMap()
+    /// How many maps a continent's scrap lists — the web's narrow plate.
+    static let plateRows = 3
+
+    /// Under a scrap's rows: the maps it did not list, and its uncharted land.
+    func plateTail(_ group: ContinentGroup) -> String? {
+        var parts: [String] = []
+        let more = group.members.count - Self.plateRows
+        if more > 0 { parts.append(String(localized: "+\(more) mapas")) }
+        if !group.uncharted.isEmpty { parts.append(String(localized: "✦ \(group.uncharted.count) inexplorados")) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
-    func move(_ map: AtlasRun, to continent: Continent?) async {
-        await continentWrite(String(localized: "mover esse mapa")) { try await self.store.move(map.id, to: continent) }
+    /// `hasShelf`: a learner with one map has no use for the continents folio.
+    var hasShelf: Bool { !continents.isEmpty || looseMaps.count >= 2 }
+
+    /// "+ Novo continente": a name, and at least two loose maps to gather.
+    var founding = false
+    var foundName = ""
+    private(set) var picked: [String] = []
+    private(set) var busy = false
+
+    var canFound: Bool {
+        !foundName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && picked.count >= 2 && !busy
     }
 
-    /// What the name alert is naming: a new continent around one map, or an
-    /// existing one being renamed.
-    enum Naming { case new(AtlasRun), rename(Continent) }
-    private(set) var naming: Naming?
-    var draftName = ""
-
-    var isNaming: Binding<Bool> {
-        Binding(get: { self.naming != nil }, set: { if !$0 { self.naming = nil } })
+    func togglePick(_ map: AtlasRun) {
+        if let i = picked.firstIndex(of: map.id) { picked.remove(at: i) } else { picked.append(map.id) }
     }
 
-    func startContinent(with map: AtlasRun) {
-        draftName = ""
-        naming = .new(map)
+    func closeFounding() {
+        founding = false
+        foundName = ""
+        picked = []
     }
 
-    func startRename(_ continent: Continent) {
-        draftName = continent.name
-        naming = .rename(continent)
-    }
-
-    func saveName() async {
-        let name = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Held, like `confirmed` below: the alert clears `naming` before this runs.
-        let naming = naming
-        self.naming = nil
-        guard !name.isEmpty, let naming else { return }
-        switch naming {
-        case .new(let map):
-            await continentWrite(String(localized: "criar o continente")) {
-                _ = try await self.store.createContinent(name: name, topicIds: [map.id])
-            }
-        case .rename(let continent):
-            await continentWrite(String(localized: "renomear o continente")) {
-                try await self.store.renameContinent(continent.id, to: name)
-            }
+    func found() async {
+        let name = foundName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let ids = picked
+        closeFounding()
+        busy = true
+        defer { busy = false }
+        do { _ = try await store.createContinent(name: name, topicIds: ids) } catch {
+            store.say(ErrorCopy.sentence(for: error, doing: String(localized: "criar o continente")))
         }
-    }
-
-    /// Dissolving asks first. The maps stay; only the grouping goes.
-    private(set) var pendingDissolve: Continent?
-    private var dissolving: Continent?
-
-    func askToDissolve(_ continent: Continent) {
-        pendingDissolve = continent
-        dissolving = continent
-    }
-
-    var isConfirmingDissolve: Binding<Bool> {
-        Binding(get: { self.pendingDissolve != nil }, set: { if !$0 { self.pendingDissolve = nil } })
-    }
-
-    var dissolveAsk: String {
-        String(localized: "Desfazer “\((pendingDissolve ?? dissolving)?.name ?? "")”?")
-    }
-
-    func dissolve() async {
-        guard let continent = dissolving else { return }
-        dissolving = nil
-        pendingDissolve = nil
-        await continentWrite(String(localized: "desfazer o continente")) {
-            try await self.store.dissolveContinent(continent.id)
-        }
-    }
-
-    /// A failure is said where the learner is looking, not at the foot of a
-    /// long list where it used to land off-screen.
-    private func continentWrite(_ doing: String, _ op: () async throws -> Void) async {
-        do { try await op() } catch { store.say(ErrorCopy.sentence(for: error, doing: doing)) }
     }
 
     // MARK: - Excluir um mapa
