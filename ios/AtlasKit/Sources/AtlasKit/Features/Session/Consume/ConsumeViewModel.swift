@@ -20,8 +20,8 @@ struct LensRequest: Identifiable {
     var id: String { "\(chunk.id):\(lens.rawValue)" }
 }
 
-/// An open "ask about this" — the learner's own question about the section on
-/// screen, answered against it a paragraph at a time. `PassageAsk`.
+/// An open "ask about this" — the learner's own question about a section,
+/// answered against it a paragraph at a time. `PassageAsk`.
 struct PassageAsk {
     enum Status { case composing, asking, done, failed }
     let chunkId: String
@@ -30,30 +30,34 @@ struct PassageAsk {
     var status = Status.composing
 }
 
-/// Screen 14's state: which section is being read and how its check went. The
-/// sections themselves are not state here — they live in the run's warm cache,
-/// which is what lets a pass written before this screen opened arrive with no
-/// wait at all.
+/// Screen 14's state: how far the reading has got and how each check went.
+/// The sections themselves are not state here — they live in the run's warm
+/// cache, which is what lets a pass written before this screen opened arrive
+/// with no wait at all.
+///
+/// The reading is one scroll, as on the web: every section up to the deepest
+/// one revealed (`index`) is on the page. Only that deepest one can still be
+/// asked anything — a section is left only once its check is answered — so
+/// the answer box, the held guess and the judge's read all belong to it.
 @Observable
 @MainActor
 final class ConsumeViewModel {
     /// The stream is still going — the last section on screen isn't the last one.
     private(set) var writing = true
+    /// The deepest section revealed. `ConsumeProgress.idx`.
     private(set) var index = 0
     /// Each section's check, answered once — right, or wrong with the right
     /// option shown. A second pick after a miss is elimination, not
     /// comprehension, so a miss is kept for the recap and the reading goes on.
     private(set) var answers: [String: CheckAnswer]
-    /// The last answer on this section, for the haptic — nil until it is given.
+    /// The last answer on the deepest section, for the haptic — nil until it is given.
     private(set) var grade: Bool?
-    /// The judge's read of the learner's own words on this section's check.
+    /// The judge's read of the learner's own words on the deepest section's check.
     private(set) var read = ""
-    /// The end of the section has been on screen. The check is held back until
-    /// then: a gate answerable without scrolling past the prose is a gate that
-    /// no longer implies reading. Mirrors `SectionCheck`'s observer.
+    /// The end of the deepest section has been on screen. The check is held
+    /// back until then: a gate answerable without scrolling past the prose is a
+    /// gate that no longer implies reading. Mirrors `SectionCheck`'s observer.
     private(set) var reachedEnd = false
-    /// The last section turn went backwards, so the page turn animates that way.
-    private(set) var goingBack = false
     private(set) var message = ""
     /// A pretest answer waiting on its confidence tap: given, but not yet
     /// counted. `said` is their own words, when they wrote it.
@@ -61,6 +65,16 @@ final class ConsumeViewModel {
     /// Sections folded to their takeaway — the learner had them already, or
     /// skipped them. `ConsumeProgress.collapsed`.
     private(set) var collapsed: Set<String>
+    /// The lens last opened over each section — `ConsumeProgress.variant`. A
+    /// record of what the learner reached for; it marks a chip, nothing more.
+    private(set) var variant: [String: AltKey]
+    /// `chunkId:term` keys the learner opened — `ConsumeProgress.termsSeen`.
+    private(set) var termsSeen: [String]
+    /// The term definition open right now, keyed `chunkId:term`.
+    private(set) var openTerm: String?
+    /// The section the read-aloud belongs to — the one the voice is on, or the
+    /// one it failed on.
+    private(set) var spokenId: String?
     /// The reading is done and the closing recap has the screen.
     private(set) var recap = false
     /// The open "ask about this", if any.
@@ -114,10 +128,20 @@ final class ConsumeViewModel {
         collapsed = Set((record["collapsed"]?.fields ?? [:]).compactMap { id, value -> String? in
             if case .bool(true) = value { id } else { nil }
         })
+        // Rows saved before lenses opened a model view hold `null` here.
+        variant = (record["variant"]?.fields ?? [:]).compactMapValues { value in
+            if case .string(let raw) = value { AltKey(rawValue: raw) } else { nil }
+        }
+        termsSeen = if case .array(let keys)? = record["termsSeen"] {
+            keys.compactMap { if case .string(let key) = $0 { key } else { nil } }
+        } else { [] }
     }
 
     var node: ConceptNode { session.node }
     var chunks: [ConsumeChunk] { session.store.warm.content(key) ?? [] }
+    /// The sections on the page: every one up to the deepest revealed.
+    var visible: ArraySlice<ConsumeChunk> { chunks.prefix(index + 1) }
+    /// The deepest section — the one still being worked through.
     var chunk: ConsumeChunk? { chunks[safe: index] }
     var next: ConsumeChunk? { chunks[safe: index + 1] }
     var answer: CheckAnswer? { chunk.flatMap { answers[$0.id] } }
@@ -125,27 +149,27 @@ final class ConsumeViewModel {
     /// The rung the reading hands on to, named only while one is still owed.
     var nextLabel: String? { session.handOff?.label }
 
-    /// The pass stopped part-way: the notice belongs under the last section
-    /// that landed — that is where the reading actually ran out.
+    /// The pass stopped part-way: the notice goes under the last section that
+    /// landed — that is where the reading actually ran out.
     var incomplete: Bool { !message.isEmpty && !chunks.isEmpty && next == nil }
 
-    /// The section can be left: its check is answered, right or wrong. A
-    /// section still being written cannot — its check has not been written.
+    /// The deepest section can be left: its check is answered, right or wrong.
+    /// A section still being written cannot — its check has not been written.
     var checkDone: Bool {
         guard let chunk else { return true }
         guard chunk.settled else { return false }
         return chunk.check == nil || answers[chunk.id] != nil
     }
 
+    /// The deepest section is the pass's last — never claimed mid-stream.
+    var atLast: Bool { !writing && next == nil }
+
     /// Sections the reading actually has. The one being written is on screen
     /// but not counted: it can still fail.
     var landed: Int { chunks.filter(\.settled).count }
 
-    var rail: [Color?] {
-        (0..<max(landed, seenTotal)).map {
-            $0 < index ? Palette.accent : ($0 == index ? NodeState.frontier.color : nil)
-        }
-    }
+    /// One segment per section; the revealed ones are lit, and each is a jump.
+    var rail: [Color?] { (0..<max(landed, seenTotal)).map { $0 <= index ? Palette.accent : nil } }
 
     var railValue: Text {
         writing
@@ -153,9 +177,25 @@ final class ConsumeViewModel {
             : Text("Seção \(index + 1) de \(max(landed, seenTotal))")
     }
 
-    /// The prose as it is spoken — `segmentsForChunk`.
-    var spoken: [String] {
-        guard let chunk, chunk.settled else { return [] }
+    /// Honest time left: the words still unread, at ~200 a minute. While the
+    /// pass is still being written the average section stands in for the ones
+    /// not yet written (`minutesLeft` on the web).
+    var minutesLeft: Int {
+        let known = chunks.reduce(0) { $0 + Self.words($1) }
+        let read = visible.reduce(0) { $0 + Self.words($1) }
+        let average = chunks.isEmpty ? 0 : Double(known) / Double(chunks.count)
+        let total = writing ? max(Double(known), average * 5) : Double(known)
+        return Int((max(0, total - Double(read)) / 200).rounded())
+    }
+
+    private static func words(_ chunk: ConsumeChunk) -> Int {
+        (chunk.body + (chunk.example?.steps ?? [])).joined(separator: " ")
+            .split(whereSeparator: \.isWhitespace).count
+    }
+
+    /// What a section reads aloud — `segmentsForChunk`.
+    func spoken(_ chunk: ConsumeChunk) -> [String] {
+        guard chunk.settled else { return [] }
         var segments = chunk.body
         if let example = chunk.example {
             segments.append(example.title)
@@ -165,7 +205,7 @@ final class ConsumeViewModel {
         return segments.map(Markdown.plain)
     }
 
-    var waitingCopy: String { message.isEmpty ? String(localized: "Escrevendo sua leitura…") : message }
+    var waitingCopy: String { message.isEmpty ? String(localized: "Escrevendo sua primeira seção…") : message }
 
     var preferredLens: AltKey? { session.store.preferredLens }
 
@@ -181,30 +221,31 @@ final class ConsumeViewModel {
 
     // MARK: - The check
 
-    /// The section's check comes first, before its prose (W3.3): once, and only
-    /// on a section never answered either way nor read while being written.
+    /// The deepest section's check comes first, before its prose (W3.3): once,
+    /// and only on a section never answered either way nor read while being
+    /// written.
     var pretesting: Bool {
         guard let chunk, chunk.settled, chunk.check != nil else { return false }
         return guesses[chunk.id] == nil && answers[chunk.id] == nil && !readBare.contains(chunk.id)
     }
 
-    var folded: Bool { chunk.map { collapsed.contains($0.id) } ?? false }
+    func folded(_ chunk: ConsumeChunk) -> Bool { collapsed.contains(chunk.id) }
     /// The guess before reading missed — the check at the end says so.
-    var guessMissed: Bool { answer == nil && chunk.map { guesses[$0.id] == false } == true }
+    func guessMissed(_ id: String) -> Bool { answers[id] == nil && guesses[id] == false }
 
     /// What the pretest came to, worn on the section afterwards (`PretestMark`):
     /// on a folded one, that the learner already had it; on an open one, until
     /// its check is answered, that the guess missed or was right but unsure.
-    var pretestNote: LocalizedStringKey? {
-        guard let chunk, let right = guesses[chunk.id] else { return nil }
-        if folded { return right ? "Você já sabia isto — a seção completa está a um toque" : nil }
+    func pretestNote(_ chunk: ConsumeChunk) -> LocalizedStringKey? {
+        guard let right = guesses[chunk.id] else { return nil }
+        if folded(chunk) { return right ? "Você já sabia isto — a seção completa está a um toque" : nil }
         guard answers[chunk.id] == nil else { return nil }
         return right ? "Seu palpite acertou, mas sem certeza — leia para ter certeza"
                      : "Seu palpite antes da leitura errou — a resposta está aqui"
     }
     /// A miss the learner was very sure of — the one that sticks.
-    var confidentMiss: Bool {
-        guard let chunk, !folded, answers[chunk.id] == nil else { return false }
+    func confidentMiss(_ chunk: ConsumeChunk) -> Bool {
+        guard !folded(chunk), answers[chunk.id] == nil else { return false }
         return guesses[chunk.id] == false && stakes[chunk.id] == 2
     }
 
@@ -276,11 +317,11 @@ final class ConsumeViewModel {
         }
     }
 
-    /// Fold the section to its takeaway, or open it again (`onToggleCollapse`).
-    func toggleFold() {
-        guard let chunk else { return }
+    /// Fold a section to its takeaway, or open it again (`onToggleCollapse`).
+    func toggleFold(_ chunk: ConsumeChunk) {
         let fold = !collapsed.contains(chunk.id)
         if fold { collapsed.insert(chunk.id) } else { collapsed.remove(chunk.id) }
+        if fold, spokenId == chunk.id { speaker.stop() }
         session.store.note(section: chunk.id, of: node.id, collapsed: fold)
         note()
     }
@@ -292,30 +333,18 @@ final class ConsumeViewModel {
 
     // MARK: - Moving through the pass
 
-    func revisit(_ section: Int) {
-        guard section >= 0, section < index else { return }
-        turn(to: section, back: true)
-    }
-
+    /// Reveal the next section under this one. The view scrolls to it.
     func advance() {
-        turn(to: index + 1, back: false)
-        note()
-    }
-
-    private func turn(to section: Int, back: Bool) {
-        speaker.stop()
         withAnimation(Motion.standard) {
-            goingBack = back
-            index = section
+            index += 1
             grade = nil
             read = ""
             held = nil
             draft = ""
             judgeError = ""
             reachedEnd = false
-            passage = nil
-            speaker.clearMessage()
         }
+        note()
     }
 
     /// The last section is done: the recap says what the reading added before
@@ -346,6 +375,27 @@ final class ConsumeViewModel {
         session.skipKnown()
     }
 
+    // MARK: - Leaning on "simpler"
+
+    /// Reaching for the simpler version over three sections usually means an
+    /// earlier concept is shaky. A learned preference doesn't count — that is a
+    /// default they set once.
+    var simplifying: Bool {
+        variant.values.filter { $0 == .simpler }.count >= 3 && preferredLens != .simpler
+    }
+
+    /// The weakest direct prerequisite — Shaky over merely Learning — or nil,
+    /// when the map is where "review the prerequisite" lands
+    /// (`consumeRoutePrereq`). Its own owed rung is where the session opens.
+    var weakestPrereq: ConceptNode? {
+        let graph = session.store.graph
+        let prereqs = graph.edges.filter { $0.to == node.id && !$0.dashed }
+            .compactMap { edge in graph.nodes.first { $0.id == edge.from } }
+        let states = session.store.states
+        let state = { (n: ConceptNode) in states[n.id] }
+        return prereqs.first { state($0) == .shaky } ?? prereqs.first { state($0) == .learning }
+    }
+
     // MARK: - The recap
 
     var recapRows: [(takeaway: String, flag: LocalizedStringKey?)] {
@@ -357,11 +407,26 @@ final class ConsumeViewModel {
     }
     var sectionsRead: Int { chunks.filter { $0.settled && !collapsed.contains($0.id) }.count }
     var readMinutes: Int {
-        let words = chunks.reduce(0) { sum, chunk in
-            sum + (chunk.body + (chunk.example?.steps ?? [])).joined(separator: " ")
-                .split(whereSeparator: \.isWhitespace).count
-        }
-        return max(1, Int((Double(words) / 200).rounded()))
+        max(1, Int((Double(chunks.reduce(0) { $0 + Self.words($1) }) / 200).rounded()))
+    }
+    /// The terms the learner opened, by name — the recap lists them back.
+    var termLabels: [String] {
+        let names = Dictionary(chunks.flatMap { c in c.terms.map { ("\(c.id):\($0.t)", $0.t) } },
+                               uniquingKeysWith: { first, _ in first })
+        return termsSeen.compactMap { names[$0] }
+    }
+
+    // MARK: - Terms
+
+    /// Open a term's definition inline, or close it. The first open is kept —
+    /// the recap names every term met.
+    func toggleTerm(_ key: String) {
+        withAnimation(Motion.standard) { openTerm = openTerm == key ? nil : key }
+        guard openTerm == key, !termsSeen.contains(key) else { return }
+        termsSeen.append(key)
+        var record = session.store.consumeProgress[node.id]?.fields ?? [:]
+        record["termsSeen"] = .array(termsSeen.map(JSONValue.string))
+        session.store.consumeProgress[node.id] = .object(record)
     }
 
     // MARK: - Ask about this
@@ -369,26 +434,22 @@ final class ConsumeViewModel {
     /// The keyboard path of the web's highlight-to-ask: the question is about
     /// the whole section. ponytail: no selection gesture — SwiftUI `Text`
     /// exposes no selection; a `UITextView` wrapper adds it if asked for.
-    func openPassage() {
-        guard let chunk else { return }
-        speaker.stop()
+    func openPassage(_ chunk: ConsumeChunk) {
         question = ""
         withAnimation(Motion.standard) { passage = PassageAsk(chunkId: chunk.id) }
     }
 
     func closePassage() { withAnimation(Motion.standard) { passage = nil } }
 
-    /// Ask it — answered against the section on screen, streamed back a
-    /// paragraph at a time. A failure re-asks the same question.
+    /// Ask it — answered against its section, streamed back a paragraph at a
+    /// time. A failure re-asks the same question.
     func ask() {
         guard let open = passage, open.status != .asking,
               let chunk = chunks.first(where: { $0.id == open.chunkId }) else { return }
         dictation.flush()
         let asked = open.status == .composing ? question.trimmed : open.question
         passage = PassageAsk(chunkId: chunk.id, question: asked, status: .asking)
-        let section = ([chunk.body.joined(separator: "\n\n")]
-            + (chunk.example.map { [$0.title] + $0.steps } ?? []) + [chunk.takeaway])
-            .filter { !$0.isEmpty }.joined(separator: "\n\n")
+        let section = chunk.text
         let topic = session.store.subject, label = node.label
         Task {
             do {
@@ -407,14 +468,35 @@ final class ConsumeViewModel {
 
     // MARK: - Lenses and voice
 
-    func open(_ lens: AltKey) {
-        guard let chunk else { return }
+    /// Open a lens over a section — the deepest one unless named.
+    func open(_ lens: AltKey, over section: ConsumeChunk? = nil) {
+        guard let chunk = section ?? chunk else { return }
         speaker.stop()
         session.store.noteLens(lens)
+        variant[chunk.id] = lens
+        session.store.note(section: chunk.id, of: node.id, variant: lens)
         self.lens = LensRequest(lens: lens, chunk: chunk, context: lensContext(lens, chunk))
     }
 
-    func toggleReadAloud() { speaker.toggle(spoken, api: api) }
+    /// The lens marked on a section: the one last opened over it, or — on a
+    /// section they haven't opened one over — their learned default, suggested.
+    func lensMark(_ chunk: ConsumeChunk) -> (used: AltKey?, suggested: AltKey?) {
+        if let used = variant[chunk.id] { return (used, nil) }
+        return (nil, preferredLens)
+    }
+
+    /// Play or stop one section. Another section's voice stops first — one
+    /// section speaks at a time.
+    func toggleReading(_ chunk: ConsumeChunk) {
+        if spokenId != chunk.id { speaker.stop() }
+        spokenId = chunk.id
+        speaker.toggle(spoken(chunk), api: api)
+    }
+
+    func speaking(_ chunk: ConsumeChunk) -> Bool { spokenId == chunk.id && speaker.speaking }
+    func loadingVoice(_ chunk: ConsumeChunk) -> Bool { spokenId == chunk.id && speaker.loading }
+    /// The read-aloud failed on this section — said beside it, not in silence.
+    func readingFailed(_ chunk: ConsumeChunk) -> Bool { spokenId == chunk.id && !speaker.message.isEmpty }
 
     func stopReadAloud() { speaker.stop() }
 
@@ -445,7 +527,7 @@ extension AtlasStore {
     /// there names the same one. Nil means "no news". `note(reading:)` after
     /// it fills in the rest of the record.
     func note(section id: String, of node: String, check: CheckAnswer? = nil,
-              guess: Bool? = nil, stake: Int? = nil, collapsed: Bool? = nil) {
+              guess: Bool? = nil, stake: Int? = nil, collapsed: Bool? = nil, variant: AltKey? = nil) {
         var record = consumeProgress[node]?.fields ?? [:]
         func put(_ key: String, _ value: JSONValue?) {
             guard let value else { return }
@@ -457,6 +539,7 @@ extension AtlasStore {
         put("pretest", guess.map(JSONValue.bool))
         put("stakes", stake.map { .number(Double($0)) })
         put("collapsed", collapsed.map(JSONValue.bool))
+        put("variant", variant.map { .string($0.rawValue) })
         consumeProgress[node] = .object(record)
     }
 }

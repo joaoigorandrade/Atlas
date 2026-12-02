@@ -40,7 +40,9 @@ struct SessionView: View {
                         navigator.pop()
                         if session.guardar { tabs.handleSelection(.review, popToRootOnReselect: false, onReselect: nil) }
                     }
-                    .safeAreaInset(edge: .bottom, spacing: 0) { ladder }
+                    // The reading is its own sheet on the web, not a
+                    // `PhaseShell`: it wears no ladder.
+                    .safeAreaInset(edge: .bottom, spacing: 0) { if session.phase != .consume { ladder } }
             } else {
                 Color.clear
             }
@@ -73,9 +75,9 @@ struct SessionView: View {
         }
     }
 
-    /// The node's ladder along the foot of every phase — `PhaseShell`'s footer.
+    /// The node's whole plan along the foot of a phase — `PhaseShell`'s footer.
     private var ladder: some View {
-        Text(verbatim: planGates(node.plan).map(\.label).joined(separator: " · "))
+        Text(verbatim: node.plan.map(\.label).joined(separator: " · "))
             .font(.atlas(.caps, 12))
             .tracking(0.7)
             .foregroundStyle(Palette.inkGhost)

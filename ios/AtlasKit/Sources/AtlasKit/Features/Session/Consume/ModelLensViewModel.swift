@@ -1,8 +1,8 @@
 import Observation
 import SwiftUI
 
-/// One lens over the section on screen — the same material, walked through a
-/// beat at a time. The prose behind it is never swapped.
+/// One lens over a section — the same material, walked through a beat at a
+/// time. The prose behind it is never swapped.
 ///
 /// The beats live in the run's warm cache rather than here, keyed on the
 /// section and the lens: reopening a walkthrough is a read, not a second
@@ -12,13 +12,20 @@ import SwiftUI
 @MainActor
 final class ModelLensViewModel {
     private(set) var message = ""
+    /// More beats are still on the way.
+    private(set) var streaming = true
+    /// Beats revealed so far — one at a time, on a clock, so the view reads as
+    /// a sequence whether the beats streamed in over ten seconds or came back
+    /// cached in ten milliseconds.
+    private(set) var revealed = 1
 
+    /// How long one beat holds the floor before the next reveals itself
+    /// (`BEAT_MS`). Skippable either way.
+    static let beat: Duration = .milliseconds(3400)
+
+    let request: LensRequest
     private let store: AtlasStore
     private let node: ConceptNode
-    /// Everything the request needs, decided by the chip that was tapped. Not
-    /// optional: a sheet built from a nil context used to spin forever on a
-    /// request nobody had made.
-    private let request: LensRequest
 
     init(store: AtlasStore, node: ConceptNode, request: LensRequest) {
         self.store = store
@@ -27,12 +34,18 @@ final class ModelLensViewModel {
     }
 
     var beats: [ConsumeModelBeat] { store.lens(node, request.chunk, request.lens) }
+    var shown: Int { min(revealed, beats.count) }
+    /// Every beat is out and nothing more is coming.
+    var done: Bool { shown >= beats.count && !streaming }
 
-    var waitingCopy: String { message.isEmpty ? String(localized: "Escrevendo…") : message }
+    func revealNext() { withAnimation(Motion.standard) { revealed += 1 } }
+    func revealAll() { withAnimation(Motion.standard) { revealed = beats.count } }
 
     func load() async {
+        streaming = true
         if let error = await store.model(node, request.chunk, request.lens, context: request.context) {
             message = ErrorCopy.sentence(for: error, doing: String(localized: "abrir essa visão"))
         }
+        streaming = false
     }
 }
