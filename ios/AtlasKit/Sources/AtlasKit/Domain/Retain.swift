@@ -104,12 +104,22 @@ public struct ReviewCard: Codable, Sendable, Identifiable {
     /// Anki's queue the deck dealt it from — `new`, `learning` or `review`
     /// (`queueOf` in `lib/fsrs.ts`); the counts above the card.
     public var queue: String? = nil
+    /// The saved "Explicar · aparte rápido" — see `StoredCard.explain`.
+    public var explain: CardExplanation? = nil
 
     public var cardFormat: CardFormat? { format.flatMap(CardFormat.init(rawValue:)) }
 
     /// The honest label for a grade button. Falls back to nothing rather than
     /// to a guess: a made-up interval is worse than no interval.
     func label(for grade: ReviewGrade) -> String? { fsrs?[grade.rawValue] }
+}
+
+/// "Explicar · aparte rápido" on one turned card: the idea it turns on, then
+/// the reasoning from question to answer (`kind: "cardExplain"`,
+/// `lib/cardExplain.ts`). Written once, then saved on the card.
+public struct CardExplanation: Codable, Sendable, Equatable {
+    public let gist: String
+    public let steps: [String]
 }
 
 /// What the deck endpoint answers with: today's cards, budgeted to the daily

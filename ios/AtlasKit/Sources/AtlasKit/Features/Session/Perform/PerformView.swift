@@ -193,23 +193,11 @@ struct PerformView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Kicker("A execução", tint: Palette.performInk)
-                    // The verdict, and on a failed run which of the two failures
-                    // it is: a wrong result, or a step it needed left out.
-                    if !model.pending {
-                        Text(model.passed ? "Executado em condições reais — o procedimento é seu."
-                             : model.broken.isEmpty ? "Falta um passo de que a execução precisa."
-                             : "A execução quebra num passo. Resultado errado é passo falhado.")
-                            .font(.atlas(.display, 20))
-                            .foregroundStyle(model.passed ? Palette.ink : Palette.amberInk)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 8)
-                        if !model.passed, model.broken.isEmpty, !model.skipped.isEmpty {
-                            Text(verbatim: model.skipped.map(\.step).joined(separator: " · "))
-                                .font(.atlas(.serif, 14))
-                                .foregroundStyle(Palette.inkGhost)
-                                .padding(.top, 4)
-                        }
+                    // Ordered as a run, numbered as a run.
+                    VStack(spacing: 8) {
+                        ForEach(Array(content.steps.enumerated()), id: \.element.id) { row($0, $1, model) }
                     }
+                    .padding(.top, 14)
                     // The verdicts land first; the checker's comment types in
                     // under them (the web's `StreamingText`).
                     if model.pending || !model.response.isEmpty {
@@ -227,13 +215,24 @@ struct PerformView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(14)
                         .boxed(Palette.performBg, border: Palette.performBorder, radius: Metrics.panelRadius)
-                        .padding(.top, 16)
+                        .padding(.top, 18)
                     }
 
-                    VStack(spacing: 2) {
-                        ForEach(content.steps) { row($0, model) }
+                    // The verdict, and on a failed run which of the two failures
+                    // it is: a wrong result, or a step it needed left out.
+                    Text(model.passed ? "Executado em condições reais — o procedimento é seu."
+                         : model.broken.isEmpty ? "Falta um passo de que a execução precisa."
+                         : "A execução quebra num passo. Resultado errado é passo falhado.")
+                        .font(.atlas(.serif, 14.5))
+                        .foregroundStyle(model.passed ? Palette.inkMuted : Palette.amberInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 18)
+                    if !model.passed, model.broken.isEmpty, !model.skipped.isEmpty {
+                        Text(verbatim: model.skipped.map(\.step).joined(separator: " · "))
+                            .font(.atlas(.serif, 14))
+                            .foregroundStyle(Palette.inkGhost)
+                            .padding(.top, 6)
                     }
-                    .padding(.top, 20)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Metrics.gutter)
@@ -246,7 +245,7 @@ struct PerformView: View {
             Dock {
                 if model.passed {
                     CTAButton(model.handOffLabel, tint: model.handOffTint) { model.advance() }
-                    GhostButton("Executar de novo") { model.rerun() }
+                    GhostButton("Executar de novo →") { model.rerun() }
                 } else {
                     CTAButton(model.canFix ? "Corrigir neste caso →" : "Executar de novo →",
                               tint: Palette.performInk) { model.canFix ? model.fix() : model.rerun() }
@@ -258,13 +257,13 @@ struct PerformView: View {
         .sensoryFeedback(model.passed ? .success : .warning, trigger: model.pending == false && model.reported)
     }
 
-    private func row(_ step: PerformStep, _ model: PerformViewModel) -> some View {
+    private func row(_ i: Int, _ step: PerformStep, _ model: PerformViewModel) -> some View {
         let verdict = model.verdict(step)
         return HStack(alignment: .top, spacing: 11) {
-            Circle()
-                .fill(verdict.color)
-                .frame(width: 7, height: 7)
-                .padding(.top, 6)
+            Text(verbatim: "\(i + 1)")
+                .font(.atlas(.caps, 13))
+                .foregroundStyle(Palette.inkGhost)
+                .padding(.top, 2)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(verbatim: step.step)
@@ -282,8 +281,10 @@ struct PerformView: View {
                     }
                 }
                 Text(verbatim: verdict.label)
-                    .font(.atlas(.serif, 14))
-                    .foregroundStyle(verdict == .good ? Palette.inkFaint : Palette.amberInk)
+                    .font(.atlas(.caps, 12))
+                    .tracking(1)
+                    .textCase(.uppercase)
+                    .foregroundStyle(verdict.color)
                 if let quote = model.quote(step) {
                     Text(verbatim: "“\(quote)”")
                         .font(.atlas(.serif, 14.5))
@@ -310,6 +311,9 @@ struct PerformView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 9)
+        .padding(.horizontal, 14).padding(.vertical, 11)
+        .boxed(Palette.card, border: Palette.hairline, radius: 3)
+        // The verdict's colour down the left edge, as the web's report row.
+        .overlay(alignment: .leading) { Rectangle().fill(verdict.color).frame(width: 3) }
     }
 }

@@ -215,6 +215,9 @@ public struct StoredCard: Codable, Sendable, Identifiable {
     public var spine: [String]?
     public var format: String?
     public var siblingOf: String?
+    /// The quick aside, saved the first time it is written so it is never
+    /// generated twice. A rewritten card arrives without it.
+    public var explain: CardExplanation?
 
     public init(
         id: String, nodeId: String, type: ReviewCardType, source: String,
