@@ -17,6 +17,7 @@ import {
 } from "@/lib/continents";
 import { logWarning } from "@/lib/log";
 import { coreGraph, mapProgress } from "@/lib/curriculum";
+import { dealableCount } from "@/lib/fsrsQueue";
 import type { ScopeOffer } from "@/lib/api";
 import type { ErrorContext } from "@/lib/errorCopy";
 import type { RunState } from "@/components/atlas/useRunState";
@@ -26,7 +27,8 @@ import type { ContinentMember } from "@/components/map/continentLayout";
 export interface ContinentView {
   id: string;
   name: string;
-  members: (ContinentMember & { masteryPct: number })[];
+  /** `due`: the map's review cards due now (`dealableCount`). */
+  members: (ContinentMember & { masteryPct: number; due: number })[];
   /** Scopes offered when the continent was charted that no member covers yet. */
   uncharted: ScopeOffer[];
   /** The territories of one too-broad topic — its charted scopes and its
@@ -45,7 +47,8 @@ export function useContinents(
     showError: (err: unknown, opts?: { context?: ErrorContext }) => void;
   },
 ) {
-  const { maps, topicId, graph, states, positions, form, refreshMaps, switchMap } = run;
+  const { maps, topicId, graph, states, positions, cards, form, refreshMaps, switchMap } =
+    run;
   const { scopes, pickScope, setScreen, showError } = deps;
   const [openId, setOpenId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -71,7 +74,11 @@ export function useContinents(
         states: live ? states : t.states,
         positions: live ? positions : t.positions,
       };
-      c.members.push({ ...m, masteryPct: mapProgress(m.graph, m.states).masteryPct });
+      c.members.push({
+        ...m,
+        masteryPct: mapProgress(m.graph, m.states).masteryPct,
+        due: dealableCount(live ? cards : (t.cards ?? [])),
+      });
     }
     for (const c of by.values()) {
       c.uncharted = c.scopes.filter(
@@ -82,7 +89,7 @@ export function useContinents(
     return [...by.values()]
       .map(({ scopes: _all, ...c }) => c)
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [maps, topicId, graph, states, positions]);
+  }, [maps, topicId, graph, states, positions, cards]);
 
   /** Maps in no continent — what "New continent" and "Add a map" choose from. */
   const loose = useMemo(

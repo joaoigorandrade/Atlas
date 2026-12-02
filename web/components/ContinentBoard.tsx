@@ -59,6 +59,7 @@ export default function ContinentBoard({
   continents: Continents;
   t: {
     maps: string;
+    due: (n: number) => string;
     leave: string;
     uncharted: string;
     chart: string;
@@ -140,6 +141,11 @@ export default function ContinentBoard({
               {m.masteryPct}%
             </span>
           </div>
+          {m.due > 0 && (
+            <div style={{ fontSize: 12, color: color.accent, marginTop: 6 }}>
+              {t.due(m.due)}
+            </div>
+          )}
           <div
             style={{
               borderTop: `1px solid ${color.hairlineStrong}`,

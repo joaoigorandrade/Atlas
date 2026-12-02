@@ -16,6 +16,7 @@ import { mapBounds } from "@/components/map/mapGeometry";
 import { useBox, type Territory } from "@/components/map/useMapPointer";
 import type { Continents } from "@/components/atlas/useContinents";
 import ContinentBoard from "@/components/ContinentBoard";
+import { ReviewDeck } from "@/components/dashboard/ReviewDeck";
 import { color, font, kicker } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 
@@ -27,6 +28,7 @@ const STRINGS = {
     maps: "Its maps",
     mastered: (pct: number) => `${pct}% mastered`,
     maps_n: (n: number) => `${n} map${n === 1 ? "" : "s"}`,
+    due: (n: number) => (n === 1 ? "1 card due" : `${n} cards due`),
     leave: "Take out",
     uncharted: "Uncharted",
     chart: "Chart it",
@@ -46,6 +48,7 @@ const STRINGS = {
     maps: "Seus mapas",
     mastered: (pct: number) => `${pct}% dominado`,
     maps_n: (n: number) => `${n} mapa${n === 1 ? "" : "s"}`,
+    due: (n: number) => (n === 1 ? "1 cartão vencido" : `${n} cartões vencidos`),
     leave: "Tirar",
     uncharted: "Inexplorado",
     chart: "Mapear",
@@ -101,6 +104,11 @@ export default function ContinentScreen({ continents }: { continents: Continents
   const mean = c.members.length
     ? Math.round(c.members.reduce((n, m) => n + m.masteryPct, 0) / c.members.length)
     : 0;
+  const due = c.members.reduce((n, m) => n + m.due, 0);
+  const top = c.members.reduce<(typeof c.members)[number] | undefined>(
+    (a, m) => (!a || m.due > a.due ? m : a),
+    undefined,
+  );
 
   const press = (e: React.MouseEvent) => {
     if (!view || !area.current) return;
@@ -238,16 +246,38 @@ export default function ContinentScreen({ continents }: { continents: Continents
         >
           {/* The phone's masthead drops its title, so the name leads the panel. */}
           <div className="at-continent-head">
-            <div
-              style={{ ...kicker(10.5, "0.12em"), color: color.gilt, marginBottom: 6 }}
-            >
-              {t.kicker} · {t.maps_n(c.members.length)}
-            </div>
-            <div style={{ fontFamily: font.display, fontSize: 26, lineHeight: 1.1 }}>
-              {c.name}
-            </div>
-            <div style={{ fontSize: 13, color: color.inkMuted, marginTop: 4 }}>
-              {t.mastered(mean)}
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 16 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div
+                  style={{
+                    ...kicker(10.5, "0.12em"),
+                    color: color.gilt,
+                    marginBottom: 6,
+                  }}
+                >
+                  {t.kicker} · {t.maps_n(c.members.length)}
+                </div>
+                <div style={{ fontFamily: font.display, fontSize: 26, lineHeight: 1.1 }}>
+                  {c.name}
+                </div>
+                <div style={{ fontSize: 13, color: color.inkMuted, marginTop: 4 }}>
+                  {t.mastered(mean)}
+                </div>
+              </div>
+              {/* The dashboard's deck, over the continent's maps: it opens the
+                  map owing the most. */}
+              {top && top.due > 0 && (
+                <div data-testid="continent-due" role="group" aria-label={t.due(due)}>
+                  <ReviewDeck
+                    mini
+                    cards={due}
+                    onOpen={() => continents.enterMap(top.subject)}
+                    label={null}
+                    caption={null}
+                    cta={null}
+                  />
+                </div>
+              )}
             </div>
           </div>
 

@@ -21,6 +21,7 @@ export function ReviewDeck({
   caption,
   cta,
   compact = false,
+  mini = false,
 }: {
   cards: number;
   onOpen: () => void;
@@ -29,18 +30,21 @@ export function ReviewDeck({
   caption: ReactNode;
   cta: ReactNode;
   compact?: boolean;
+  /** Just the count on a small card (the continent screen): no label or call. */
+  mini?: boolean;
 }) {
   const backs = Math.min(cards, MAX);
+  const step = mini ? 3 : STEP;
   return (
     <div
       className="at-deck"
       {...pressable(onOpen)}
       style={{
         flex: "0 0 auto",
-        width: (compact ? 112 : 150) + backs * STEP,
+        width: (mini ? 58 : compact ? 112 : 150) + backs * step,
         cursor: "pointer",
-        paddingRight: backs * STEP,
-        paddingBottom: backs * STEP,
+        paddingRight: backs * step,
+        paddingBottom: backs * step,
       }}
     >
       <div style={{ position: "relative", isolation: "isolate", height: "100%" }}>
@@ -53,8 +57,8 @@ export function ReviewDeck({
               className="at-deck-back"
               style={
                 {
-                  "--x": `${d * STEP}px`,
-                  "--y": `${d * STEP}px`,
+                  "--x": `${d * step}px`,
+                  "--y": `${d * step}px`,
                   "--r": `${(d % 2 ? 1 : -1) * d * 0.6}deg`,
                   animationDelay: `${i * 70}ms, ${i * 400}ms`,
                   zIndex: -1 - d,
@@ -68,40 +72,51 @@ export function ReviewDeck({
           style={{
             position: "relative",
             height: "100%",
-            minHeight: compact ? 150 : 180,
+            minHeight: mini ? 80 : compact ? 150 : 180,
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            justifyContent: "space-between",
+            justifyContent: mini ? "center" : "space-between",
             gap: 6,
             textAlign: "center",
             background: color.card,
             border: `1px solid ${alpha(color.accent, 60)}`,
-            borderRadius: 10,
+            borderRadius: mini ? 7 : 10,
             boxShadow: "0 6px 18px rgba(0,0,0,.28)",
-            padding: compact ? "10px 8px" : "14px 12px",
+            padding: mini ? "6px" : compact ? "10px 8px" : "14px 12px",
           }}
         >
-          <div style={{ ...kicker(9, "0.1em"), color: color.accent }}>{label}</div>
+          {!mini && (
+            <div style={{ ...kicker(9, "0.1em"), color: color.accent }}>{label}</div>
+          )}
           <div style={{ color: color.accent, lineHeight: 1 }}>
-            <div style={{ fontFamily: font.display, fontSize: compact ? 40 : 52 }}>
+            <div
+              style={{
+                fontFamily: font.display,
+                fontSize: mini ? 28 : compact ? 40 : 52,
+              }}
+            >
               {cards > 0 ? (cards > 99 ? "99+" : cards) : "✓"}
             </div>
             <div style={{ fontSize: 10, marginTop: 4 }}>✦</div>
           </div>
-          <div style={{ fontSize: 12.5, lineHeight: 1.25, color: color.inkMuted }}>
-            {caption}
-          </div>
-          <div
-            style={{
-              fontFamily: font.serif,
-              fontSize: 13,
-              fontWeight: 600,
-              color: color.accent,
-            }}
-          >
-            {cta}
-          </div>
+          {!mini && (
+            <>
+              <div style={{ fontSize: 12.5, lineHeight: 1.25, color: color.inkMuted }}>
+                {caption}
+              </div>
+              <div
+                style={{
+                  fontFamily: font.serif,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: color.accent,
+                }}
+              >
+                {cta}
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>
