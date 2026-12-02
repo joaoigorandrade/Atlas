@@ -24,10 +24,11 @@ final class SettingsViewModel {
         }
     }
     private(set) var message = ""
-    /// The two exports, produced once when the screen opens rather than every
+    /// The three exports, produced once when the screen opens rather than every
     /// time `body` runs — `ShareLink` takes a value, and encoding the whole
     /// graph on each redraw is the kind of work a scroll can feel.
     private(set) var exportedMap = "{}"
+    private(set) var exportedCardsJSON = "[]"
     private(set) var exportedCards = ""
 
     private let store: AtlasStore
@@ -35,6 +36,7 @@ final class SettingsViewModel {
     init(store: AtlasStore) {
         self.store = store
         exportedMap = makeExportedMap()
+        exportedCardsJSON = Self.json(store.cards) ?? "[]"
         exportedCards = makeExportedCards()
     }
 
@@ -81,33 +83,31 @@ final class SettingsViewModel {
     }
 
     /// The map as it is stored, states included — the same JSON the web app
-    /// exports, so a run moves between the two. Encoding walks the whole graph,
-    /// so it is done on demand rather than held as a property `body` reads.
+    /// exports (`exporters.ts`), so a run moves between the two.
     private func makeExportedMap() -> String {
-        struct Export: Encodable { let topic: String; let graph: ConceptGraph; let states: StateMap }
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .prettyPrinted
-        let data = try? encoder.encode(Export(topic: store.subject, graph: store.graph, states: store.states))
-        return data.flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        struct Export: Encodable {
+            let topic: String; let nodes: [ConceptNode]; let edges: [ConceptEdge]; let states: StateMap
+        }
+        return Self.json(Export(topic: store.subject, nodes: store.graph.nodes, edges: store.graph.edges,
+                                states: store.states)) ?? "{}"
     }
 
-    /// Front, back, node, due — a deck any spaced-repetition app can read.
+    private static func json(_ value: some Encodable) -> String? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .prettyPrinted
+        return (try? encoder.encode(value)).flatMap { String(data: $0, encoding: .utf8) }
+    }
+
+    /// Front, back — the web's Anki-importable CSV row for row, with no header
+    /// line, which Anki would import as a card.
     /// A quoted field with a quote in it doubles it, which is the whole of CSV.
     private func makeExportedCards() -> String {
         func cell(_ text: String) -> String { "\"\(text.replacingOccurrences(of: "\"", with: "\"\""))\"" }
-        let rows = store.cards.map { card in
-            // The due date rides inside the scheduler state, which this client
-            // carries but never interprets — read as text, exported as text.
-            let due: String
-            if case .string(let value)? = card.fsrs.fields?["due"] { due = value } else { due = "" }
-            return [
-                cell(card.front ?? (card.cloze ?? []).joined(separator: " ______ ")),
-                cell(card.back),
-                cell(card.nodeId),
-                cell(due),
-            ].joined(separator: ",")
+        return store.cards.map { card in
+            let cloze = card.cloze.map { "\($0.first ?? "")____\($0.dropFirst().first ?? "")" }
+            return "\(cell(card.front ?? cloze ?? "")),\(cell(card.back))"
         }
-        return (["frente,verso,no,vencimento"] + rows).joined(separator: "\n")
+        .joined(separator: "\n")
     }
 
     /// The server wipes the data; signing out is what clears the device.

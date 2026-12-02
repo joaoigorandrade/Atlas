@@ -58,11 +58,10 @@ struct BuildingView: View {
 
     /// Plural agreement belongs to the catalogue, not to an inline ternary —
     /// the two languages don't pluralise on the same rule.
+    /// Nothing until the first concept lands, as the web's `buildNote`.
     private var count: String {
         let placed = onboarding.graph.nodes.count
-        return placed == 0
-            ? String(localized: "lendo o tema…")
-            : String(localized: "\(placed) conceitos posicionados")
+        return placed == 0 ? "" : String(localized: "\(placed) conceitos posicionados")
     }
 }
 

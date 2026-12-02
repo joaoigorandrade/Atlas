@@ -28,7 +28,9 @@ public struct AuthView: View {
     private func content(_ model: AuthViewModel) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
+                RoseMark(size: 38)
                 Kicker("Atlas · aprenda qualquer coisa, a fundo", size: 11)
+                    .padding(.top, 14)
                 Text(model.title)
                     .font(.atlas(.display, 34))
                     .foregroundStyle(Palette.ink)
