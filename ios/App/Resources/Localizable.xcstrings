@@ -1,6 +1,296 @@
 {
   "sourceLanguage" : "pt-BR",
   "strings" : {
+    "%@ · %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld"
+          }
+        }
+      }
+    },
+    "Cidade — domine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "City — master it"
+          }
+        }
+      }
+    },
+    "Vila — use" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Town — use it"
+          }
+        }
+      }
+    },
+    "Aldeia — reconheça" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Village — recognise it"
+          }
+        }
+      }
+    },
+    "Nas colinas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the hills"
+          }
+        }
+      }
+    },
+    "Nas montanhas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the mountains"
+          }
+        }
+      }
+    },
+    "%lld acima" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld over"
+          }
+        }
+      }
+    },
+    "Lacunas abertas · geradas por falhas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open gaps · spawned from failures"
+          }
+        }
+      }
+    },
+    "Ir mais fundo · Nível %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go deeper · Level %@"
+          }
+        }
+      }
+    },
+    "Você já sabia tudo — prove no %@ →" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You knew all of it — prove it in %@ →"
+          }
+        }
+      }
+    },
+    "Seguir a escada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walk the ladder"
+          }
+        }
+      }
+    },
+    "Seguir a escada · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walk the ladder · %@"
+          }
+        }
+      }
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%lld de %lld lidas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld read"
+          }
+        }
+      }
+    },
+    "Fechar lacuna · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close gap · %@"
+          }
+        }
+      }
+    },
+    "Compreendido, retido e aplicado em um contexto novo. Isso é domínio de verdade — mantenha-o vivo na Revisão." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Understood, retained, and applied in a novel context. This is real mastery — keep it alive in Review."
+          }
+        }
+      }
+    },
+    "Pré-requisitos cumpridos. Esta é sua fronteira — o lugar certo para começar. Comece com uma leitura curta no Consume." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prerequisites met. This is your edge — the right place to start. Begin with a short Consume pass."
+          }
+        }
+      }
+    },
+    "A compreensão está se formando. Ensine de volta em seguida para revelar as partes que você ainda está enrolando." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Understanding is forming. Teach it back next to surface the parts you're still hand-waving."
+          }
+        }
+      }
+    },
+    "Bloqueado. Resolva os pré-requisitos abaixo e isso se acende na sua fronteira." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locked. Clear the prerequisites below and this lights up on your frontier."
+          }
+        }
+      }
+    },
+    "Originado de uma falha detectada. Uma passagem Socrática direcionada fecha só esse subponto." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spawned from a detected failure. A targeted Socratic pass closes just this sub-point."
+          }
+        }
+      }
+    },
+    "O que levou até aqui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What led here"
+          }
+        }
+      }
+    },
+    "No que isso deu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What it led to"
+          }
+        }
+      }
+    },
+    "Termine isso antes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish first"
+          }
+        }
+      }
+    },
+    "Depois vem" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then comes"
+          }
+        }
+      }
+    },
+    "Desbloqueia" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlocks"
+          }
+        }
+      }
+    },
+    "Cidade" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "City"
+          }
+        }
+      }
+    },
+    "Vila" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Town"
+          }
+        }
+      }
+    },
+    "Aldeia" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Village"
+          }
+        }
+      }
+    },
+    "Planície" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lowland"
+          }
+        }
+      }
+    },
     "De um a quatro conceitos · leia, explique, faça, guarde — e uma prova no fim" : {
       "localizations" : {
         "en" : {
@@ -113,47 +403,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@%@%@"
-          }
-        }
-      }
-    },
-    "%lld cartões" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld card"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld cards"
-                }
-              }
-            }
-          }
-        },
-        "pt-BR" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld cartão"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld cartões"
-                }
-              }
-            }
           }
         }
       }
@@ -309,17 +558,6 @@
         }
       }
     },
-    "%lld para revisar" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld to review"
-          }
-        }
-      }
-    },
     "%lld%% dominado" : {
       "localizations" : {
         "en" : {
@@ -369,17 +607,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "+ New map"
-          }
-        }
-      }
-    },
-    "~%lld min restantes" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "~%lld min left"
           }
         }
       }
@@ -2353,39 +2580,6 @@
         }
       }
     },
-    "Meta: dominar" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Goal: master"
-          }
-        }
-      }
-    },
-    "Meta: reconhecer" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Goal: recognise"
-          }
-        }
-      }
-    },
-    "Meta: usar" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Goal: use"
-          }
-        }
-      }
-    },
     "Montando como explicar isso…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2690,17 +2884,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The case"
-          }
-        }
-      }
-    },
-    "O círculo que pulsa é por onde começar. Discos menores, com o nome em itálico, são conceitos para usar ou só reconhecer — não para dominar." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The pulsing circle is where to start. Smaller discs with italic names are concepts to use or just recognise — not to master."
           }
         }
       }
@@ -3085,17 +3268,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Progress"
-          }
-        }
-      }
-    },
-    "Próxima revisão %@." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next review %@."
           }
         }
       }
@@ -4021,17 +4193,6 @@
         }
       }
     },
-    "Você já sabia tudo — prove no %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You knew all of it — prove it in %@"
-          }
-        }
-      }
-    },
     "Você já tem um mapa de %@. Abra-o em Seus mapas, ou escolha outro nome." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4688,16 +4849,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reached by going deeper"
-          }
-        }
-      }
-    },
-    "Subir de nível · Nível %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Go deeper · Level %@"
           }
         }
       }

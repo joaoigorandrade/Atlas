@@ -121,16 +121,25 @@ public struct MapView: View {
     /// What the colours and the sizes mean — the web's rail carries this beside
     /// the map; here it is a strip the learner opens when they wonder.
     private var legend: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        // The rail's "Estados", counted, then the settlement marks in words
+        // (`SettlementLegend`): the bar each rank holds a concept to, and the
+        // two reliefs.
+        let shown = store.display.values
+        return VStack(alignment: .leading, spacing: 10) {
             Flow(spacing: 7) {
                 ForEach([NodeState.frontier, .learning, .shaky, .mastered, .gap, .unknown], id: \.self) { state in
-                    Chip(state.legend, dot: state.color)
+                    Chip("\(Text(state.legend)) · \(shown.count { $0 == state })", dot: state.color)
                 }
             }
-            Text("O círculo que pulsa é por onde começar. Discos menores, com o nome em itálico, são conceitos para usar ou só reconhecer — não para dominar.")
-                .font(.atlas(.serif, 14.5))
-                .foregroundStyle(Palette.inkMuted)
-                .fixedSize(horizontal: false, vertical: true)
+            Flow(spacing: 14) {
+                Text("Cidade — domine")
+                Text("Vila — use").italic()
+                Text("Aldeia — reconheça").italic()
+                Text("Nas colinas")
+                Text("Nas montanhas")
+            }
+            .font(.atlas(.serif, 14.5))
+            .foregroundStyle(Palette.inkSoft)
         }
         .padding(.horizontal, Metrics.gutter)
         .padding(.vertical, 12)
@@ -171,7 +180,10 @@ public struct MapView: View {
                                             capital: map.capitals[placed.id] != nil,
                                             selected: model.selection?.id == placed.id,
                                             changed: model.landing == placed.id,
-                                            fade: retention[placed.id]
+                                            fade: retention[placed.id],
+                                            pips: levelsOf(store.graph, placed.node).map {
+                                                $0.map { store.display[$0.id] == .mastered } ?? false
+                                            }
                                         ) { open(placed.node) }
                                         // The city on its territory's heart, so
                                         // the baked land sits under it.
@@ -365,6 +377,34 @@ public struct MapView: View {
         } ?? store.frontier.first
     }
 
+    /// The rail's way into Calibration (`LeftRail.tsx`), under the territory
+    /// reading: a Shaky dot, and how many readings run overconfident — or an
+    /// arrow when none do.
+    private var calibration: some View {
+        let over = calibItems(store.calib, store.graph).count { $0.verdict == .over }
+        return Button { navigator.navigate(to: .calibration) } label: {
+            HStack(spacing: 9) {
+                Circle().fill(NodeState.shaky.color).frame(width: 10, height: 10)
+                Text("Calibração").font(.atlas(.serif, 15)).foregroundStyle(Palette.ink)
+                Spacer(minLength: 0)
+                if over > 0 {
+                    Text("\(over) acima")
+                        .font(.atlas(.caps, 12))
+                        .foregroundStyle(NodeState.shaky.color)
+                        .padding(.horizontal, 7).padding(.vertical, 2)
+                        .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(NodeState.shaky.color.opacity(0.4)) }
+                } else {
+                    Text(verbatim: "→").foregroundStyle(Palette.inkGhost)
+                }
+            }
+            .padding(.horizontal, 15)
+            .frame(minHeight: Metrics.tap)
+            .background(Palette.card, in: .rect(cornerRadius: 2))
+            .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.rule, lineWidth: 1) }
+        }
+        .pressable()
+    }
+
     /// Where the run stands and the next step — the subject moved up to the
     /// title, so this is one reading and one button, not a second header.
     private var footer: some View {
@@ -384,6 +424,8 @@ public struct MapView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Território dominado"))
             .accessibilityValue(Text(verbatim: store.mastered.formatted(.percent.precision(.fractionLength(0)))))
+
+            calibration
 
             // Every concept learned: the mock exam is the map's primary CTA
             // (`MapInvite`), offered for as long as the map stays finished — a
@@ -451,6 +493,9 @@ private struct NodeMark: View {
     let changed: Bool
     /// Its review deck's retrievability (`nodeRetention`), when reviewed.
     let fade: Double?
+    /// I · II · III for a concept with deeper levels: whether each is
+    /// mastered (`useLevels`). Empty for every other concept.
+    let pips: [Bool]
     let open: () -> Void
 
     /// The button's reach, centred on the city.
@@ -590,6 +635,16 @@ private struct NodeMark: View {
                 // neighbour's label covered the overhang ("Funçõe"): a narrower
                 // measure makes it wrap before it spills.
                 .frame(maxWidth: italic ? TrailMap.slot - 34 : nil)
+            if !pips.isEmpty {
+                HStack(spacing: 2.4 * Self.scale) {
+                    ForEach(Array(pips.enumerated()), id: \.offset) { _, mastered in
+                        Circle().fill(mastered ? NodeState.mastered.color : Palette.paper)
+                            .overlay(Circle().stroke(Palette.ink, lineWidth: 0.9))
+                            .frame(width: 4.8 * Self.scale, height: 4.8 * Self.scale)
+                    }
+                }
+                .accessibilityLabel(Text(verbatim: "\(pips.count { $0 })/\(pips.count)"))
+            }
             if state == .gap {
                 Text(NodeState.gap.legend)
                     .font(.atlas(.caps, 11))
