@@ -19,6 +19,7 @@ import {
   type UsageSummaryRow,
 } from "@/lib/costReport";
 import { logError } from "@/lib/log";
+import { priceCutStreams } from "@/lib/server/usageLog";
 import { FIXTURES } from "@/lib/fixtureMode";
 import CostReportView from "@/components/admin/CostReportView";
 
@@ -87,6 +88,7 @@ async function loadReport(days: number): Promise<CostReport | null> {
   const db = createServiceClient(supabaseUrl(), secret, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
+  await priceCutStreams(db);
   const since = new Date(Date.now() - days * 86_400_000).toISOString();
   const [summary, daily] = await Promise.all([
     db.rpc("generation_usage_summary", { since }),

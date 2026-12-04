@@ -24,6 +24,7 @@ export interface UsageRow {
   cached_tokens?: number | null;
   cost_usd?: number | null;
   ms?: number | null;
+  generation_id?: string | null;
 }
 
 /**
@@ -65,6 +66,7 @@ export function modelUsageRow(
     completion_tokens: usage?.completion_tokens ?? null,
     cached_tokens: usage?.prompt_tokens_details?.cached_tokens ?? null,
     cost_usd: typeof usage?.cost === "number" ? usage.cost : null,
+    generation_id: usage?.id ?? null,
   };
 }
 
@@ -100,4 +102,58 @@ export function recordUsage(row: UsageRow): void {
   } catch {
     void write();
   }
+}
+
+/** OpenRouter's record of one generation — the fields a ledger row needs. */
+interface GenerationStats {
+  total_cost?: number;
+  native_tokens_prompt?: number;
+  native_tokens_completion?: number;
+  native_tokens_cached?: number;
+}
+
+/**
+ * Price the rows whose stream was cut short. A consumer that stops reading once
+ * it has enough (`exam`'s full paper, a judge's complete verdict) aborts the
+ * call before the usage chunk, so the row lands with no tokens and no cost.
+ * OpenRouter still bills the cancelled call and publishes it under the
+ * generation id, but minutes later (~3 min measured), so the cost page prices
+ * them when it loads rather than a learner's request waiting on it.
+ */
+export async function priceCutStreams(
+  db: SupabaseClient,
+  fetcher: typeof fetch = fetch,
+): Promise<void> {
+  const key = process.env.OPENROUTER_API_KEY;
+  if (!key) return;
+  const base = process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1";
+  // ponytail: newest 50 per page load; a generation OpenRouter never publishes
+  // stays unpriced and is retried — move this to the daily cron if that piles up.
+  const { data, error } = await db
+    .from("generation_usage")
+    .select("id, generation_id")
+    .is("cost_usd", null)
+    .not("generation_id", "is", null)
+    .lt("created_at", new Date(Date.now() - 4 * 60_000).toISOString())
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) return logError("price_cut_streams_failed", error);
+  await Promise.all(
+    (data ?? []).map(async (row: { id: number; generation_id: string }) => {
+      const url = `${base}/generation?id=${encodeURIComponent(row.generation_id)}`;
+      const res = await fetcher(url, { headers: { Authorization: `Bearer ${key}` } });
+      if (!res.ok) return;
+      const g = ((await res.json()) as { data?: GenerationStats }).data;
+      if (typeof g?.total_cost !== "number") return;
+      await db
+        .from("generation_usage")
+        .update({
+          cost_usd: g.total_cost,
+          prompt_tokens: g.native_tokens_prompt ?? null,
+          completion_tokens: g.native_tokens_completion ?? null,
+          cached_tokens: g.native_tokens_cached ?? null,
+        })
+        .eq("id", row.id);
+    }),
+  ).catch((err) => logError("price_cut_streams_failed", err));
 }

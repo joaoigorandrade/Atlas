@@ -12,7 +12,13 @@ export interface Usage {
   /** What OpenRouter billed for the call, in USD — present when the request
    *  asked for `usage: { include: true }`. */
   cost?: number;
+  /** OpenRouter's generation id. Every stream frame carries it, so a stream cut
+   *  off before its usage chunk can still be priced later (`priceCutStreams`). */
+  id?: string;
 }
+
+/** The part of a stream frame that says what the call cost. */
+export type UsageFrame = { id?: string; usage?: Usage };
 
 export interface ChatResult {
   content: string;

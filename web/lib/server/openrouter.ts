@@ -17,6 +17,7 @@ import {
   type ChatResult,
   type StreamOutcome,
   type Usage,
+  type UsageFrame,
 } from "@/lib/server/generationLog";
 import * as json from "@/lib/server/streamingJson";
 import { toWire } from "@/lib/server/vision";
@@ -379,14 +380,13 @@ async function* chatStreamOnce(
         let delta: string | undefined;
         let cut = false;
         try {
-          const evt = JSON.parse(data) as {
+          const evt = JSON.parse(data) as UsageFrame & {
             choices?: Array<{
               delta?: { content?: string; reasoning?: string };
               finish_reason?: string;
             }>;
-            usage?: Usage;
           };
-          if (evt.usage) onUsage?.(evt.usage);
+          onUsage?.({ ...evt.usage, id: evt.id });
           cut = evt.choices?.[0]?.finish_reason === "length";
           const chunk = evt.choices?.[0]?.delta;
           // Reasoning is off above, but a provider that ignores the flag must
@@ -474,7 +474,7 @@ export async function* streamJsonObjectsProgressive<T>(
       key,
       role,
       () => (firstTokenMs = Date.now() - started),
-      (u) => (usage = u),
+      (u) => (usage = { ...usage, ...u }),
     )) {
       buf += delta;
       const { objects, rest } = json.extractCompleteObjects(buf);
