@@ -1,6 +1,6 @@
 // The admin cost page: what generation spends, per kind, and what the shared
 // cache and the warm queue save. Server-rendered from `generation_usage`
-// (backend/supabase/migrations/20261204120000_generation_usage.sql).
+// (backend/supabase/migrations/20261204025049_generation_usage.sql).
 //
 // Gated by the `ADMIN_EMAILS` allowlist; anyone else gets a 404, so the route
 // does not even confirm it exists. Reads go through the service role because
