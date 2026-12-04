@@ -734,6 +734,24 @@ false-friends node and repair and listening emphasis. The W0.3 panel checks it.
 - **Prompts.** Formal-domain prompts ask for LaTeX on matrices and equations.
   The payload shape is unchanged (strings), so old rows stay valid.
 
+_Status (2026-12-04): built, pending the live check._
+- `MATH_RULE` (generate/common.ts) asks every generator for LaTeX in `\(…\)` /
+  `\[…\]`, never `$`, and never in a label, title or concept summary (the map
+  draws those as plain text).
+- `lib/server/texJson.ts` doubles the backslashes a model forgot before every
+  parse — `"\("` would fail the payload, `"\frac"` would decode to a form feed.
+- `lib/rich.ts` reads `\(…\)`, `\[…\]`, `$$…$$` and pandoc-rule `$…$`;
+  `components/Rich.tsx` typesets with temml (`lib/mathml.ts`), falling back to
+  the Unicode reading when temml refuses a formula.
+- The Unicode reading (`lib/texUnicode.ts`) is what the voice says. iOS shows
+  and speaks the same reading through `Markdown` (`Core/TexUnicode.swift`, a
+  port; `tests/math.test.ts` is the spec for both). SwiftMath typesetting stays
+  open (decision 5).
+- `tests/math.eval.test.ts` runs hard formal concepts through the live model
+  and prints `MATH VERDICT: KEEP | REVERT` (≥95% of formulas typeset, no raw
+  LaTeX, no lost backslashes). REVERT means rolling the prompt back to the
+  Unicode rule; the renderer is harmless either way.
+
 ### W7.2 Math input · M
 
 `OpenAnswer` on formal nodes gains a matrix grid and a LaTeX-lite field with a
@@ -1108,7 +1126,7 @@ before anything is cached.
   _Finanças pessoais_ is `jurisdictional` and `plan`; a direct probe of its
   Consume with `locale: BR` names Tesouro, Selic, CDI, CDB, FGC and Imposto de
   Renda (the panel's two probe nodes were budgeting nodes and named none).
-- **Still open:** no LaTeX on formal maps (W7.1); phase-minute hours still
+- **Still open:** LaTeX on formal maps awaits the W7.1 live check; phase-minute hours still
   exceed the pace model (this run predates W3.1's rationing).
 - **W2.2 (model per role):** one model (`openai/gpt-5.6-luna`) serves every
   domain at ≤ 2.1% raw disputes, and the verifier removes the rest, so

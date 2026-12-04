@@ -29,6 +29,11 @@ test("consume: a section opens on its pretest, and a miss opens the reading", as
   // asked again at its end.
   await expect(sheet.getByText(/states it plainly/)).toBeVisible();
   await expect(sheet.getByText("It was in the second paragraph.")).toHaveCount(0);
+  // The fixture's LaTeX is typeset as MathML, inline and display, never shown
+  // as source (W7.1).
+  await expect(sheet.locator("math").first()).toBeVisible();
+  await expect(sheet.locator('math[display="block"]').first()).toBeVisible();
+  await expect(sheet.getByText(/\\frac|\\\(/)).toHaveCount(0);
   await expect(async () => {
     await page.mouse.wheel(0, 900);
     await expect(sheet.getByText(/Your guess before reading missed/)).toBeVisible({

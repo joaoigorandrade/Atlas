@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "eval": "RUN_EVAL=1 vitest run tests/judge.eval.test.ts",
+    "eval:math": "RUN_EVAL=1 vitest run tests/math.eval.test.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "size": "node scripts/size-budget.mjs",
@@ -23,6 +24,7 @@
     "next": "^15.3.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "temml": "0.14.0",
     "ts-fsrs": "^5.4.1",
     "unpdf": "^1.6.2"
   },

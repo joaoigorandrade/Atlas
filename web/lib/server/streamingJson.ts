@@ -9,6 +9,11 @@
 // there owns deadlines, the retry ladder and the model fallback chain, and none
 // of that has anything to say about where a brace closes.
 
+import { fixTexEscapes } from "./texJson";
+
+/** Every parse of model text goes through it — see texJson.ts. */
+export { fixTexEscapes };
+
 /** Pull complete top-level `{...}` objects out of a growing buffer, tolerant
  *  of whitespace/newlines/commas between them and of braces inside string
  *  literals. Returns what's left over (an in-progress object, or nothing). */
@@ -100,7 +105,7 @@ export function closePartialJson(buf: string): unknown | null {
     const closed = closeOpenStructures(text);
     if (closed !== null) {
       try {
-        const parsed: unknown = JSON.parse(closed);
+        const parsed: unknown = JSON.parse(fixTexEscapes(closed));
         // An object with nothing in it yet is not a redraw worth sending.
         if (parsed && typeof parsed === "object" && Object.keys(parsed).length === 0)
           return null;
@@ -224,7 +229,7 @@ export function* slots<T>(
   for (const raw of raws) {
     let parsed: unknown;
     try {
-      parsed = JSON.parse(raw);
+      parsed = JSON.parse(fixTexEscapes(raw));
     } catch {
       continue;
     }

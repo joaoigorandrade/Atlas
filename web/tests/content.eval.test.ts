@@ -39,6 +39,7 @@ import {
   generateExplain,
 } from "@/lib/server/generate";
 import type { Language } from "@/lib/i18n";
+import { tokenizeRich } from "@/lib/rich";
 
 const live = !!process.env.RUN_EVAL && !!process.env.OPENROUTER_API_KEY;
 
@@ -205,7 +206,9 @@ async function evalTopic(t: PanelTopic) {
     localeTerms: t.expect?.locale
       ? (consumeText.match(t.expect.locale) ?? []).length
       : null,
-    latex: t.expect?.latex ? /\$[^$]+\$/.test(consumeText) : null,
+    latex: t.expect?.latex
+      ? tokenizeRich(consumeText).some((x) => x.kind === "math")
+      : null,
   };
 }
 

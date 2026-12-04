@@ -4,9 +4,12 @@ import {
   IM_Fell_English,
   IM_Fell_English_SC,
   Instrument_Sans,
+  Noto_Sans_Math,
 } from "next/font/google";
 import { LanguageProvider } from "@/lib/i18n";
 import { themeCss } from "@/lib/theme";
+// temml's MathML styles: system math fonts first (Cambria Math, STIX Two Math).
+import "temml/dist/Temml-Local.css";
 import "./globals.css";
 
 // The atlas's three hands: Fell for what is engraved, Garamond for what is
@@ -36,6 +39,16 @@ const instrumentSans = Instrument_Sans({
   variable: "--font-sans",
 });
 
+// Formulas (components/Rich.tsx → temml). The fallback for systems with no
+// math font of their own — Linux, Android; not preloaded, so a page with no
+// formula never downloads it.
+const notoMath = Noto_Sans_Math({
+  subsets: ["math"],
+  weight: "400",
+  preload: false,
+  variable: "--font-math",
+});
+
 export const metadata: Metadata = {
   title: "Atlas — learn anything, deeply",
   description:
@@ -51,7 +64,7 @@ export default function RootLayout({
         <style dangerouslySetInnerHTML={{ __html: themeCss }} />
       </head>
       <body
-        className={`${fell.variable} ${fellCaps.variable} ${garamond.variable} ${instrumentSans.variable}`}
+        className={`${fell.variable} ${fellCaps.variable} ${garamond.variable} ${instrumentSans.variable} ${notoMath.variable}`}
       >
         <LanguageProvider>{children}</LanguageProvider>
       </body>

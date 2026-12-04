@@ -110,14 +110,19 @@ export function rejectSelfIdenticalError(text: string, name: string): string {
   return text;
 }
 
-/** Nothing renders LaTeX — not the web's `Rich`, not the app's `Markdown` — so
- *  a model that reaches for it prints `A_b p_c^{n}` and `\(\dot r = a p^{0,3}\)`
- *  at the learner verbatim. Which of the two a screen got was pure luck of the
- *  draw, so the rule belongs in the system message every generator shares. */
+/** Lesson text is typeset (`Rich` → temml on the web; a Unicode reading on
+ *  iOS and in the voice — lib/texUnicode.ts), so formulas are LaTeX in fixed
+ *  delimiters. The rule lives in the system message every generator shares so
+ *  no screen gets a different notation by luck of the draw. Labels and
+ *  summaries are drawn on the map as plain text, so they stay in words. Single
+ *  backslashes are repaired before parsing (lib/server/texJson.ts), but the
+ *  doubled form is what is asked for. */
 export const MATH_RULE =
-  "MATH: never use LaTeX or TeX markup — no backslash commands, no $…$, no \\(…\\), no ^{} or _{} braces. " +
-  "Write every symbol, subscript, superscript, fraction and operator as plain Unicode text (ṙ, p⁰ʼ³, aᵦ, √x, ≤, ×, Δ, θ, x²), " +
-  'or in words when Unicode cannot carry it ("dr/dt", "the b-th component"). Nothing downstream renders LaTeX; it reaches the learner as raw source.';
+  "MATH: write every formula, equation, variable with a subscript or superscript, and matrix in LaTeX — inline between \\( and \\), " +
+  "and a formula that stands on its own line between \\[ and \\]. Never use $ as a delimiter. " +
+  'Inside JSON strings every backslash is doubled: "\\\\(\\\\frac{a}{b}\\\\)". ' +
+  "Plain numbers, units and percentages in a sentence need no markup. " +
+  "Never put math markup in a concept label, a title, or a summary of a concept: those are drawn as plain text, so write them in words.";
 
 export const SYSTEM: ChatMessage = {
   role: "system",

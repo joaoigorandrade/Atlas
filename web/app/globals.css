@@ -1055,6 +1055,14 @@ html[data-turn="back"]::view-transition-new(root) {
   }
 }
 
+/* Formulas (temml MathML): the system's math font where it has one, Noto Sans
+   Math (layout.tsx) where it doesn't, in the reading's ink. */
+math {
+  font-family:
+    "Cambria Math", "STIX Two Math", "STIXTwoMath-Regular", var(--font-math), math;
+  color: inherit;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

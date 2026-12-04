@@ -218,7 +218,7 @@ function extractJson(text: string): unknown {
   if (start === -1 || end <= start) throw new Error("no JSON object found");
   const body = unfenced.slice(start, end + 1);
   try {
-    return JSON.parse(body);
+    return JSON.parse(json.fixTexEscapes(body));
   } catch (err) {
     // "at position 4521" is nothing the model can act on: quote the spot.
     const at = Number(/position (\d+)/.exec(String(err))?.[1]);

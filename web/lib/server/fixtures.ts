@@ -108,7 +108,9 @@ const consumeChunks = (v: Vars): ConsumeChunk[] =>
     terms: [{ t: v.nodeLabel, d: `The idea this section of ${v.topic} turns on.` }],
     body: [
       `${v.nodeLabel} is the part of ${v.topic} this section is about. Section ${i + 1} states it plainly, so the reading opens on material rather than on a question.`,
-      `The second paragraph does the work: it takes the claim above and shows what follows from it, one step at a time, without reaching for a term the reading has not defined yet.`,
+      // LaTeX as the prompts ask for it (MATH_RULE), so every screen that
+      // renders lesson text typesets a formula in the e2e run.
+      String.raw`The second paragraph does the work: it takes the claim above and shows what follows from it, one step at a time — \(\frac{d}{dx} x^{2} = 2x\), and on its own line \[\sum_{i=1}^{n} i = \frac{n(n+1)}{2}\] — without reaching for a term the reading has not defined yet.`,
       `The third paragraph names the consequence — what you can now do that you could not do before reading it.`,
     ],
     example: {

@@ -8,8 +8,10 @@
 // drift. `spokenText()` is that definition; `tokenizeRich()` is the same walk
 // with the offsets attached, and `Rich` renders from it.
 
+import { texToUnicode } from "@/lib/texUnicode";
+
 /** What a token renders as. Mirrors the elements `Rich` has always emitted. */
-export type RichKind = "text" | "code" | "bold" | "em" | "fence";
+export type RichKind = "text" | "code" | "bold" | "em" | "fence" | "math";
 
 export interface RichToken {
   kind: RichKind;
@@ -17,10 +19,21 @@ export interface RichToken {
   text: string;
   /** Where this token starts in `spokenText()`, or -1 when it isn't spoken. */
   at: number;
+  /** A math token's LaTeX source; its `text` is the Unicode reading of it
+   *  (lib/texUnicode.ts) — what the voice says and what shows if it can't be
+   *  typeset. */
+  tex?: string;
+  /** `\[…\]` or `$$…$$`: a formula on its own line. */
+  display?: boolean;
 }
 
 const INLINE = /`([^`\n]+)`|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|_([^_\n]+)_/g;
 const FENCE = /```[\w-]*\n?([\s\S]*?)```/g;
+// `\[…\]` and `$$…$$` display, `\(…\)` inline — what the prompts ask for —
+// and `$…$` inline by pandoc's rule (no space just inside either `$`, no digit
+// right after the closing one), so "$5 and $10" stays prose.
+const MATH =
+  /\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$|\\\(([\s\S]+?)\\\)|\$([^\s$](?:[^$\n]*?[^\s$\\])?)\$(?!\d)/g;
 
 /**
  * Split one string of model-written markdown into renderable tokens.
@@ -35,13 +48,17 @@ export function tokenizeRich(text: string | undefined | null): RichToken[] {
   const out: RichToken[] = [];
   let spoken = 0;
 
-  const push = (kind: RichKind, piece: string) => {
+  const push = (
+    kind: RichKind,
+    piece: string,
+    math?: Pick<RichToken, "tex" | "display">,
+  ) => {
     if (!piece) return;
     if (kind === "fence") {
       out.push({ kind, text: piece, at: -1 });
       return;
     }
-    out.push({ kind, text: piece, at: spoken });
+    out.push({ kind, text: piece, at: spoken, ...math });
     spoken += piece.length;
   };
 
@@ -59,14 +76,28 @@ export function tokenizeRich(text: string | undefined | null): RichToken[] {
     if (last < slice.length) push("text", slice.slice(last));
   };
 
+  // Math before emphasis: `x_i` and `a*b` inside a formula are not markdown.
+  const prose = (slice: string) => {
+    let last = 0;
+    for (const m of slice.matchAll(MATH)) {
+      const at = m.index ?? 0;
+      if (at > last) inline(slice.slice(last, at));
+      const display = m[1] !== undefined || m[2] !== undefined;
+      const tex = (m[1] ?? m[2] ?? m[3] ?? m[4]).trim();
+      push("math", texToUnicode(tex) || tex, { tex, display });
+      last = at + m[0].length;
+    }
+    if (last < slice.length) inline(slice.slice(last));
+  };
+
   let last = 0;
   for (const m of text.matchAll(FENCE)) {
     const at = m.index ?? 0;
-    if (at > last) inline(text.slice(last, at));
+    if (at > last) prose(text.slice(last, at));
     push("fence", m[1].replace(/\n$/, ""));
     last = at + m[0].length;
   }
-  if (last < text.length) inline(text.slice(last));
+  if (last < text.length) prose(text.slice(last));
   return out;
 }
 

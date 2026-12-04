@@ -1,5 +1,6 @@
-import { type ReactNode } from "react";
+import { type CSSProperties, type ReactNode } from "react";
 import { tokenSlice, tokenizeRich, type RichToken, type SpeakRange } from "@/lib/rich";
+import { mathml } from "@/lib/mathml";
 import { color, font } from "@/lib/theme";
 
 // The model writes markdown-flavoured prose — `code`, **bold**, *italic*, and
@@ -47,6 +48,21 @@ function content(token: RichToken, speak: SpeakRange | null): ReactNode {
   );
 }
 
+/** A formula, typeset; its Unicode reading if temml refuses it. Read-aloud
+ *  marks the whole formula while any of it is being said. */
+function Formula({ token, spoken }: { token: RichToken; spoken: boolean }) {
+  const html = mathml(token.tex ?? token.text, token.display);
+  const style: CSSProperties = {
+    ...(token.display
+      ? { display: "block", textAlign: "center", margin: "10px 0" }
+      : null),
+    ...(spoken ? spokenStyle : null),
+  };
+  if (!html) return <span style={{ ...style, fontStyle: "italic" }}>{token.text}</span>;
+  // temml's own output from a parsed formula, with trust off (lib/mathml.ts).
+  return <span style={style} dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
 /**
  * Renders one string of model-written markdown inline (no wrapper element).
  *
@@ -83,6 +99,8 @@ export default function Rich({
         );
       case "em":
         return <em key={key}>{content(token, range)}</em>;
+      case "math":
+        return <Formula key={key} token={token} spoken={!!tokenSlice(token, range)} />;
       case "fence":
         return (
           // ponytail: <code>, not <pre> — these land inside spans and buttons,
