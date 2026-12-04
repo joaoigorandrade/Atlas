@@ -7,6 +7,7 @@
 
 import type { GenerateBody } from "./jobInput";
 import { examFixture } from "./fixturesExam";
+import { spineFixture } from "./fixturesSpine";
 import { continentLinksParams } from "./generate/continentLinks";
 import {} from "@/lib/curriculum";
 import type { ExplainContent, PerformContent } from "@/lib/curriculum";
@@ -93,6 +94,13 @@ export const PHASE_CONTENT: Record<string, (v: Vars) => unknown> = {
  */
 export function otherFixture(kind: string, body: GenerateBody) {
   if (kind === "exam") return { questions: examFixture(body) };
+  if (kind === "spine")
+    return {
+      spine: spineFixture({
+        nodeId: String(body.nodeId),
+        nodeLabel: String(body.nodeLabel),
+      }),
+    };
   if (kind !== "continentLinks") return null;
   const { maps } = continentLinksParams(body, "fixture");
   const words = maps.map(

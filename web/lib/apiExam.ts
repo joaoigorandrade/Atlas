@@ -14,6 +14,8 @@ export interface ExamRequest {
   count: ExamSize;
   difficulty: ExamDifficulty;
   language: Language;
+  /** The map's topic, so the server can write the paper against its spines. */
+  topicId?: string;
 }
 
 /** The paper, streamed: `onQuestion` fires as each question is written, so

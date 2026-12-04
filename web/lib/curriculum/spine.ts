@@ -93,3 +93,31 @@ export interface SpineSignal {
   spine: string[];
   passed: boolean;
 }
+
+/** One spine item as the exam is written against it: its id and one line. */
+export interface SpineItem {
+  id: string;
+  text: string;
+}
+
+/**
+ * A spine flattened to the lines an exam question can target, in K / C / E / M
+ * order. A trap carries its fix, so a question built on it knows the right
+ * answer as well as the tempting wrong one.
+ */
+export function spineItems(
+  s: Pick<Spine, "ideas" | "cases" | "edges" | "traps">,
+): SpineItem[] {
+  return [
+    ...s.ideas.map((x) => ({ id: x.id, text: x.text })),
+    ...s.cases.map((x) => ({ id: x.id, text: x.situation })),
+    ...s.edges.map((x) => ({ id: x.id, text: `${x.condition} → ${x.whatChanges}` })),
+    ...s.traps.map((x) => ({ id: x.id, text: `"${x.belief}" — wrong: ${x.fix}` })),
+  ];
+}
+
+/** Which bucket a spine id is from: K (idea), C (case), E (edge), M (trap). */
+export const spineBucket = (id: string): "K" | "C" | "E" | "M" | null => {
+  const b = id.charAt(0);
+  return b === "K" || b === "C" || b === "E" || b === "M" ? b : null;
+};

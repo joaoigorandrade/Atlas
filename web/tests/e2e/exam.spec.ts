@@ -7,13 +7,14 @@
 // so the score below is fixed by the picks alone.
 
 import { expect, test } from "@playwright/test";
-import { openRun } from "./helpers";
+import { openRun, readRun } from "./helpers";
 
 const SHOTS = process.env.ATLAS_EXAM_SHOTS;
 
 test.describe("mock exam", () => {
   test("offered only once every concept is mastered, scored at the end", async ({
     page,
+    request,
   }) => {
     const run = await openRun(page);
     await expect(page.getByTestId("action-exam-open")).toHaveCount(0);
@@ -61,6 +62,14 @@ test.describe("mock exam", () => {
     const result = sheet.getByTestId("exam-result");
     await expect(result).toContainText("60%");
     await expect(result).toContainText("3 of 5");
+    // The two misses are written back as review cards, due now (PLAN-FLOW §6).
+    await expect(sheet.getByTestId("exam-filed")).toContainText("2 questions you missed");
+    await expect
+      .poll(async () => {
+        const cards = (await readRun(request))?.cards ?? [];
+        return cards.filter((c) => c.source === "Exam").length;
+      })
+      .toBe(2);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/4-result.png`, fullPage: true });
 
     // A retake is a new paper on the same settings, back at question 1.

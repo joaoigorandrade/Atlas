@@ -33,6 +33,10 @@ const STRINGS = {
     retake: "New paper, same settings",
     settings: "Change size or difficulty",
     exit: "Back to the map",
+    filed: (n: number) =>
+      n === 1
+        ? "The question you missed is now a review card, due today."
+        : `The ${n} questions you missed are now review cards, due today.`,
   },
   "pt-BR": {
     result: "Resultado",
@@ -55,6 +59,10 @@ const STRINGS = {
     retake: "Nova prova, mesmas configurações",
     settings: "Mudar tamanho ou dificuldade",
     exit: "Voltar ao mapa",
+    filed: (n: number) =>
+      n === 1
+        ? "A questão que você errou virou um cartão de revisão, para hoje."
+        : `As ${n} questões que você errou viraram cartões de revisão, para hoje.`,
   },
 } as const;
 
@@ -118,6 +126,14 @@ export default function ExamResults({
             style={{ margin: "8px auto 0", fontSize: 14, color: color.inkMuted }}
           >
             {t.since(score.pct - previous.pct, previous.pct)}
+          </p>
+        )}
+        {score.correct < score.total && (
+          <p
+            data-testid="exam-filed"
+            style={{ margin: "8px auto 0", fontSize: 14, color: color.inkMuted }}
+          >
+            {t.filed(score.total - score.correct)}
           </p>
         )}
       </Plate>

@@ -30,6 +30,7 @@ export const SLOT: Record<string, string> = {
   steelman: "content",
   recall: "content",
   retain: "content",
+  spine: "spine",
 };
 
 /**

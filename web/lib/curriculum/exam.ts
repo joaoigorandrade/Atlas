@@ -4,9 +4,9 @@
 //
 // It is deliberately *not* a phase. A phase extracts a signal about one node
 // and moves its mastery; the exam is a rehearsal over every node at once, taken
-// after the ladders are done, so it reads the map and writes nothing to it. A
-// concept the learner misses is pointed back to on the map, where its own
-// phases (and Retain) are what close it.
+// after the ladders are done, so it reads the map and writes no mastery. A
+// concept the learner misses is pointed back to on the map, and each missed
+// question comes back as a review card due now (`examWriteBack.ts`).
 
 import { isCore, type ConceptGraph } from "./types";
 
@@ -34,6 +34,8 @@ export interface ExamQuestion {
   correctIndex: number;
   /** Why the right answer is right, shown on the results page only. */
   explain: string;
+  /** The spine item it tests (`K1`, `C2`, …) — what a miss names and writes back. */
+  spine?: string;
 }
 
 export function asExamSize(raw: unknown): ExamSize {

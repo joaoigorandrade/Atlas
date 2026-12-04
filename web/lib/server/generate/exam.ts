@@ -21,6 +21,7 @@ import {
   type ExamDifficulty,
   type ExamQuestion,
   type GoalKind,
+  type SpineItem,
 } from "@/lib/curriculum";
 import type { Language } from "@/lib/i18n";
 import { generateJson, streamJsonObjects } from "@/lib/server/openrouter";
@@ -37,7 +38,11 @@ export interface ExamParams {
   pool: Array<{ id: string; label: string }>;
   count: number;
   difficulty: ExamDifficulty;
+  /** Each concept's spine items (`withSpines`), where it has one. */
+  spines?: Record<string, SpineItem[]>;
 }
+
+type Spines = ExamParams["spines"];
 
 const DIFFICULTY_NOTE: Record<ExamDifficulty, string> = {
   easy: "EASY: recognition and core understanding — what a concept is, when it applies, its key facts. One step of thought. Distractors are clearly wrong to anyone who learned the concept, but still plausible to someone who did not.",
@@ -65,7 +70,12 @@ const LEANS_ON_OTHERS =
   /\b(all|none|both) of (the above|these|them)\b|\b(todas|nenhuma) (as|das) (anteriores|alternativas|acima)\b|\b(both|ambas) [A-D]\b|\b(option|opção|alternativa|letra) [A-D]\b|^\s*(both|ambas)\b/i;
 
 /** One question's shape — the concept must be one the paper is about. */
-export function checkQuestion(raw: unknown, at: string, ids: ReadonlySet<string>): Draft {
+export function checkQuestion(
+  raw: unknown,
+  at: string,
+  ids: ReadonlySet<string>,
+  spines?: Spines,
+): Draft {
   const r = obj(raw, at);
   const nodeId = slug(r.nodeId, `${at}.nodeId`);
   if (!ids.has(nodeId))
@@ -87,7 +97,11 @@ export function checkQuestion(raw: unknown, at: string, ids: ReadonlySet<string>
   const explain = str(r.explain, `${at}.explain`);
   if (/\b(option|opção|alternativa|letra) [A-D]\b/i.test(explain))
     fail(`${at}.explain names an option by its letter — the options are shuffled`);
-  return { nodeId, q, opts, correctIndex: key, explain };
+  // The spine item it tests, kept only when it names one of this concept's own
+  // — a wrong tag would point a miss at the wrong thing, so it is dropped, not failed.
+  const spine = typeof r.spine === "string" ? r.spine.trim() : "";
+  const tagged = spines?.[nodeId]?.some((item) => item.id === spine);
+  return { nodeId, q, opts, correctIndex: key, explain, ...(tagged ? { spine } : null) };
 }
 
 /**
@@ -163,6 +177,7 @@ export class Paper {
       q: d.q,
       ...shuffled(d.opts, d.correctIndex, this.rand),
       explain: d.explain,
+      ...(d.spine ? { spine: d.spine } : null),
     };
     this.questions.push(question);
     return question;
@@ -190,7 +205,7 @@ export class Paper {
  * naming what is missing so the corrective retry can write exactly that.
  * Returns the questions taken, in order; `paper` itself is untouched.
  */
-export function fillValidator(paper: Paper, ids: ReadonlySet<string>) {
+export function fillValidator(paper: Paper, ids: ReadonlySet<string>, spines?: Spines) {
   return (raw: unknown): ExamQuestion[] => {
     const owed = paper.size - paper.questions.length;
     const root = obj(raw, "payload");
@@ -201,7 +216,7 @@ export function fillValidator(paper: Paper, ids: ReadonlySet<string>) {
     items.forEach((v, i) => {
       if (trial.full) return;
       try {
-        const draft = checkQuestion(v, `questions[${i}]`, ids);
+        const draft = checkQuestion(v, `questions[${i}]`, ids, spines);
         const why = trial.refusal(draft);
         if (why) problems.push(`questions[${i}] was left off: ${why}`);
         const q = trial.take(draft);
@@ -236,9 +251,15 @@ function examPrompt(
 ): string {
   const { topic, interests, pool, difficulty, language = "en" } = params;
   const count = Object.values(plan).reduce((s, n) => s + n, 0);
+  const spines = params.spines ?? {};
+  const tagged = pool.some((p) => plan[p.id] && spines[p.id]?.length);
   const lines = pool
     .filter((p) => plan[p.id])
-    .map((p) => `- ${p.id} — "${p.label}": ${plan[p.id]}`)
+    .map(
+      (p) =>
+        `- ${p.id} — "${p.label}": ${plan[p.id]}` +
+        (spines[p.id] ?? []).map((item) => `\n    ${item.id}: ${item.text}`).join(""),
+    )
     .join("\n");
   const asked = opts.asked.length
     ? `\nThese questions are already on the paper — write different ones, never a rewording of them:\n${opts.asked
@@ -247,7 +268,7 @@ function examPrompt(
     : "";
   // `work` comes first so the answer is computed before a key is committed
   // to; it is never shown. Keys written first got argued against by `explain`.
-  const shape = `{ "nodeId": "one of the ids above", "q": "the question", "work": "solve it yourself, step by step, before writing any option", "opts": ["…", "…", "…", "…"], "correctIndex": 0, "explain": "…" }`;
+  const shape = `{ "nodeId": "one of the ids above",${tagged ? ' "spine": "the item id it tests, e.g. K1",' : ""} "q": "the question", "work": "solve it yourself, step by step, before writing any option", "opts": ["…", "…", "…", "…"], "correctIndex": 0, "explain": "…" }`;
   const output = opts.streamed
     ? `Write each question as a SEPARATE top-level JSON object, one after another, in the order of the list above — NOT wrapped in an array or an object, no markdown fences, no commentary before/after/between them. Exactly ${count} objects, each with this shape:
 ${shape}`
@@ -273,7 +294,12 @@ Rules:
 - The options are shuffled after you write them: never refer to one by letter, number or position (in the question, in an option, or in \`explain\`), and no option may mention another.
 - Write \`work\` first: solve the question in full and check the arithmetic. Then write the options so exactly ONE matches your result, and set \`correctIndex\` to it. If your result matches no option, or more than one, rewrite the options — never ship a key your own working disagrees with.
 - \`explain\` agrees with \`correctIndex\` and says in 1-2 sentences why the right answer is right and what mistake the most tempting wrong one makes.
-- Questions on the same concept test different things.
+- Questions on the same concept test different things.${
+    tagged
+      ? `
+- Under a concept, its SPINE lists what it was taught as: K = key ideas, C = real situations, E = boundaries, M = misconceptions. Build each of its questions on ONE item and put that id in \`spine\`. Spread a concept's questions over the buckets in the order K, C, E, M: a C question applies the idea to a new situation with new numbers or surface; an E question sits on the boundary; an M question makes that misconception the most tempting wrong option.`
+      : ""
+  }
 
 ${output}${languageNote(language)}`;
 }
@@ -292,7 +318,7 @@ async function topUp(
         asked: paper.questions.map((q) => q.q),
       }),
     ),
-    fillValidator(paper, ids),
+    fillValidator(paper, ids, params.spines),
     { label: paper.questions.length ? "exam-topup" : "exam" },
   );
   // Validated against a clone; replay onto the real paper the ones whose key
@@ -329,7 +355,7 @@ export async function* generateExamStream(
   try {
     const stream = streamJsonObjects(
       user(examPrompt(params, paper.allocation, { streamed: true, asked: [] })),
-      (raw, i) => checkQuestion(raw, `questions[${i}]`, ids),
+      (raw, i) => checkQuestion(raw, `questions[${i}]`, ids, params.spines),
       { label: "exam-stream" },
     );
     for await (const draft of stream) {

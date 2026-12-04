@@ -40,6 +40,7 @@ import {
   ownsTopic,
   stampTopicMeta,
   withNodeCell,
+  withSpines,
   withTopicAxes,
 } from "@/lib/server/store";
 import { asMapMeta } from "@/lib/curriculum";
@@ -94,9 +95,9 @@ export async function POST(request: Request) {
   try {
     // Topic-level axes (the continent's other maps, the target language, …)
     // are key inputs only the server may supply.
-    body = await withNodeCell(
+    body = await withSpines(
       supabase as never,
-      await withTopicAxes(supabase as never, body),
+      await withNodeCell(supabase as never, await withTopicAxes(supabase as never, body)),
     );
     job = resolveJob(body);
   } catch (err) {

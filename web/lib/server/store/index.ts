@@ -23,3 +23,4 @@ export * from "./continents";
 export * from "./derive";
 export * from "./topicAxes";
 export * from "./topicPatch";
+export * from "./spines";

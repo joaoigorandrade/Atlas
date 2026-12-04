@@ -18,6 +18,7 @@ import { logError, logEvent } from "@/lib/log";
 import { CACHEABLE_KINDS, readContent, writeContent } from "@/lib/server/contentCache";
 import { ownsTopic, putContent, withTopicAxes } from "@/lib/server/store";
 import { shareable } from "@/lib/server/generate/jev";
+import { ensureSpine } from "@/lib/server/spineWarm";
 import { resolveJob, type GenerateBody, type Job } from "@/lib/server/job";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -130,7 +131,11 @@ export function recordContent(
     } catch (err) {
       logError("record_content_failed", err, { kind: job.kind, node: nodeId });
     }
-  });
+  }); // A concept being read is a concept that needs its spine (docs/PLAN-FLOW.md §2).
+  if (job.kind === "consume")
+    ensureSpine(supabase, body, userId, (spine) =>
+      logGenerationCalls(supabase, spine, { jobId: crypto.randomUUID(), topicId }),
+    );
 }
 
 /** Cap on frontier nodes warmed behind a finished build; 0 turns the warm off.

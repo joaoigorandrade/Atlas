@@ -125,6 +125,7 @@ export const CACHEABLE_KINDS = [
   "crucible",
   "recall",
   "retain",
+  "spine",
 ] as const;
 
 export type CacheableKind = (typeof CACHEABLE_KINDS)[number];

@@ -18,6 +18,10 @@ export function examFixture(body: GenerateBody): ExamQuestion[] {
       opts: [0, 1, 2, 3].map((j) => `${node.label} — statement ${j + 1}`),
       correctIndex: i % 4,
       explain: `Statement ${(i % 4) + 1} is the one ${node.label} guarantees.`,
+      // Tagged like a real paper wherever the server stamped this concept's spine.
+      ...(body.spines?.[node.id]?.length
+        ? { spine: body.spines[node.id][i % body.spines[node.id].length].id }
+        : null),
     };
   });
 }

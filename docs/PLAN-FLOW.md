@@ -481,6 +481,18 @@ Landed (web):
 - iOS: the "Domínio" card is gone from the welcome screen (AtlasKit builds for
   the simulator).
 
+Landed since (2026-12-04):
+
+- **WS2, in part:** the `spine` kind — generator, validator, fixture, cached and
+  recorded — made by the server whenever a node's Consume pass is recorded
+  (`ensureSpine`). Not yet: the Jev re-rank of over-generated candidates (the
+  model's own order stands in) and the material-grounded candidates.
+- **WS5, in part:** the exam is stamped with the map's spines (`withSpines`);
+  each question targets one K/C/E/M item and carries its id; every miss is
+  written back as a card due now. Not yet: the no-setup blueprint sizing, the
+  re-offers, and lapsing existing cards instead of adding one.
+- WS3 (Consume, Explain and Perform written on the spine) is still open.
+
 Moved to later workstreams (deliberately not stubbed in Stage A):
 
 - The `spine` **kind** registers with its generator in WS2 (a kind with no

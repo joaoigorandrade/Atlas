@@ -34,6 +34,7 @@ import {
 import { contentKey, type CacheableKind } from "@/lib/server/contentCache";
 import { examJob } from "./examJob";
 import { cardExplainJob } from "./cardExplainJob";
+import { spineJob } from "./spineJob";
 import {
   CAPS,
   badRequest,
@@ -142,8 +143,7 @@ function buildJob(body: GenerateBody): Job {
     run: () => verifiedRun(kind, params as never, run as never),
   });
 
-  /** The params every per-node item phase keys on — one builder, so a new axis
-   *  cannot reach five of them and miss the sixth. */
+  /** The params every per-node item phase keys on: one builder, one set of axes. */
   const itemParams = () => {
     if (!nodeId || !nodeLabel) throw badRequest("nodeId and nodeLabel are required");
     return {
@@ -157,9 +157,7 @@ function buildJob(body: GenerateBody): Job {
     };
   };
 
-  // Which time through a node's Crucible or Perform this is — server-stamped
-  // from the attempts log (`withNodeCell`). Omitted when 0, so every row
-  // written before it keeps its address.
+  // Which run through Perform this is (`withNodeCell`); omitted at 0 to keep old keys.
   const rerun =
     typeof body.rerun === "number" ? Math.max(0, Math.min(9, Math.round(body.rerun))) : 0;
 
@@ -414,6 +412,8 @@ function buildJob(body: GenerateBody): Job {
       return cardExplainJob(body, { topic, nodeLabel, language });
     case "exam":
       return examJob(body, { topic, interests, language });
+    case "spine": // one concept-level's ranked inventory
+      return spineJob(body, { topic, nodeId, nodeLabel, language });
     default:
       throw badRequest(`unknown kind "${String(body.kind)}"`);
   }

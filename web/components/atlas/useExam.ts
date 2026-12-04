@@ -3,8 +3,8 @@
 // The mock exam's owner: the session reducer, the one request that writes a
 // paper, and the map's exam book (the paper being sat and the ones finished),
 // kept on this device so a reload resumes it. It reads the run (the map, the
-// goal, the language) and writes none of it — the exam is a rehearsal over a
-// finished map, not a phase on a node.
+// goal, the language) and writes only cards: a finished paper's misses, due now
+// (`examWriteBack.ts`). It is a rehearsal over a finished map, not a phase.
 
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import {
@@ -22,6 +22,8 @@ import { loadExamSave, storeExamSave } from "@/lib/examStore";
 import type { Language } from "@/lib/i18n";
 import { logWarning } from "@/lib/log";
 import type { ToastChannel } from "@/components/atlas/useToast";
+import type { StoredCard } from "@/lib/fsrs";
+import { examMissCards, missedQuestions } from "./examWriteBack";
 
 const newPaperId = () =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -32,6 +34,8 @@ export function useExam(
   topicId: string | null,
   languageRef: React.RefObject<Language>,
   showError: ToastChannel["showError"],
+  /** The run's card store — the exam's misses are filed into it. */
+  setCards: React.Dispatch<React.SetStateAction<StoredCard[]>>,
 ) {
   const { topic, goal, interests } = form;
   const [book, dispatch] = useReducer(examBookReducer, EXAM_BOOK_START);
@@ -50,6 +54,20 @@ export function useExam(
     storeExamSave(book.topicId, examSave(book));
   }, [book]);
 
+  // A finished paper writes its misses back as cards due now (§6). Once per
+  // paper; the card ids are the paper's own, so a repeat files nothing.
+  const { stage, paperId, questions, picks } = book.session;
+  const filed = useRef("");
+  useEffect(() => {
+    if (stage !== "done" || !paperId || filed.current === paperId) return;
+    filed.current = paperId;
+    const missed = missedQuestions(questions, picks);
+    if (missed.length)
+      setCards((held) => [...held, ...examMissCards(paperId, missed, held)]);
+  }, [stage, paperId, questions, picks, setCards]);
+
+  const topicRef = useRef(topicId);
+  topicRef.current = topicId;
   const start = useCallback(
     (count: ExamSize, difficulty: ExamDifficulty) => {
       const paperId = newPaperId();
@@ -68,6 +86,7 @@ export function useExam(
           count,
           difficulty,
           language: languageRef.current ?? "en",
+          ...(topicRef.current ? { topicId: topicRef.current } : null),
         },
         (question) => {
           arrived++;

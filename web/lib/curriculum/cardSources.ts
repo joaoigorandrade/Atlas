@@ -2,9 +2,10 @@
 // because `adherence` reads it and the colour modules sit above that.
 
 /** The sources whose cards are not the factory's. Connect cards test a link
- *  between two nodes and Drill cards a leftover call; neither asks for the node
- *  itself, so neither means the node has its own card. */
-const PHASE_SOURCES = new Set(["Connect", "Drill"]);
+ *  between two nodes, Drill cards a leftover call and Exam cards one question
+ *  the learner missed; none asks for the node itself, so none means the node
+ *  has its own card. */
+const PHASE_SOURCES = new Set(["Connect", "Drill", "Exam"]);
 
 /** Is this a card the Retain factory drafted — the one that asks for the node
  *  itself? Older factory cards carry whatever session the model attributed

@@ -152,6 +152,13 @@ All learning content is generated per topic through OpenRouter — the concept
 map at onboarding (`kind: "curriculum"`, streamed one concept at a time in
 prerequisite order), and each phase's material on first entry (`consume`,
 `explain`, `perform`, `retain`), cached per node for the run in `AtlasApp`.
+One kind feeds the others: `spine` (`generate/spine.ts`, `lib/server/spineJob.ts`),
+the per-concept-level ranked inventory of `docs/PLAN-FLOW.md` §2 — key ideas,
+commonest cases, edges, misconceptions, terms — with ids stamped server-side
+(`K1…`, `C1…`, `E1…`, `M1…`). Only the server makes it: when a Consume pass is
+recorded for a node (`recordContent`), `ensureSpine` (`lib/server/spineWarm.ts`)
+generates or files that node's spine behind the response. The exam reads it
+today; Consume, Explain and Perform reading it is WS3.
 One kind is smaller than a phase: `summary` writes the single sentence the node
 rail says about a concept, and exists only as a backfill — a generated map
 writes every node's `summary` inline, but a run built before summaries (or a
@@ -175,7 +182,12 @@ the pool (`examAllocation`), stamps ids and shuffles every question's options
 (`lib/server/generate/exam.ts`). It is uncached — a retake is a new paper, and
 the allocation starts from a random phase so a retake also asks about other
 concepts — and it is not a phase: it reads the map and writes no mastery,
-pointing a missed concept back to its node instead. The allocation is enforced,
+pointing a missed concept back to its node instead. Each missed question is
+**written back** as a review card due now (`components/atlas/examWriteBack.ts`,
+source `Exam`, never counted as the node's own Retain card). Where the map's
+concepts have **spines**, the server stamps them onto the request
+(`withSpines`, from the topic's `node_content` — a client's are dropped) and
+every question targets one K/C/E/M item and carries its id in `spine`. The allocation is enforced,
 not only requested: the server's `Paper` refuses a question over its concept's
 share, off the plan, or repeating one already asked. The paper **streams** one
 question per frame (the learner starts on question 1 while the rest are

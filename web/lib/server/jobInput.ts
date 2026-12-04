@@ -20,6 +20,7 @@ import {
   type NodeDifficulty,
   type NodeImportance,
   type NodeKind,
+  type SpineItem,
 } from "@/lib/curriculum";
 import { DEFAULT_CELL } from "@/lib/server/generate/cellNote";
 import type { Language } from "@/lib/i18n";
@@ -94,6 +95,9 @@ export interface GenerateBody {
   takeaway?: string;
   masteredLabels?: string[];
   pool?: Array<{ id: string; label: string }>;
+  /** The exam's per-concept spine items. Set by the server alone
+   *  (`withSpines`, from the topic's own `node_content`) — a client's is dropped. */
+  spines?: Record<string, SpineItem[]>;
   nodes?: Array<{ id: string; label: string; state: string }>;
   budgetMin?: number;
   // diagnosticQuestion fields (`difficulty` is the exam's too)
