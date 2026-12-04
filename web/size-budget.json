@@ -8,7 +8,6 @@
     "components/atlas/useSpiral.ts": 856,
     "components/map/NodeDetail.tsx": 585,
     "components/map/StreakFlame.tsx": 422,
-    "components/session/ConsumeView.tsx": 1134,
     "lib/api.ts": 545,
     "lib/server/job.ts": 425,
     "lib/server/openrouter.ts": 528,

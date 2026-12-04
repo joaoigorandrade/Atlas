@@ -1,38 +1,40 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { InkDots, SkeletonBars } from "@/components/Pending";
+import { useRef, useState } from "react";
 import { InlineError } from "@/components/ErrorState";
 import {
   LADDER,
   type PhaseId,
   phaseLabel,
-  altControls,
   type AltKey,
   type ConsumeChunk,
   type ConsumeModelBeat,
   type OnboardingForm,
   needsPretest,
   pretestClean,
-  proofGate,
 } from "@/lib/curriculum";
 import { segmentsForChunk, useReadAloud, useVoicePrefs } from "@/lib/speech";
-import { color, font, kicker, motion, transition } from "@/lib/theme";
+import { color, font } from "@/lib/theme";
 import { useLanguage, useT } from "@/lib/i18n";
 import Sheet from "@/components/Sheet";
 import Masthead from "@/components/ui/Masthead";
 import Button from "@/components/ui/Button";
-
 import Rich from "@/components/Rich";
 import { BLUE, STRINGS } from "./consume/shared";
-import { Figure } from "./consume/Figure";
-import { SpeakerButton, sectionName } from "./consume/SpeakerButton";
-import { WorkedExample } from "./consume/WorkedExample";
-import { PassagePanel } from "./consume/PassagePanel";
+import { sectionName } from "./consume/SpeakerButton";
 import { SectionCheck } from "./consume/SectionCheck";
 import { PretestMark } from "./consume/PretestMark";
 import { TermPills } from "./consume/TermPills";
-import { ModelView } from "./consume/ModelView";
+import { OpenLens } from "./consume/OpenLens";
+import { SectionHeader } from "./consume/SectionHeader";
+import { SectionFooter } from "./consume/SectionFooter";
+import { ReadingIntro } from "./consume/ReadingIntro";
+import { ConsumeRecap } from "./consume/ConsumeRecap";
+import { SectionNav } from "./consume/SectionNav";
+import { SectionMaterial } from "./consume/SectionMaterial";
+import { SimplifyingFlag } from "./consume/SimplifyingFlag";
+import { useAskHint } from "./consume/useAskHint";
+import { minutesLeft } from "./consume/readingTime";
 export type { ConsumeSession, PassageAsk } from "./consume/shared";
 import type { ConsumeSession } from "./consume/shared";
 
@@ -113,15 +115,9 @@ export default function ConsumeView({
 }: ConsumeViewProps) {
   const t = useT(STRINGS);
   const { language } = useLanguage();
-  const controls = altControls(language);
-
   /** The lens last opened over a chunk, or null. This is a record of what the
    *  learner reached for — it marks a control, it never changes the prose. */
   const lensOf = (chunkId: string): AltKey | null => session.variant[chunkId] ?? null;
-  /** …and whether the learned default is what's being suggested here, because
-   *  they haven't opened a lens over this section themselves. */
-  const suggestsDefault = (chunkId: string) =>
-    !session.variant[chunkId] && session.preferred !== null;
 
   // Read-aloud: the reading pass is the one place in Atlas long enough to be
   // worth listening to. One section speaks at a time — starting another
@@ -164,27 +160,6 @@ export default function ConsumeView({
   const readBare = useRef(new Set<string>());
   for (const c of visible) if (!c.check) readBare.current.add(c.id);
 
-  // The section the open lens belongs to, looked up rather than carried in
-  // session state: while the pass is still streaming a section can be replaced
-  // in place, and the view must render the copy that is actually on screen.
-  const modelChunk = session.model
-    ? chunks.find((c) => c.id === session.model?.chunkId)
-    : undefined;
-  // The lens dialog animates out after `session.model` has already cleared, so
-  // the last open one is held back for those frames.
-  const lastModel = useRef<{
-    key: string;
-    lens: AltKey;
-    chunk: ConsumeChunk;
-  } | null>(null);
-  if (session.model && modelChunk) {
-    lastModel.current = {
-      key: `${session.model.chunkId}:${session.model.lens}`,
-      lens: session.model.lens,
-      chunk: modelChunk,
-    };
-  }
-
   let simpleCount = 0;
   for (const c of chunks) if (lensOf(c.id) === "simpler") simpleCount++;
 
@@ -198,254 +173,21 @@ export default function ConsumeView({
   // Every section known before it was read: proving it beats re-learning it.
   const knewAll = pretestClean(session, chunks.length);
 
-  // Honest time-left estimate: word count of what's left, at ~200wpm.
-  // ponytail: while still streaming we don't yet know the pass's true length
-  // (4-6 sections), so the average size of what's landed so far stands in
-  // for sections not yet written — close enough to plan a skim vs. a read.
-  const wordsOf = (c: ConsumeChunk) =>
-    c.body.join(" ").split(/\s+/).filter(Boolean).length +
-    (c.example?.steps ?? []).join(" ").split(/\s+/).filter(Boolean).length;
-  const readWords = chunks
-    .slice(0, session.idx + 1)
-    .reduce((sum, c) => sum + wordsOf(c), 0);
-  const knownWords = chunks.reduce((sum, c) => sum + wordsOf(c), 0);
-  const avgWords = chunks.length ? knownWords / chunks.length : 0;
-  const projectedTotal = streaming ? Math.max(knownWords, avgWords * 5) : knownWords;
-  const minutesLeft = Math.round(Math.max(0, projectedTotal - readWords) / 200);
-
-  // Highlight → ask: a small floating button follows text selection inside
-  // any section's prose, instead of a permanent link under every one of them.
-  const [askHint, setAskHint] = useState<{
-    chunkId: string;
-    text: string;
-    x: number;
-    y: number;
-  } | null>(null);
-  useEffect(() => {
-    const onSelectionChange = () => {
-      const sel = window.getSelection();
-      const text = sel?.toString().trim() ?? "";
-      if (!sel || sel.isCollapsed || !text) {
-        setAskHint(null);
-        return;
-      }
-      const anchor = sel.anchorNode;
-      const el = anchor instanceof Element ? anchor : anchor?.parentElement;
-      const prose = el?.closest("[data-chunk-id]") as HTMLElement | null;
-      if (!prose) {
-        setAskHint(null);
-        return;
-      }
-      const rect = sel.getRangeAt(0).getBoundingClientRect();
-      const parentRect = prose.getBoundingClientRect();
-      setAskHint({
-        chunkId: prose.dataset.chunkId!,
-        text,
-        x: rect.left - parentRect.left + rect.width / 2,
-        y: rect.top - parentRect.top,
-      });
-    };
-    document.addEventListener("selectionchange", onSelectionChange);
-    return () => document.removeEventListener("selectionchange", onSelectionChange);
-  }, []);
-
-  // ---- the closing beat ---------------------------------------------------
-  // Finishing the last section used to drop the learner straight into
-  // Socratic. The reading is 8-15 minutes of work; it earns a beat that says
-  // what it added before the next phase starts taking it away again.
-  const totalWords = knownWords;
-  const readMinutes = Math.max(1, Math.round(totalWords / 200));
-  const termLabels = useMemo(() => {
-    const byKey = new Map<string, string>();
-    for (const c of chunks)
-      for (const term of c.terms) byKey.set(`${c.id}:${term.t}`, term.t);
-    return session.termsSeen.map((k) => byKey.get(k)).filter((v): v is string => !!v);
-  }, [chunks, session.termsSeen]);
+  const minutes = minutesLeft(chunks, session.idx, streaming);
+  const [askHint, setAskHint] = useAskHint();
 
   if (session.recap) {
-    const stat = (text: string) => (
-      <span
-        style={{
-          fontFamily: font.mono,
-          fontSize: 11,
-          letterSpacing: "0.08em",
-          color: color.inkMuted,
-        }}
-      >
-        <Rich text={text} />
-      </span>
-    );
-
     return (
-      <Sheet
-        data-testid="phase-consume-recap"
-        aria-label={`Consume — ${title}`}
-        style={{
-          overflowY: "auto",
-        }}
-      >
-        <div
-          style={{
-            maxWidth: 720,
-            margin: "0 auto",
-            padding: "72px 32px 100px",
-          }}
-        >
-          <div style={{ ...kicker(11), color: color.accent, marginBottom: 12 }}>
-            {t.recapKicker}
-          </div>
-          <h1
-            style={{
-              fontFamily: font.display,
-              fontWeight: 400,
-              fontSize: 36,
-              lineHeight: 1.12,
-              margin: "0 0 12px",
-            }}
-          >
-            {t.recapTitle(title)}
-          </h1>
-          <p
-            style={{
-              fontSize: 15,
-              lineHeight: 1.6,
-              color: color.inkMuted,
-              margin: "0 0 18px",
-            }}
-          >
-            {t.recapLead(nextLabel)}
-          </p>
-          <div
-            style={{
-              display: "flex",
-              gap: 16,
-              flexWrap: "wrap",
-              marginBottom: 38,
-            }}
-          >
-            {stat(t.recapSections(chunks.filter((c) => !session.collapsed[c.id]).length))}
-            {stat(t.recapMinutes(readMinutes))}
-            {termLabels.length > 0 && stat(t.recapTerms(termLabels.length))}
-          </div>
-
-          <div style={{ ...kicker(10), marginBottom: 14 }}>{t.recapTakeaways}</div>
-          <ol style={{ margin: "0 0 36px", padding: 0, listStyle: "none" }}>
-            {chunks.map((c, i) => (
-              <li
-                key={c.id}
-                style={{
-                  display: "flex",
-                  gap: 14,
-                  alignItems: "baseline",
-                  padding: "13px 0",
-                  borderBottom: `1px solid ${color.hairline}`,
-                }}
-              >
-                <span
-                  style={{
-                    flex: "0 0 auto",
-                    fontFamily: font.mono,
-                    fontSize: 11,
-                    color: color.inkGhost,
-                  }}
-                >
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <span style={{ flex: 1 }}>
-                  <span
-                    style={{
-                      fontFamily: font.serif,
-                      fontSize: 17,
-                      lineHeight: 1.5,
-                      color: color.ink,
-                    }}
-                  >
-                    <Rich text={c.takeaway} />
-                  </span>
-                  {(session.collapsed[c.id] ||
-                    session.checks[c.id]?.correct === false) && (
-                    <span style={{ ...kicker(9.5, "0.1em"), marginLeft: 9 }}>
-                      {session.collapsed[c.id] ? t.recapSkipped : t.recapMissed}
-                    </span>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ol>
-
-          {termLabels.length > 0 && (
-            <div style={{ marginBottom: 36 }}>
-              <div style={{ ...kicker(10), marginBottom: 12 }}>{t.recapTermsHeading}</div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {termLabels.map((label) => (
-                  <span
-                    key={label}
-                    style={{
-                      padding: "5px 11px",
-                      background: color.chipBg,
-                      border: `1px solid ${color.hairlineStrong}`,
-                      borderRadius: 20,
-                      fontSize: 12.5,
-                      color: color.inkSoft,
-                    }}
-                  >
-                    {label}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div
-            style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}
-          >
-            {knewAll && (
-              <Button data-testid="action-prove-known" onClick={onProve}>
-                {t.recapProve(phaseLabel(proofGate(LADDER)))}
-              </Button>
-            )}
-            <button
-              className="at-press"
-              data-testid="action-begin-next"
-              onClick={onBeginNext}
-              style={{
-                padding: "14px 24px",
-                background: knewAll ? "none" : color.accent,
-                color: knewAll ? color.ink : color.accentInk,
-                border: knewAll ? `1px solid ${color.hairlineStrong}` : "none",
-                borderRadius: 3,
-                fontSize: 15,
-                fontFamily: font.caps,
-                letterSpacing: "0.06em",
-                cursor: "pointer",
-                boxShadow: knewAll
-                  ? "none"
-                  : `inset 0 0 0 3px ${color.accent}, inset 0 0 0 4px rgba(var(--accent-ink),.34)`,
-              }}
-            >
-              {t.recapBegin(nextLabel)}
-            </button>
-            {/* With nothing owed, the CTA above already goes back to the map. */}
-            {nextLabel && (
-              <button
-                className="at-press"
-                onClick={onExit}
-                style={{
-                  background: "none",
-                  border: "none",
-                  padding: 0,
-                  fontFamily: "inherit",
-                  fontSize: 13.5,
-                  color: color.inkMuted,
-                  cursor: "pointer",
-                }}
-              >
-                {t.recapBackToMap}
-              </button>
-            )}
-          </div>
-        </div>
-      </Sheet>
+      <ConsumeRecap
+        title={title}
+        chunks={chunks}
+        session={session}
+        nextLabel={nextLabel}
+        knewAll={knewAll}
+        onProve={onProve}
+        onBeginNext={onBeginNext}
+        onExit={onExit}
+      />
     );
   }
 
@@ -478,71 +220,7 @@ export default function ConsumeView({
         </Button>
       </Masthead>
 
-      {/* Segment progress — each revealed segment jumps straight to its
-          section, instead of scroll-then-Continue being the only way back to
-          it. Real buttons: this is navigation, and navigation has to be
-          reachable from the keyboard. */}
-      <nav
-        style={{
-          flex: "0 0 auto",
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "12px 24px 0",
-        }}
-      >
-        <div style={{ flex: 1, display: "flex", gap: 6 }}>
-          {chunks.map((c, i) => {
-            const reachable = i <= session.idx;
-            return (
-              <button
-                className="at-press"
-                key={c.id}
-                type="button"
-                disabled={!reachable}
-                aria-label={t.jumpTo(i + 1, sectionName(c.kicker))}
-                aria-current={i === session.idx ? "step" : undefined}
-                onClick={() => goTo(c.id)}
-                style={{
-                  flex: 1,
-                  // The bar is 3px; the button is tall enough to hit, with the
-                  // bar drawn inside it.
-                  height: 14,
-                  padding: 0,
-                  display: "flex",
-                  alignItems: "center",
-                  background: "none",
-                  border: "none",
-                  cursor: reachable ? "pointer" : "default",
-                }}
-              >
-                <span
-                  style={{
-                    display: "block",
-                    width: "100%",
-                    height: 3,
-                    borderRadius: 2,
-                    background: reachable ? color.accent : "rgba(var(--ink),.12)",
-                    transition: transition("background"),
-                  }}
-                />
-              </button>
-            );
-          })}
-        </div>
-        {minutesLeft > 0 && (
-          <span
-            style={{
-              flex: "0 0 auto",
-              fontFamily: font.mono,
-              fontSize: 10.5,
-              color: color.inkGhost,
-            }}
-          >
-            {t.minLeft(minutesLeft)}
-          </span>
-        )}
-      </nav>
+      <SectionNav chunks={chunks} idx={session.idx} minutesLeft={minutes} onJump={goTo} />
 
       {/* Reading column */}
       <div style={{ flex: 1, overflowY: "auto" }}>
@@ -553,67 +231,17 @@ export default function ConsumeView({
             padding: "40px 32px 120px",
           }}
         >
-          <div style={{ ...kicker(11), marginBottom: 10 }}>
-            {goal === "glance" ? topic : t.kicker}
-          </div>
-          <h1
-            style={{
-              fontFamily: font.display,
-              fontWeight: 400,
-              fontSize: 34,
-              lineHeight: 1.12,
-              margin: "0 0 8px",
-            }}
-          >
-            {title}
-          </h1>
-          <p
-            hidden={goal === "glance"}
-            style={{
-              fontSize: 14.5,
-              color: color.inkMuted,
-              margin: "0 0 34px",
-              maxWidth: 640,
-              lineHeight: 1.55,
-            }}
-          >
-            {/* While still streaming, `chunks.length` is a running count, not
-                the final section count — fall back to the no-count phrasing
-                rather than announce a number about to change. */}
-            {t.intro(streaming ? 0 : chunks.length, drawn)} {t.introTail(nextLabel)}
-          </p>
-
-          {/* The very first open of a fresh node: the screen is already up,
-              the first section is still being written. A blank page reads as
-              broken; a shape of what's coming reads as "in progress". */}
-          {chunks.length === 0 && (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 10,
-                animation: "fadeUp .3s both",
-              }}
-            >
-              <div
-                style={{
-                  fontFamily: font.mono,
-                  fontSize: 11.5,
-                  color: color.inkGhost,
-                  marginBottom: 4,
-                }}
-              >
-                {t.writingFirst}
-              </div>
-              <SkeletonBars
-                widths={[220, 100, "94%", "88%", "70%"]}
-                heights={[22, 14, 14, 14, 14]}
-              />
-            </div>
-          )}
+          <ReadingIntro
+            topic={topic}
+            glance={goal === "glance"}
+            title={title}
+            sections={streaming ? 0 : chunks.length}
+            empty={chunks.length === 0}
+            drawn={drawn}
+            nextLabel={nextLabel}
+          />
 
           {visible.map((c, i) => {
-            const vkey = lensOf(c.id);
             const isDeepest = i === visible.length - 1;
             // While streaming, the deepest chunk in hand isn't provably the
             // pass's last section yet — never claim "last" until the stream
@@ -621,10 +249,6 @@ export default function ConsumeView({
             const isLast = i === chunks.length - 1 && !streaming;
             const nextArrived = i + 1 < chunks.length;
             const collapsed = !!session.collapsed[c.id];
-            // The prose stays put. A lens (below) opens *over* it — the
-            // passage a learner is mid-way through is the last thing that
-            // should disappear when they ask for help with it.
-            const paragraphs = c.body;
             const checkDone = !c.check || !!session.checks[c.id];
             // Asked before the section, then gone: answered either way (W3.3).
             const pretesting = needsPretest(session, c) && !readBare.current.has(c.id);
@@ -642,63 +266,21 @@ export default function ConsumeView({
                   scrollMarginTop: 24,
                 }}
               >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 11,
-                    marginBottom: 14,
-                  }}
-                >
-                  <span
-                    style={{
-                      fontFamily: font.mono,
-                      fontSize: 11,
-                      letterSpacing: "0.12em",
-                      textTransform: "uppercase",
-                      color: BLUE,
-                    }}
-                  >
-                    {c.kicker}
-                  </span>
-                  {voiceOn && !collapsed && (
-                    <SpeakerButton
-                      status={speakingChunk === c.id ? reading.status : "idle"}
-                      progress={speakingChunk === c.id ? reading.progress : 0}
-                      onClick={() => toggleReading(c)}
-                    />
-                  )}
-                  {voiceOn && !collapsed && readingFailedOn === c.id && (
-                    // Read-aloud used to fail silently — the control just went
-                    // back to idle and the learner was left clicking a button
-                    // that appeared to do nothing.
-                    <span
-                      style={{
-                        ...kicker(9.5, "0.1em"),
-                        color: color.dangerInk,
-                        animation: `softIn ${motion.duration.fast}ms both`,
-                      }}
-                    >
-                      {t.readingFailedNote}
-                    </span>
-                  )}
-                  <div style={{ flex: 1 }} />
-                  <button
-                    className="at-press"
-                    onClick={() => onToggleCollapse(c.id)}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      padding: 0,
-                      fontFamily: "inherit",
-                      fontSize: 12,
-                      color: color.inkFaint,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {collapsed ? t.showFullSection : t.skipSection}
-                  </button>
-                </div>
+                <SectionHeader
+                  kicker={c.kicker}
+                  collapsed={collapsed}
+                  voice={
+                    voiceOn && !collapsed
+                      ? {
+                          status: speakingChunk === c.id ? reading.status : "idle",
+                          progress: speakingChunk === c.id ? reading.progress : 0,
+                          failed: readingFailedOn === c.id,
+                        }
+                      : null
+                  }
+                  onToggleReading={() => toggleReading(c)}
+                  onToggleCollapse={() => onToggleCollapse(c.id)}
+                />
 
                 {pretesting && c.check && (
                   <SectionCheck
@@ -736,259 +318,22 @@ export default function ConsumeView({
                       onToggle={onToggleTerm}
                     />
 
-                    {/* The material — dual-coded, and on screen from the start. */}
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: c.figure ? "1fr 300px" : "1fr",
-                        gap: 30,
-                        alignItems: "start",
-                      }}
-                    >
-                      <div data-chunk-id={c.id} style={{ position: "relative" }}>
-                        {askHint?.chunkId === c.id && (
-                          <button
-                            className="at-press"
-                            onClick={() => {
-                              const text = askHint.text;
-                              window.getSelection()?.removeAllRanges();
-                              setAskHint(null);
-                              onOpenPassage(c.id, text);
-                            }}
-                            style={{
-                              position: "absolute",
-                              left: askHint.x,
-                              top: askHint.y - 34,
-                              transform: "translateX(-50%)",
-                              zIndex: 5,
-                              padding: "6px 12px",
-                              borderRadius: 3,
-                              border: "none",
-                              background: color.accent,
-                              color: color.accentInk,
-                              fontSize: 12.5,
-                              fontFamily: font.caps,
-                              letterSpacing: "0.06em",
-                              cursor: "pointer",
-                              boxShadow: "0 6px 16px rgba(0,0,0,0.18)",
-                              whiteSpace: "nowrap",
-                            }}
-                          >
-                            {t.askFloating}
-                          </button>
-                        )}
-                        {/* The prose itself. It is always the section's own — a
-                        lens opens over it, never in place of it — so the
-                        read-aloud highlight tracks these paragraphs directly. */}
-                        {paragraphs.map((para, pi) => {
-                          // Prose paragraphs lead the spoken segments, so the
-                          // reading index maps straight onto them.
-                          const spokenNow =
-                            speakingChunk === c.id && reading.index === pi;
-                          return (
-                            <p
-                              key={pi}
-                              // A reading opens on a rubricated initial.
-                              className={pi === 0 ? "at-dropcap" : undefined}
-                              style={{
-                                fontFamily: font.serif,
-                                fontSize: 19,
-                                lineHeight: 1.68,
-                                margin: "0 -8px 18px",
-                                padding: "2px 8px",
-                                borderRadius: 2,
-                                background: spokenNow ? color.accentBg : "transparent",
-                                transition: transition("background"),
-                                color: color.ink,
-                              }}
-                            >
-                              {/* Two scales of highlight, because they answer two
-                              questions: the paragraph wash says where the voice
-                              is on the page, the word mark says where it is in
-                              the sentence. The word range is an offset into
-                              `spokenText(para)` — the same strip `Rich` renders
-                              through — so it needs no mapping here. */}
-                              <Rich text={para} speak={spokenNow ? reading.word : null} />
-                            </p>
-                          );
-                        })}
-
-                        <WorkedExample example={c.example} />
-
-                        <div
-                          className="at-side-label"
-                          style={{
-                            marginTop: 22,
-                            display: "flex",
-                            gap: 12,
-                            alignItems: "baseline",
-                            background: color.accentBg,
-                            border: "1px solid rgba(var(--accent),.18)",
-                            borderRadius: 3,
-                            padding: "13px 16px",
-                          }}
-                        >
-                          <span
-                            style={{
-                              flex: "0 0 auto",
-                              fontFamily: font.mono,
-                              fontSize: 9.5,
-                              letterSpacing: "0.12em",
-                              textTransform: "uppercase",
-                              color: color.accent,
-                            }}
-                          >
-                            {t.takeaway}
-                          </span>
-                          <span
-                            style={{
-                              fontFamily: font.serif,
-                              fontSize: 16.5,
-                              lineHeight: 1.5,
-                              color: color.ink,
-                            }}
-                          >
-                            <Rich text={c.takeaway} />
-                          </span>
-                        </div>
-
-                        {/* Where to go next on this, not a citation of the prose
-                        above — the app can't verify a source, and dressing a
-                        model-written reference as one buys trust it hasn't
-                        earned. Named as what it is. */}
-                        <div
-                          className="at-side-label"
-                          style={{
-                            display: "flex",
-                            alignItems: "baseline",
-                            gap: 12,
-                            flexWrap: "wrap",
-                            margin: "14px 0",
-                          }}
-                        >
-                          {/* Absent when the model had no work it was confident
-                          exists — an omitted line beats an invented title. */}
-                          {c.cite ? (
-                            <span style={{ fontSize: 11, color: color.inkFaint }}>
-                              {t.furtherReading} · {c.cite}
-                            </span>
-                          ) : null}
-                          <div style={{ flex: 1 }} />
-                          {/* The keyboard path to the same panel the highlight
-                          gesture opens — selecting text is a pointer move. */}
-                          <button
-                            className="at-press"
-                            onClick={() => onOpenPassage(c.id, "")}
-                            style={{
-                              background: "none",
-                              border: "none",
-                              padding: 0,
-                              fontFamily: "inherit",
-                              fontSize: 12,
-                              color: color.accent,
-                              cursor: "pointer",
-                            }}
-                          >
-                            {t.askSection}
-                          </button>
-                        </div>
-
-                        {/* The four lenses. Each opens a model view over this
-                        section — generated on demand for this section's exact
-                        prose, so there is nothing to wait for before they are
-                        offered. The one last opened stays marked: that is the
-                        adaptive-modality record, and what the
-                        missing-prerequisite flag counts. */}
-                        <div
-                          style={{
-                            display: "flex",
-                            flexWrap: "wrap",
-                            gap: 8,
-                            alignItems: "center",
-                          }}
-                        >
-                          {controls.map(([key, label]) => {
-                            const used = vkey === key;
-                            // The learned default is marked on sections the
-                            // learner hasn't opened a lens over themselves — it
-                            // leads them to it without opening anything for them.
-                            const suggested =
-                              suggestsDefault(c.id) && session.preferred === key;
-                            return (
-                              <button
-                                className="at-press"
-                                key={key}
-                                onClick={() => onOpenModel(c, key)}
-                                style={{
-                                  padding: "6px 12px",
-                                  borderRadius: 3,
-                                  fontSize: 12,
-                                  cursor: "pointer",
-                                  fontFamily: font.mono,
-                                  border: `1px solid ${
-                                    used || suggested
-                                      ? color.accent
-                                      : color.hairlineStrong
-                                  }`,
-                                  background: used ? color.accentBg : color.card,
-                                  color:
-                                    used || suggested ? color.accent : color.inkMuted,
-                                }}
-                              >
-                                {label}
-                              </button>
-                            );
-                          })}
-                          {/* Says which one is theirs, so a marked control never
-                          looks like a glitch. */}
-                          {suggestsDefault(c.id) && (
-                            <span
-                              style={{
-                                fontFamily: font.mono,
-                                fontSize: 10,
-                                letterSpacing: "0.08em",
-                                textTransform: "uppercase",
-                                color: color.inkGhost,
-                              }}
-                            >
-                              {t.yourDefault}
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Ask about this — the learner's own question about the
-                        passage they highlighted, answered against this
-                        section. */}
-                        {session.passage?.chunkId === c.id && (
-                          <PassagePanel
-                            ask={session.passage}
-                            suggestion={c.ask}
-                            onAsk={onAskPassage}
-                            onClose={onClosePassage}
-                          />
-                        )}
-                      </div>
-                      {c.figure && (
-                        <div style={{ position: "sticky", top: 12 }}>
-                          <Figure
-                            id={c.id}
-                            figure={c.figure}
-                            caption={c.diagram ?? sectionName(c.kicker)}
-                          />
-                          <div
-                            style={{
-                              marginTop: 9,
-                              fontFamily: font.mono,
-                              fontSize: 10.5,
-                              lineHeight: 1.45,
-                              color: color.inkFaint,
-                            }}
-                          >
-                            {t.diagramLabel} {c.diagram}
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                    <SectionMaterial
+                      chunk={c}
+                      session={session}
+                      lens={lensOf(c.id)}
+                      speaking={
+                        speakingChunk === c.id
+                          ? { index: reading.index, word: reading.word }
+                          : null
+                      }
+                      askHint={askHint?.chunkId === c.id ? askHint : null}
+                      onClearAskHint={() => setAskHint(null)}
+                      onOpenPassage={onOpenPassage}
+                      onAskPassage={onAskPassage}
+                      onClosePassage={onClosePassage}
+                      onOpenModel={onOpenModel}
+                    />
                   </>
                 )}
 
@@ -1006,41 +351,19 @@ export default function ConsumeView({
 
                 {/* Continue / finish — on the deepest section, once its check is
                     answered (sections cached before checks carry none). */}
-                {isDeepest &&
-                  checkDone &&
-                  (nextArrived || isLast ? (
-                    <div style={{ marginTop: 30 }}>
-                      <Button
-                        data-testid={isLast ? "action-finish" : "action-continue"}
-                        variant={isLast ? "primary" : "secondary"}
-                        full={false}
-                        accent={isLast ? color.accent : color.inkMuted}
-                        onClick={() => {
-                          if (isLast) return onFinish();
-                          onContinue(i);
-                          // The section it opens lands below the fold: go to it.
-                          setTimeout(() => goTo(chunks[i + 1].id), 60);
-                        }}
-                      >
-                        {isLast
-                          ? t.finishBegin(nextLabel)
-                          : t.continueSection(sectionName(chunks[i + 1].kicker))}
-                      </Button>
-                    </div>
-                  ) : (
-                    // Caught up to the writer — the next section is still
-                    // being generated.
-                    <div
-                      style={{
-                        marginTop: 30,
-                        fontSize: 13,
-                        color: color.inkFaint,
-                        fontStyle: "italic",
-                      }}
-                    >
-                      <InkDots size={3.5} /> {t.writingNext}
-                    </div>
-                  ))}
+                {isDeepest && checkDone && (
+                  <SectionFooter
+                    isLast={isLast}
+                    next={nextArrived ? sectionName(chunks[i + 1].kicker) : null}
+                    nextLabel={nextLabel}
+                    onFinish={onFinish}
+                    onContinue={() => {
+                      onContinue(i);
+                      // The section it opens lands below the fold: go to it.
+                      setTimeout(() => goTo(chunks[i + 1].id), 60);
+                    }}
+                  />
+                )}
               </div>
             );
           })}
@@ -1058,76 +381,17 @@ export default function ConsumeView({
             </div>
           )}
 
-          {/* Edge case: leaning on "simpler" — flag a missing prerequisite */}
-          {simpleFlag && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 18,
-                background: color.amberBg,
-                border: "1px solid rgba(var(--amber-ink),.28)",
-                borderRadius: 3,
-                padding: "18px 22px",
-                animation: "fadeUp .4s both",
-              }}
-            >
-              <div style={{ flex: 1 }}>
-                <div
-                  style={{
-                    fontFamily: font.serif,
-                    fontSize: 19,
-                    marginBottom: 3,
-                  }}
-                >
-                  {t.simplifyingTitle}
-                </div>
-                <div style={{ fontSize: 13.5, color: color.inkMuted }}>
-                  {t.simplifyingBody}
-                </div>
-              </div>
-              <button
-                className="at-press"
-                onClick={onRoutePrereq}
-                style={{
-                  flex: "0 0 auto",
-                  padding: "12px 18px",
-                  background: color.card,
-                  color: color.amberInk,
-                  border: "1px solid rgba(var(--amber-ink),.4)",
-                  borderRadius: 3,
-                  fontSize: 14,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                }}
-              >
-                {t.reviewPrereq}
-              </button>
-            </div>
-          )}
+          {simpleFlag && <SimplifyingFlag onRoutePrereq={onRoutePrereq} />}
         </div>
       </div>
 
-      {/* The open lens. Mounted last and fixed-positioned, so the section it
-          belongs to is still there — and still scrolled where the learner
-          left it — the moment this closes. Keyed on section + lens so
-          switching lenses restarts the cascade rather than continuing the
-          previous one's count. */}
-      {(modelChunk && session.model ? true : lastModel.current !== null) && (
-        <ModelView
-          key={
-            modelChunk && session.model
-              ? `${session.model.chunkId}:${session.model.lens}`
-              : lastModel.current!.key
-          }
-          open={Boolean(modelChunk && session.model)}
-          lens={session.model?.lens ?? (lastModel.current!.lens as AltKey)}
-          chunk={modelChunk ?? lastModel.current!.chunk}
-          beats={modelBeats ?? []}
-          streaming={modelStreaming}
-          onClose={onCloseModel}
-        />
-      )}
+      <OpenLens
+        model={session.model}
+        chunks={chunks}
+        beats={modelBeats}
+        streaming={modelStreaming}
+        onClose={onCloseModel}
+      />
     </Sheet>
   );
 }
