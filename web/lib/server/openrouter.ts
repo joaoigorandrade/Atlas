@@ -128,11 +128,11 @@ async function chatOnce(
       model,
       messages: messages.map(toWire),
       temperature: temperatureFor(role),
-      // Most models honor this (web search refuses it); the rest still get
-      // the "JSON only" system prompt, and `extractJson` tolerates prose.
+      // Most models honor this (web search refuses it); the rest get the JSON-only
+      // system prompt. `usage` returns the billed price the admin cost page sums.
       response_format: role === "search" ? undefined : { type: "json_object" },
       ...(maxTokens ? { max_tokens: maxTokens } : null),
-      usage: { include: true }, // `usage.cost`: what the admin cost page sums
+      usage: { include: true },
     }),
   });
   if (!res.ok) throw await providerError(res);
@@ -149,9 +149,8 @@ async function chatOnce(
 /** Delays before retrying a transient failure on the same model (#11). */
 const RETRY_DELAYS_MS = [1000, 4000];
 
-/** A call that ran out its own `REQUEST_MS` rather than failing: `chatOnce`
- *  aborts through `AbortSignal.timeout` (a `TimeoutError`), the streamed path
- *  raises its own 504. */
+/** A call that ran out its own `REQUEST_MS` rather than failing: `chatOnce` aborts
+ *  through `AbortSignal.timeout` (a `TimeoutError`), the streamed path raises a 504. */
 const isTimeout = (err: unknown): boolean =>
   err instanceof OpenRouterError
     ? err.status === 504
