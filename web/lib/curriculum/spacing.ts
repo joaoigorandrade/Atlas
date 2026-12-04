@@ -22,12 +22,6 @@
 // they cost no column and survive the iOS client, which carries that object
 // whole. Recall's slot is otherwise unused — it is never parked.
 
-import { lastGate, type PhaseId, type PhasesDoneMap } from "./phases";
-
-/** "Tomorrow", as a duration: long enough to sleep on, short enough that a
- *  learner who studies at the same hour each day is not locked out by minutes. */
-export const SPACING_MS = 20 * 60 * 60 * 1000;
-
 /** What a held phase's slot says: when it opens, in epoch milliseconds. */
 export interface SpacingHold {
   opensAt: number;
@@ -37,31 +31,6 @@ export interface SpacingHold {
 export function heldUntil(slot: unknown, now = Date.now()): number | null {
   const at = (slot as Partial<SpacingHold> | null | undefined)?.opensAt;
   return typeof at === "number" && at > now ? at : null;
-}
-
-/** A hold that opens one night from `now`. */
-export function holdFrom(now = Date.now()): SpacingHold {
-  return { opensAt: now + SPACING_MS };
-}
-
-/**
- * Which gate closing `phase` pushes a night out, if any (W4.1): the plan's
- * last gate — Recall where the plan has one, otherwise whatever proves the
- * node last — while it is still owed. Any exposure to the material counts, so
- * this is "a night after the last thing studied".
- */
-export function heldGate(
-  plan: readonly PhaseId[],
-  done: PhasesDoneMap[string] | undefined,
-  phase: PhaseId,
-): PhaseId | null {
-  const last = lastGate(plan);
-  return last && phase !== last && !done?.includes(last) ? last : null;
-}
-
-/** Hours left on a hold, rounded up — what the toast names. */
-export function hoursLeft(opensAt: number, now = Date.now()): number {
-  return Math.max(1, Math.ceil((opensAt - now) / 3_600_000));
 }
 
 /** The shortest interval a review must have survived to earn Retained ✓. */

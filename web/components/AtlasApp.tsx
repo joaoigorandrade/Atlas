@@ -399,7 +399,6 @@ export default function AtlasApp({
     lockedPath,
     allFrontier,
     nextUp,
-    pace,
     calib,
     consumeChunks,
     consumeStreaming,
@@ -552,7 +551,6 @@ export default function AtlasApp({
             <LeftRail
               subject={subject}
               goal={form.goal}
-              pace={pace}
               nextUp={nextUp}
               masteryPct={masteryPct}
               calibOver={calibOverCount(calib)}

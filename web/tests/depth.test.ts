@@ -19,7 +19,6 @@ import {
   mapProgress,
   neighboursOf,
   orderedFrontier,
-  paceStatus,
   spawnDepth,
   type ConceptGraph,
   type ConceptNode,
@@ -123,8 +122,7 @@ describe("a deeper level counts toward nothing", () => {
     ).toEqual(["b"]);
   });
 
-  it("is neither pace nor a finished map", () => {
-    expect(paceStatus(states, two, 30, 10).remaining).toBe(1);
+  it("does not hold a finished map open", () => {
     expect(mapFinished(two, { ...states, b: "mastered", "a~2": "unknown" })).toBe(true);
   });
 

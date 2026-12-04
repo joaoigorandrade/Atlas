@@ -9,7 +9,6 @@ import {
   stateLabel,
   type GoalKind,
   type NodeState,
-  type PaceStatus,
   type PlanEntry,
 } from "@/lib/curriculum";
 import { color, font, kicker, layout, transition, alpha } from "@/lib/theme";
@@ -23,10 +22,6 @@ import { SettlementLegend } from "@/components/map/Relief";
 const STRINGS = {
   en: {
     subject: "Subject",
-    onPace: (neededPerDay: number, remaining: number) =>
-      `On pace — ~${neededPerDay} min/day covers the ${remaining} concepts left.`,
-    behindPace: (neededPerDay: number, targetPerDay: number) =>
-      `Behind pace — the map needs ~${neededPerDay} min/day; your target is ${targetPerDay}. Skip what you already know.`,
     nextUp: "Next up",
     territoryMastered: "Territory mastered",
     jumpToFrontier: "Jump to frontier",
@@ -47,10 +42,6 @@ const STRINGS = {
   },
   "pt-BR": {
     subject: "Assunto",
-    onPace: (neededPerDay: number, remaining: number) =>
-      `No ritmo — ~${neededPerDay} min/dia cobre os ${remaining} conceitos restantes.`,
-    behindPace: (neededPerDay: number, targetPerDay: number) =>
-      `Atrás do ritmo — o mapa precisa de ~${neededPerDay} min/dia; sua meta é ${targetPerDay}. Pule o que você já sabe.`,
     nextUp: "A seguir",
     territoryMastered: "Território dominado",
     jumpToFrontier: "Ir para a fronteira",
@@ -105,8 +96,6 @@ const LEGEND_ORDER: NodeState[] = [
 interface LeftRailProps {
   subject: string;
   goal: GoalKind;
-  /** Pace against the deadline — null when the goal has no deadline. */
-  pace: PaceStatus | null;
   /** Goal-ordered frontier: the plan's next moves. */
   nextUp: PlanEntry[];
   masteryPct: number;

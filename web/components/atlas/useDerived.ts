@@ -167,8 +167,6 @@ export function useDerived(deps: {
   );
   // Only the top 3 are worth naming in the UI ("next up")…
   const nextUp = useMemo(() => allFrontier.slice(0, 3), [allFrontier]);
-  // No deadline in the one flow, so no pace check (docs/PLAN-FLOW.md).
-  const pace = null;
 
   // The live calibration readings, resolved against the node labels — read by
   // the Calibration surface and the left-rail "N over" alert.
@@ -304,7 +302,6 @@ export function useDerived(deps: {
     lockedPath,
     allFrontier,
     nextUp,
-    pace,
     calib,
     consumeChunks,
     consumeStreaming,

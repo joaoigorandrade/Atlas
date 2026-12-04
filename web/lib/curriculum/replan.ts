@@ -13,7 +13,7 @@ import {
   isCore,
 } from "./types";
 import { CELL_BUDGET, cellOf, type NodeDifficulty } from "./cells";
-import { phasePlan, planGates, type PhaseId, type PhasesDoneMap } from "./phases";
+import { phasePlan, planGates, type PhaseId } from "./phases";
 import { Language } from "@/lib/i18n";
 
 export type StateMap = Record<string, ProgressState>;
@@ -193,41 +193,6 @@ export function daysUntil(dateISO: string, now: Date = new Date()): number {
   return Math.max(0, Math.ceil((target - Date.parse(localDay(now))) / 86_400_000));
 }
 
-export interface PaceStatus {
-  /** Non-gap concepts not yet mastered. */
-  remaining: number;
-  daysLeft: number;
-  /** Minutes/day the remaining territory demands before the deadline. */
-  neededPerDay: number;
-  /** The learner's daily target from onboarding. */
-  targetPerDay: number;
-  onTrack: boolean;
-}
-
-/** Pace against the real deadline (#23) — daysLeft comes from the learner's
- *  actual exam date; no date, no countdown. */
-export function paceStatus(
-  states: StateMap,
-  graph: ConceptGraph,
-  targetPerDay: number,
-  daysLeft: number,
-  phasesDone: PhasesDoneMap = {},
-): PaceStatus {
-  const open = graph.nodes.filter(
-    (n) => !n.gap && isCore(n) && states[n.id] !== "mastered",
-  );
-  const minutes = open.reduce((sum, n) => sum + minutesLeft(n, phasesDone[n.id]), 0);
-  const remaining = open.length;
-  const neededPerDay = Math.ceil(minutes / Math.max(1, daysLeft));
-  return {
-    remaining,
-    daysLeft,
-    neededPerDay,
-    targetPerDay,
-    onTrack: neededPerDay <= targetPerDay,
-  };
-}
-
 /** A sub-concept the re-planner can spawn under a node when it keeps failing. */
 export interface GapSpec {
   id: string;
@@ -316,11 +281,6 @@ export function nextStopOf(
   return dependentIds.find(
     (id) => display[id] === "frontier" || display[id] === "learning",
   );
-}
-
-/** The node a gap hangs off, while it still does. */
-export function gapParentOf(graph: ConceptGraph, gapId: string): string | undefined {
-  return graph.edges.find(([, to]) => to === gapId)?.[0];
 }
 
 /**

@@ -41,14 +41,6 @@ export type PhaseId = (typeof PHASE_ORDER)[number];
  *  to the ladder still cannot re-cut a run in progress. */
 export const LADDER: readonly PhaseId[] = PHASE_ORDER;
 
-/** Stamp the one ladder on a map's nodes at build, so it is frozen on the node
- *  like any stored plan (`nodes.phase_plan`). */
-export function withLadder<T extends { phasePlan?: readonly PhaseId[] }>(
-  nodes: T[],
-): T[] {
-  return nodes.map((n) => ({ ...n, phasePlan: LADDER }));
-}
-
 /**
  * A phase's identity. `label` is product vocabulary and stays English in both
  * languages (AGENTS.md §"Both languages, always"); everything a learner reads
