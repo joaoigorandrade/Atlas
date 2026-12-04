@@ -74,11 +74,8 @@ export interface Topic {
   phasesDone: PhasesDoneMap;
   reviewedNodes: string[];
   consumeProgress: Record<string, ConsumeProgress>;
-  socraticProgress: Record<string, unknown>;
-  feynmanProgress: Record<string, unknown>;
-  connectProgress: Record<string, unknown>;
-  /** Every *other* phase's session, node id → phase id → session. The four
-   *  maps above are the pre-catalogue columns and keep their own shape; a
+  /** Every *other* phase's session, node id → phase id → session. The map
+   *  above is the pre-catalogue column and keeps its own shape; a
    *  later phase lands here, so adding one is a key rather than a migration. */
   phaseProgress: Record<string, PhaseProgress>;
   phaseClosedAt?: Record<string, Record<string, string>>; // server-stamped, per node
@@ -115,9 +112,6 @@ export interface NodeDelta {
   /** Finished phases, in order — mastery state is derived from this. */
   phasesDone?: readonly PhaseId[];
   consumeProgress?: ConsumeProgress | null;
-  socraticProgress?: unknown;
-  feynmanProgress?: unknown;
-  connectProgress?: unknown;
   /** Whole, not merged: one delta says everything that is parked. */
   phaseProgress?: PhaseProgress;
   /** Prerequisites to attach — only meaningful for a node being created. */

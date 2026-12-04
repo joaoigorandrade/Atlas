@@ -4,6 +4,7 @@ import {
   SECOND_NODE,
   answerCheck,
   clearRuns,
+  openMapFromDashboard,
   openPhase,
   openRun,
   TOPIC,
@@ -190,11 +191,7 @@ test.describe("Deep Web Feature Audit", () => {
     audit.passedChecks.push("Navigated to Dashboard screen");
 
     // Return to Map
-    const openMapBtn = page
-      .getByText("Open the map →")
-      .or(page.getByText("Abrir o mapa →"));
-    await expect(openMapBtn).toBeVisible();
-    await openMapBtn.click();
+    await openMapFromDashboard(page);
     await expect(page.getByTestId("app")).toHaveAttribute("data-screen", "map");
     audit.passedChecks.push("Returned to Map from Dashboard");
 

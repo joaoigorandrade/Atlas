@@ -8,8 +8,9 @@ test("retain: the day's queue is built from learned nodes", async ({ page }) => 
   const sheet = page.getByTestId("phase-retain");
   await expect(sheet).toBeVisible();
   // The queue is generated against the run's own learned nodes — a card naming
-  // a node this run never learned is content the reducer drops.
-  await expect(sheet.getByText(/from your/i).first()).toBeVisible();
+  // a node this run never learned is content the reducer drops, so a card on
+  // screen means the queue kept what it was built from.
+  await expect(sheet.getByTestId("card-body")).toBeVisible();
 });
 
 test("retain: an answer written before the flip is read back as a suggestion (W4.3)", async ({

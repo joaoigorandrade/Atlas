@@ -171,6 +171,18 @@ export async function readNodeRows(
   return body.rows ?? [];
 }
 
+/** The dashboard's "Open the map →". The frontier scrap it sits on sways
+ *  forever (globals.css `scrapSway`), so it is never "stable" by Playwright's
+ *  measure: wait for it to show, then click through. */
+export async function openMapFromDashboard(page: Page): Promise<void> {
+  const openMap = page.getByText(/Open the map →|Abrir o mapa →/);
+  await expect(openMap).toBeVisible();
+  // A page turn onto the dashboard hit-tests every click to <html> until its
+  // crossfade ends (usePageTurn), and a forced click would not wait it out.
+  await expect(page.locator("html[data-turn]")).toHaveCount(0);
+  await openMap.click({ force: true });
+}
+
 export async function openRun(
   page: Page,
   states: Record<string, NodePatch> = {},
@@ -200,7 +212,7 @@ export async function openRun(
   // built the run above reloads onto the map.
   const app = page.getByTestId("app");
   if ((await app.getAttribute("data-screen")) === "dashboard")
-    await page.getByText(/Open the map →|Abrir o mapa →/).click();
+    await openMapFromDashboard(page);
   await expect(page.getByTestId("app")).toHaveAttribute("data-screen", "map");
   await expect(page.getByTestId("app")).toHaveAttribute("data-hydrated", "1");
   // From the dashboard that was a page turn: until its crossfade ends

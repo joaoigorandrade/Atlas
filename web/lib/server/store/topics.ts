@@ -92,9 +92,6 @@ type NodeRow = {
   depth: 2 | 3 | null;
   phases_done: PhaseId[];
   consume_progress: ConsumeProgress | null;
-  socratic_progress: unknown;
-  feynman_progress: unknown;
-  connect_progress: unknown;
   phase_progress: PhaseProgress | null;
   phase_closed_at: Record<string, string> | null;
 };
@@ -115,7 +112,7 @@ export type CardRow = {
 
 const TOPIC_COLUMNS = `id, subject, goal, interests, pareto_pct, exam_date, language, calib_samples, misconceptions, modality_tally, lit_today, updated_at, ${AXIS_COLUMNS}, continent:continents(id, name, scopes)`;
 const NODE_COLUMNS =
-  "topic_id, id, label, summary, g, week, x, y, is_gap, state, shaky_reason, reviewed, kind, domain, importance, difficulty, phase_plan, deeper, depth, phases_done, consume_progress, socratic_progress, feynman_progress, connect_progress, phase_progress, phase_closed_at";
+  "topic_id, id, label, summary, g, week, x, y, is_gap, state, shaky_reason, reviewed, kind, domain, importance, difficulty, phase_plan, deeper, depth, phases_done, consume_progress, phase_progress, phase_closed_at";
 export const CARD_COLUMNS =
   "topic_id, id, node_id, type, source, content, fsrs, suspended";
 
@@ -161,9 +158,6 @@ function assemble(
     phasesDone: {},
     reviewedNodes: [],
     consumeProgress: {},
-    socraticProgress: {},
-    feynmanProgress: {},
-    connectProgress: {},
     phaseProgress: {},
     cards: [],
     continent: (topic.continent as Topic["continent"]) ?? null,
@@ -207,9 +201,6 @@ function assemble(
     if (n.reviewed) out.reviewedNodes.push(n.id);
     if (n.phases_done?.length) out.phasesDone[n.id] = n.phases_done;
     if (n.consume_progress) out.consumeProgress[n.id] = n.consume_progress;
-    if (n.socratic_progress) out.socraticProgress[n.id] = n.socratic_progress;
-    if (n.feynman_progress) out.feynmanProgress[n.id] = n.feynman_progress;
-    if (n.connect_progress) out.connectProgress[n.id] = n.connect_progress;
     // One key per parked post-catalogue phase; `{}` from the column default.
     if (n.phase_progress && Object.keys(n.phase_progress).length)
       out.phaseProgress[n.id] = n.phase_progress;

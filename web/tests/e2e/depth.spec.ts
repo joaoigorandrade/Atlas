@@ -3,7 +3,7 @@
 // the map still draws one dot — the level shows only as a pip and a tab.
 
 import { expect, test } from "@playwright/test";
-import { openRun, readNodeRows } from "./helpers";
+import { openMapFromDashboard, openRun, readNodeRows } from "./helpers";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -46,7 +46,7 @@ test("depth: a mastered concept goes deeper without a new dot", async ({ page })
   await expect(page.getByTestId("app")).toHaveAttribute("data-hydrated", "1");
   const app = page.getByTestId("app");
   if ((await app.getAttribute("data-screen")) === "dashboard")
-    await page.getByText(/Open the map →|Abrir o mapa →/).click();
+    await openMapFromDashboard(page);
   await expect(app).toHaveAttribute("data-screen", "map");
 
   // Still one dot, and the level is a tab in its drawer.

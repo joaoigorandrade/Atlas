@@ -108,11 +108,6 @@ export async function applyNodeDeltas(
         }
       : null),
     ...(d.consumeProgress !== undefined ? { consume_progress: d.consumeProgress } : null),
-    ...(d.socraticProgress !== undefined
-      ? { socratic_progress: d.socraticProgress }
-      : null),
-    ...(d.feynmanProgress !== undefined ? { feynman_progress: d.feynmanProgress } : null),
-    ...(d.connectProgress !== undefined ? { connect_progress: d.connectProgress } : null),
     ...(d.phaseProgress != null ? { phase_progress: d.phaseProgress } : null),
   }));
   // One upsert per column shape. PostgREST pads a batch out to the *union* of

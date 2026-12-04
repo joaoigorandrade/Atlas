@@ -42,9 +42,6 @@ const run = (over: Record<string, unknown> = {}) =>
     phasesDone: {},
     reviewedNodes: [],
     consumeProgress: {},
-    socraticProgress: {},
-    feynmanProgress: {},
-    connectProgress: {},
     phaseProgress: {},
     ...over,
   }) as Parameters<typeof projectNodes>[0];
