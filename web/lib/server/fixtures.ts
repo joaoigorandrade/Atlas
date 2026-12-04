@@ -155,8 +155,9 @@ const retainContent = (body: GenerateBody, v: Vars): RetainContent => ({
       type: "recall",
       source: "Consume",
       node: v.ids[0],
-      cloze: [`${v.labels[0]} states `, " that the rest of the topic leans on."],
-      answer: "the rule",
+      // As the model writes them: trimmed halves, LaTeX in the answer.
+      cloze: [`${v.labels[0]} states`, "that the rest of the topic leans on."],
+      answer: "\\(\\sqrt{3}\\) times the rule",
       back: "the rule",
       fails: true,
       reExplain: "It is the rule, not an example of it.",

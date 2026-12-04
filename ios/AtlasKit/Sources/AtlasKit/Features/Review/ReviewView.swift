@@ -272,7 +272,7 @@ public struct ReviewView: View {
 
                 if model.stage != .question, let back = model.back(card) {
                     Divider().overlay(Palette.hairlineStrong).padding(.vertical, 18)
-                    Text(verbatim: back)
+                    Text(Markdown.rich(back))
                         .font(.atlas(.serif, card.cloze == nil ? 19 : 16))
                         .foregroundStyle(card.cloze == nil ? Palette.ink : Palette.inkSoft)
                         .lineSpacing(5)
@@ -365,7 +365,7 @@ public struct ReviewView: View {
             }
         } else if model.explainFailed {
             if let reExplain = card.reExplain {
-                Text(verbatim: reExplain)
+                Text(Markdown.rich(reExplain))
             } else {
                 Text("Uma pausa de 30 segundos: não repita a resposta — pergunte o que a obriga a ser verdadeira. Que conceito anterior torna isso verdadeiro? Percorra um exemplo concreto e veja até onde a regra leva.")
             }
@@ -398,9 +398,10 @@ public struct ReviewView: View {
     /// The question, its cloze blank answered in the mastered colour once the
     /// card is turned.
     private func question(_ model: ReviewViewModel, _ card: ReviewCard) -> Text {
-        guard let cloze = model.filled(card) else { return Text(verbatim: model.front(card)) }
-        let answer = Text(verbatim: cloze.answer).foregroundStyle(NodeState.mastered.color).underline()
-        return Text("\(Text(verbatim: cloze.before))\(answer)\(Text(verbatim: cloze.after))")
+        guard let cloze = model.filled(card) else { return Text(Markdown.rich(model.front(card))) }
+        let answer = Text(Markdown.rich(cloze.answer)).foregroundStyle(NodeState.mastered.color).underline()
+        let before = Text(Markdown.rich(cloze.before)), after = Text(Markdown.rich(cloze.after))
+        return Text("\(before)\(answer)\(after)")
     }
 
     /// A miss doesn't only reschedule: the re-explanation is right here, and
@@ -410,7 +411,7 @@ public struct ReviewView: View {
             Text("Um cartão que falha não só reagenda — uma reexplicação de 30 segundos, bem aqui:")
                 .font(.atlas(.serif, 12.5)).foregroundStyle(Palette.inkFaint)
             if let reExplain = card.reExplain {
-                Text(verbatim: reExplain)
+                Text(Markdown.rich(reExplain))
                     .font(.atlas(.serif, 16)).foregroundStyle(Palette.ink).lineSpacing(4)
             }
         }

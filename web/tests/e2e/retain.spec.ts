@@ -26,6 +26,11 @@ test("retain: an answer written before the flip is read back as a suggestion (W4
   const suggestion = sheet.getByTestId("card-suggestion");
   await expect(suggestion).toContainText("the rule");
   await expect(suggestion).toContainText(/came back/i);
+  // The filled blank is typeset and spaced from both halves, not raw `\(…\)`.
+  const body = sheet.getByTestId("card-body");
+  await expect(body.locator("math")).toHaveCount(1);
+  await expect(body).not.toContainText("\\(");
+  await expect(body).toContainText(/states .*the rule that the rest/);
   await sheet.getByTestId("action-grade-good").click();
 });
 
