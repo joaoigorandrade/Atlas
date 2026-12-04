@@ -3,10 +3,15 @@
 // from the client because it changes for a different reason: what is
 // measured, not how a call is made.
 
+import { modelUsageRow, recordUsage } from "./usageLog";
+
 export interface Usage {
   prompt_tokens?: number;
   completion_tokens?: number;
   prompt_tokens_details?: { cached_tokens?: number };
+  /** What OpenRouter billed for the call, in USD — present when the request
+   *  asked for `usage: { include: true }`. */
+  cost?: number;
 }
 
 export interface ChatResult {
@@ -42,6 +47,15 @@ export function logGeneration(
       cached_tokens: result?.usage?.prompt_tokens_details?.cached_tokens ?? null,
       outcome,
     }),
+  );
+  recordUsage(
+    modelUsageRow(
+      label,
+      result?.model ?? null,
+      outcome,
+      Date.now() - started,
+      result?.usage,
+    ),
   );
 }
 
@@ -81,4 +95,5 @@ export function logStream(
       outcome,
     }),
   );
+  recordUsage(modelUsageRow(label, model, outcome, Date.now() - started, usage));
 }

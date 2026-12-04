@@ -132,6 +132,7 @@ async function chatOnce(
       // the "JSON only" system prompt, and `extractJson` tolerates prose.
       response_format: role === "search" ? undefined : { type: "json_object" },
       ...(maxTokens ? { max_tokens: maxTokens } : null),
+      usage: { include: true }, // `usage.cost`: what the admin cost page sums
     }),
   });
   if (!res.ok) throw await providerError(res);

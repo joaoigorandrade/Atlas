@@ -16,6 +16,7 @@ import {
   withRequestId,
 } from "@/lib/server/apiError";
 import { recordContent } from "@/lib/server/afterBuild";
+import { recordUsage } from "@/lib/server/usageLog";
 import { readManyContent } from "@/lib/server/contentCache";
 import { BadRequest, resolveJob, type GenerateBody } from "@/lib/server/job";
 import { withNodeCell, withTopicAxes } from "@/lib/server/store";
@@ -103,6 +104,7 @@ export async function POST(request: Request) {
     const payload = found[entry.key];
     if (payload === undefined) continue;
     hits[entry.index] = payload;
+    recordUsage({ kind: entry.job.kind, source: "warm-hit" });
     // A hit here is content the learner now has, exactly as it is on
     // /api/generate's fast path — so the topic has to own it, or the only
     // record of it is this browser's memory. Without this a warm-served phase

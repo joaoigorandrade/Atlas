@@ -29,6 +29,7 @@ import {
   startCurriculumWarm,
 } from "@/lib/server/afterBuild";
 import { resolveJob, type GenerateBody, type Job } from "@/lib/server/job";
+import { recordUsage } from "@/lib/server/usageLog";
 import {
   framesToPayload,
   ndjsonResponse,
@@ -140,6 +141,7 @@ export async function POST(request: Request) {
         kind: job.kind,
         req: requestId,
       });
+      recordUsage({ kind: job.kind, source: "hit" });
       // A hit is content the learner now has, even though nothing was
       // generated for it — record it against their topic exactly as a miss is.
       recordContent(supabase, body, job, userId, hit);
