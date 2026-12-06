@@ -10,7 +10,7 @@ import { useState } from "react";
 import { MicButton } from "@/components/VoiceInput";
 import { InkDots } from "@/components/Pending";
 import { fetchJudgeChoice } from "@/lib/api";
-import { color, font, kicker } from "@/lib/theme";
+import { color, font, kicker, small } from "@/lib/theme";
 import { useLanguage, useT } from "@/lib/i18n";
 
 export type AnswerMode = "open" | "choices";
@@ -77,7 +77,7 @@ export function AnswerModeToggle({
               border: "none",
               cursor: active ? "default" : "pointer",
               fontFamily: font.mono,
-              fontSize: 10.5,
+              fontSize: small(10.5),
               letterSpacing: "0.04em",
               background: active ? accent : "transparent",
               color: active ? color.accentInk : color.inkMuted,

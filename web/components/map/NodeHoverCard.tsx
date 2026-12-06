@@ -21,7 +21,7 @@ import {
   type ProgressState,
   type ShakyReason,
 } from "@/lib/curriculum";
-import { color, font, motion } from "@/lib/theme";
+import { color, font, motion, small } from "@/lib/theme";
 import { usePresence } from "@/lib/motion";
 import NodeSeal from "@/components/map/NodeSeal";
 import { minutesLine, settlementLine } from "@/components/map/Relief";
@@ -220,7 +220,7 @@ function Body({
           <span
             style={{
               fontFamily: font.mono,
-              fontSize: 9.5,
+              fontSize: small(9.5),
               letterSpacing: "0.13em",
               textTransform: "uppercase",
               color: stateColor,
@@ -263,7 +263,7 @@ function Body({
             paddingTop: 9,
             borderTop: `1px solid ${color.hairline}`,
             fontFamily: font.mono,
-            fontSize: 10,
+            fontSize: small(10),
             letterSpacing: "0.06em",
             color: color.inkMuted,
           }}

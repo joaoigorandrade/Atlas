@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReadStatus } from "@/lib/speech";
-import { color, font, kicker, motion } from "@/lib/theme";
+import { color, font, kicker, motion, small } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 import { BLUE, STRINGS } from "./shared";
 import { SpeakerButton } from "./SpeakerButton";
@@ -35,7 +35,7 @@ export function SectionHeader({
       <span
         style={{
           fontFamily: font.mono,
-          fontSize: 11,
+          fontSize: small(11),
           letterSpacing: "0.12em",
           textTransform: "uppercase",
           color: BLUE,

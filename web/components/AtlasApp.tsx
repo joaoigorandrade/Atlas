@@ -9,7 +9,6 @@ import { useLanguageSwitch } from "@/components/atlas/useLanguageSwitch";
 import { usePhaseParking } from "@/components/atlas/phaseParking";
 import {
   calibOverCount,
-  mapFinished,
   phasePlan,
   frontierTarget,
   reviewCard,
@@ -83,10 +82,8 @@ export default function AtlasApp({
   // call so AI content comes back in it too (a ref, like `formRef` below, so
   // stable callbacks can read it without widening their dependency arrays).
   const { language } = useLanguage();
-  // The background warm queue: content for the phases just ahead is fetched
-  // while the learner works, so entering them is a state change, not a wait.
-  // A foreground click on something already warming joins that request rather
-  // than starting a second one.
+  // The background warm queue: the phases just ahead are fetched while the
+  // learner works; a click on something already warming joins that request.
   const warm = useMemo(() => createWarmQueue(), []);
   // The live phase sessions and the streams feeding them.
   const sessions = useSessionState();
@@ -480,9 +477,7 @@ export default function AtlasApp({
   return (
     <div
       // The app's one addressable landmark: which screen is up, and which sheet
-      // is over it (docs/AGENT-TESTING.md). Everything else an agent needs to
-      // know about navigation is derivable from these two attributes, which is
-      // why no screen needed a wrapper div to carry a testid.
+      // is over it (docs/AGENT-TESTING.md) — the rest is derivable from these.
       data-testid="app"
       data-screen={screen}
       data-sheet={openSheet ?? "none"}
@@ -589,13 +584,16 @@ export default function AtlasApp({
             onPhaseAction={onPhaseAction}
             onSkipKnown={skipKnown}
           />
-          {mapFinished(graph, display) && (
-            <MapInvite
-              onOpen={() => setScreen("exam")}
-              insetLeft={!narrow || railOpen ? layout.leftRail : 0}
-              insetRight={selectedNode && (!narrow || detailOpen) ? layout.nodePanel : 0}
-            />
-          )}
+          <MapInvite
+            graph={graph}
+            display={display}
+            goal={form.goal}
+            offerNext={phone && !selectedNode && !railOpen}
+            onNext={onPrimaryAction}
+            onExam={() => setScreen("exam")}
+            insetLeft={!narrow || railOpen ? layout.leftRail : 0}
+            insetRight={selectedNode && (!narrow || detailOpen) ? layout.nodePanel : 0}
+          />
           {narrow && (
             // Collapsed-rail toggles below 1280 (#8); a phone's node sheet opens with the selection.
             <>

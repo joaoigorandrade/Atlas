@@ -16,7 +16,7 @@ const EN = {
   mapUpdated: "Map updated",
   locked: "Locked — learn the highlighted path first",
   clearPrereqs: "Clear its prerequisites first",
-  sessionHint: "Session · double-click a glowing frontier node to begin",
+  sessionHint: "Select a concept on the map, then press Begin",
   everythingMastered: "Every concept on this map is mastered — Review is what keeps it.",
 
   // Onboarding / maps
@@ -123,7 +123,7 @@ export const TOAST_STRINGS: Record<Language, typeof EN> = {
     mapUpdated: "Mapa atualizado",
     locked: "Bloqueado — percorra primeiro o caminho destacado",
     clearPrereqs: "Conclua os pré-requisitos primeiro",
-    sessionHint: "Sessão · dê dois cliques num nó brilhante da fronteira para começar",
+    sessionHint: "Escolha um conceito no mapa e toque em Começar",
     everythingMastered:
       "Todo conceito deste mapa está dominado — a Revisão é o que mantém isso.",
 

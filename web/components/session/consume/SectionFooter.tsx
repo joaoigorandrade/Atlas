@@ -29,9 +29,10 @@ export function SectionFooter({
     <div style={{ marginTop: 30 }}>
       <Button
         data-testid={isLast ? "action-finish" : "action-continue"}
-        variant={isLast ? "primary" : "secondary"}
+        // The one way forward, so it wears the primary style on every section,
+        // not only the last: an outlined button read as an aside.
+        variant="primary"
         full={false}
-        accent={isLast ? color.accent : color.inkMuted}
         onClick={isLast ? onFinish : onContinue}
       >
         {isLast ? t.finishBegin(nextLabel) : t.continueSection(next ?? "")}

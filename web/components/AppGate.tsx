@@ -6,7 +6,7 @@
 
 import { CompassRose } from "@/components/Engravings";
 import { useT } from "@/lib/i18n";
-import { color, font } from "@/lib/theme";
+import { color, font, small } from "@/lib/theme";
 
 const STRINGS = {
   en: { tagline: "Atlas · learn anything, deeply" },
@@ -34,7 +34,7 @@ export default function AppGate() {
         <div
           style={{
             fontFamily: font.mono,
-            fontSize: 11,
+            fontSize: small(11),
             letterSpacing: "0.2em",
             textTransform: "uppercase",
             color: color.inkFaint,

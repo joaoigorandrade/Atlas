@@ -152,12 +152,12 @@ export const STATE_COLOR: Record<NodeState, string> = {
 };
 
 export const STATE_LABEL: Record<NodeState, string> = {
-  unknown: "Unknown",
-  frontier: "Frontier · ready",
-  learning: "Learning",
-  shaky: "Shaky",
-  mastered: "Mastered",
-  gap: "Gap",
+  unknown: "Locked",
+  frontier: "Ready to start",
+  learning: "In progress",
+  shaky: "Needs another try",
+  mastered: "Learned",
+  gap: "Gap to close",
 };
 
 /** The label names the *state*; the consequence of a locked node ("Bloqueado.
@@ -165,12 +165,12 @@ export const STATE_LABEL: Record<NodeState, string> = {
  *  node drawer says it on the CTA. Both clients read these six words — a
  *  surface that wants different ones is drifting, not localising. */
 const STATE_LABEL_PT: Record<NodeState, string> = {
-  unknown: "Desconhecido",
-  frontier: "Fronteira · pronto",
-  learning: "Aprendendo",
-  shaky: "Instável",
-  mastered: "Dominado",
-  gap: "Lacuna",
+  unknown: "Bloqueado",
+  frontier: "Pronto para começar",
+  learning: "Em andamento",
+  shaky: "Precisa de nova tentativa",
+  mastered: "Aprendido",
+  gap: "Lacuna a fechar",
 };
 
 /** Language-aware state label. */

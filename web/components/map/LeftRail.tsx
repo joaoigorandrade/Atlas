@@ -11,7 +11,16 @@ import {
   type NodeState,
   type PlanEntry,
 } from "@/lib/curriculum";
-import { color, font, kicker, layout, transition, alpha } from "@/lib/theme";
+import {
+  alpha,
+  color,
+  figures,
+  font,
+  kicker,
+  layout,
+  small,
+  transition,
+} from "@/lib/theme";
 import { useLanguage, useT } from "@/lib/i18n";
 import { useCountUp } from "@/lib/motion";
 import HoverHint from "@/components/HoverHint";
@@ -25,9 +34,9 @@ const STRINGS = {
     nextUp: "Next up",
     territoryMastered: "Territory mastered",
     jumpToFrontier: "Jump to frontier",
-    calibration: "Calibration",
+    calibration: "Confidence check",
     over: (n: number) => `${n} over`,
-    states: "States",
+    states: "Map key",
     stopReplay: "Stop replay",
     momentumReplay: "Momentum replay",
     placementDiagnostic: "Placement diagnostic",
@@ -45,9 +54,9 @@ const STRINGS = {
     nextUp: "A seguir",
     territoryMastered: "Território dominado",
     jumpToFrontier: "Ir para a fronteira",
-    calibration: "Calibração",
+    calibration: "Checagem de confiança",
     over: (n: number) => `${n} acima`,
-    states: "Estados",
+    states: "Legenda do mapa",
     stopReplay: "Parar replay",
     momentumReplay: "Replay do progresso",
     placementDiagnostic: "Diagnóstico de nivelamento",
@@ -178,7 +187,7 @@ function LeftRail({
       {nextUp.length > 0 && (
         <div>
           <div style={{ ...kicker(10), marginBottom: 5 }}>{t.nextUp}</div>
-          <div style={{ fontSize: 11.5, color: color.inkGhost, marginBottom: 10 }}>
+          <div style={{ fontSize: small(11.5), color: color.inkGhost, marginBottom: 10 }}>
             {goalOrderCaption(goal, language)}
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -228,7 +237,7 @@ function LeftRail({
                   <span
                     style={{
                       fontFamily: font.mono,
-                      fontSize: 10,
+                      fontSize: small(10),
                       color: color.inkFaint,
                       flex: "0 0 auto",
                     }}
@@ -309,7 +318,7 @@ function LeftRail({
           <span
             style={{
               fontFamily: font.mono,
-              fontSize: 10.5,
+              fontSize: small(10.5),
               color: STATE_COLOR.shaky,
               border: `1px solid ${alpha(STATE_COLOR.shaky, 40)}`,
               borderRadius: 2,
@@ -323,10 +332,13 @@ function LeftRail({
         )}
       </button>
 
-      <div>
-        <div style={{ ...kicker(10), marginBottom: 12 }}>{t.states}</div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
-          {LEGEND_ORDER.map((state) => (
+      {/* Reference, not a task: folded, and only the states this map has. */}
+      <details>
+        <summary style={{ ...kicker(12), cursor: "pointer", padding: "12px 0" }}>
+          {t.states}
+        </summary>
+        <div style={{ display: "flex", flexDirection: "column", gap: 9, marginTop: 8 }}>
+          {LEGEND_ORDER.filter((state) => count(state) > 0).map((state) => (
             // The legend named the six states without ever saying what any of
             // them means. Hovering one explains the state itself — which is
             // this legend's job, and the reason that copy no longer leads the
@@ -348,12 +360,8 @@ function LeftRail({
                 }}
               >
                 <NodeSeal node={{}} state={state} size={12} ring={false} />
-                <span style={{ flex: 1 }}>
-                  {stateLabel(state, language).split(" · ")[0]}
-                </span>
-                <span
-                  style={{ fontFamily: font.mono, fontSize: 11, color: color.inkFaint }}
-                >
+                <span style={{ flex: 1 }}>{stateLabel(state, language)}</span>
+                <span style={{ ...figures, fontSize: small(11), color: color.inkFaint }}>
                   {count(state)}
                 </span>
               </div>
@@ -361,7 +369,7 @@ function LeftRail({
           ))}
         </div>
         <SettlementLegend lang={language} />
-      </div>
+      </details>
 
       <div style={{ marginTop: "auto" }}>
         <Button
@@ -375,7 +383,7 @@ function LeftRail({
             style={{
               marginTop: 10,
               fontFamily: font.mono,
-              fontSize: 11,
+              fontSize: small(11),
               color: color.inkFaint,
               textAlign: "center",
             }}

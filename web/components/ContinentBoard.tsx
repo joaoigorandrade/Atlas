@@ -8,7 +8,7 @@ import Button from "@/components/ui/Button";
 import { tearOf } from "@/components/ui/tear";
 import { clampLines } from "@/components/dashboard/MapCard";
 import type { Continents, ContinentView } from "@/components/atlas/useContinents";
-import { color, font, kicker } from "@/lib/theme";
+import { color, font, kicker, small } from "@/lib/theme";
 
 const PINS = [color.gilt, color.stateFrontier, color.accent];
 
@@ -133,7 +133,7 @@ export default function ContinentBoard({
             <span
               style={{
                 fontFamily: font.mono,
-                fontSize: 11,
+                fontSize: small(11),
                 color: color.inkMuted,
                 textAlign: "right",
               }}

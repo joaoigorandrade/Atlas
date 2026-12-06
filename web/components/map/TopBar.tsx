@@ -30,6 +30,7 @@ const STRINGS = {
     profileWith: (email: string) => `Profile · ${email}`,
     profile: "Profile",
     homeHint: "Back to the dashboard — every subject you have a map for.",
+    home: "Home",
   },
   "pt-BR": {
     surfaces: { map: "Mapa", session: "Sessão", review: "Revisão" },
@@ -50,6 +51,7 @@ const STRINGS = {
     profileWith: (email: string) => `Perfil · ${email}`,
     profile: "Perfil",
     homeHint: "Voltar ao painel — todos os assuntos com mapa.",
+    home: "Início",
   },
 } as const;
 
@@ -102,6 +104,7 @@ export default memoLatest(function TopBar({
       <HoverHint place="bottom" hint={t.homeHint}>
         <div
           {...pressable(onHome)}
+          aria-label={t.home}
           style={{
             display: "flex",
             alignItems: "center",

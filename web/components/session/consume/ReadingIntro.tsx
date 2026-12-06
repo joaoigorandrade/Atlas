@@ -1,7 +1,7 @@
 "use client";
 
 import { SkeletonBars } from "@/components/Pending";
-import { color, font, kicker } from "@/lib/theme";
+import { color, font, kicker, small } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 import { STRINGS } from "./shared";
 
@@ -74,7 +74,7 @@ export function ReadingIntro({
           <div
             style={{
               fontFamily: font.mono,
-              fontSize: 11.5,
+              fontSize: small(11.5),
               color: color.inkGhost,
               marginBottom: 4,
             }}

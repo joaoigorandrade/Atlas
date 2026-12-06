@@ -24,7 +24,7 @@ import {
 } from "@/lib/curriculum";
 import { InkDots, StreamingText } from "@/components/Pending";
 import PerformWork from "@/components/session/perform/PerformWork";
-import PhaseShell from "@/components/session/parts/PhaseShell";
+import PhaseShell, { STICKY_FOOT } from "@/components/session/parts/PhaseShell";
 import Rich from "@/components/Rich";
 import { ExampleImage } from "@/components/session/consume/ExampleImage";
 import { color, font, kicker } from "@/lib/theme";
@@ -204,7 +204,7 @@ export default function PerformView({
             </div>
           )}
 
-          <div style={{ display: "flex", gap: 10, marginTop: 14, alignItems: "center" }}>
+          <div style={{ ...STICKY_FOOT, gap: 10, marginTop: 14, alignItems: "center" }}>
             <button
               className="at-press"
               data-testid="action-submit"
@@ -212,8 +212,8 @@ export default function PerformView({
               disabled={empty}
               style={{
                 padding: "12px 20px",
-                background: empty ? color.inkWash : accent,
-                color: empty ? color.inkGhost : color.accentInk,
+                background: empty ? color.inkWash : color.accent,
+                color: empty ? color.inkMuted : color.accentInk,
                 border: "none",
                 borderRadius: 3,
                 fontSize: 14.5,

@@ -12,7 +12,7 @@ import {
 } from "@/lib/curriculum";
 import { useLanguage, useT } from "@/lib/i18n";
 import { usePresence } from "@/lib/motion";
-import { color, font, motion } from "@/lib/theme";
+import { color, font, motion, small } from "@/lib/theme";
 import { useEffect, useRef, useState } from "react";
 import Rich from "@/components/Rich";
 
@@ -137,7 +137,7 @@ export function ModelView({
             <div
               style={{
                 fontFamily: font.mono,
-                fontSize: 9.5,
+                fontSize: small(9.5),
                 letterSpacing: "0.14em",
                 textTransform: "uppercase",
                 color: BLUE,
@@ -195,7 +195,7 @@ export function ModelView({
               <div
                 style={{
                   fontFamily: font.mono,
-                  fontSize: 11,
+                  fontSize: small(11),
                   color: color.inkGhost,
                   marginBottom: 4,
                 }}
@@ -249,7 +249,7 @@ export function ModelView({
                   <div
                     style={{
                       fontFamily: font.mono,
-                      fontSize: 10,
+                      fontSize: small(10),
                       letterSpacing: "0.1em",
                       textTransform: "uppercase",
                       color: color.inkFaint,
@@ -285,7 +285,7 @@ export function ModelView({
                 marginTop: 18,
                 paddingLeft: 24,
                 fontFamily: font.mono,
-                fontSize: 11,
+                fontSize: small(11),
                 color: color.inkGhost,
                 animation: "breathe 1.8s ease-in-out infinite",
               }}
@@ -311,7 +311,7 @@ export function ModelView({
             <span
               style={{
                 fontFamily: font.mono,
-                fontSize: 10.5,
+                fontSize: small(10.5),
                 color: color.inkFaint,
               }}
             >

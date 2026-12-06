@@ -6,7 +6,7 @@
 // Deliberately quiet: losing the network mid-session is not the learner's
 // mistake, and nothing is lost when it happens. The banner says both.
 
-import { color, font, motion } from "@/lib/theme";
+import { color, font, motion, small } from "@/lib/theme";
 import { usePresence } from "@/lib/motion";
 
 const EXIT_MS = motion.duration.base;
@@ -83,7 +83,7 @@ export function SaveFailedPill({ message }: { message: string }) {
         border: "1px solid rgba(var(--danger-ink),.22)",
         color: color.dangerInk,
         fontFamily: font.mono,
-        fontSize: 10.5,
+        fontSize: small(10.5),
         letterSpacing: "0.06em",
       }}
     >

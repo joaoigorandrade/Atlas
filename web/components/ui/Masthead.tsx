@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
-import { color, font, layout } from "@/lib/theme";
+import { color, font, layout, small } from "@/lib/theme";
 
 /**
  * The bar across the head of every page, drawn as the head of an atlas leaf:
@@ -73,7 +73,7 @@ export default function Masthead({
           >
             {back}
           </button>
-          <span aria-hidden style={{ color: color.gilt, fontSize: 10 }}>
+          <span aria-hidden style={{ color: color.gilt, fontSize: small(10) }}>
             ◆
           </span>
         </>

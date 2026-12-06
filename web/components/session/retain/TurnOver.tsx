@@ -38,6 +38,9 @@ export default function TurnOver({
             display: "inline-flex",
             alignItems: "center",
             gap: 8,
+            // No ↻ glyph: it read as "retry". The line above already says
+            // that each answer turns the card. 44px tall for a thumb.
+            minHeight: 44,
             padding: "8px 14px",
             borderRadius: 3,
             cursor: "pointer",
@@ -47,9 +50,6 @@ export default function TurnOver({
             border: `1px solid ${alpha(color.accent, 28)}`,
           }}
         >
-          <span aria-hidden style={{ fontSize: 14 }}>
-            ↻
-          </span>
           {label}
           <span style={keycap}>{i + 1}</span>
         </button>

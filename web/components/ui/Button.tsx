@@ -7,7 +7,10 @@ import { color, font, alpha } from "@/lib/theme";
  * The atlas's buttons. There used to be none — the same full-width filled CTA
  * was hand-copied into every phase — so a restyle missed half of them.
  *
- * - `primary`: a plate of solid ink with an engraved rule set inside it.
+ * - `primary`: a plate of solid ink with an engraved rule set inside it —
+ *   always the app's accent, whatever `accent` a phase passes: "the button that
+ *   moves me forward" must look the same on every surface (olive on Explain and
+ *   gold on the exam broke that). A phase's own ink lives in its kicker.
  * - `secondary`: the rule alone, in the accent.
  * - `quiet`: an italic line of text, for the way out.
  */
@@ -20,7 +23,7 @@ export default function Button({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "quiet";
-  /** The ink the button is struck in — a phase passes its own. */
+  /** The ink a `secondary` button is struck in — a phase passes its own. */
   accent?: string;
   /** Span the column. Default for everything but `quiet`. */
   full?: boolean;
@@ -31,7 +34,7 @@ export default function Button({
       {...rest}
       style={{
         ...base,
-        ...VARIANT[variant](accent),
+        ...VARIANT[variant](variant === "primary" ? color.accent : accent),
         width: full ? "100%" : undefined,
         // A disabled button used to look exactly like a live one and do nothing.
         ...(rest.disabled ? { opacity: 0.5, cursor: "default" } : null),

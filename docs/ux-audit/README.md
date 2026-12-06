@@ -2,6 +2,37 @@
 
 _2026-12-06 · audited against Jon Yablonski's **Laws of UX** (lawsofux.com)_
 
+## Status — what has been applied
+
+The `shots/` are the **before** state. After the audit, these fixes shipped (`web/tests/e2e/mobile_ux.spec.ts` holds them in place):
+
+| Fix                                                                                                                                                                                           | Laws                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| A phone's map with nothing selected always shows a **"Next up · <concept> · Begin/Continue →"** plate (`MapInvite`), running the node's own CTA.                                              | Fitts, Flow, Goal-Gradient               |
+| **"Session"** opens the selected or next concept's step instead of a "double-click" toast; the fallback toast no longer says double-click.                                                    | Jakob, Fitts                             |
+| A finished map opens at a readable zoom on phones (`phoneFocus`) instead of shrinking to 9px seals.                                                                                           | Prägnanz, Fitts                          |
+| Plain-language states: Ready to start · In progress · Needs another try · Learned · Locked. The node sheet drops the settlement/relief tags; "Phase spiral" → "Steps".                        | Cognitive Load, Miller, Tesler           |
+| Plan drawer: the legend is a folded **Map key** listing only the states the map has; "Calibration" → "Confidence check".                                                                      | Hick, Miller, Occam                      |
+| **44px touch targets** for every button on touch screens (an invisible hit area in `globals.css`).                                                                                            | Fitts                                    |
+| **12px type floor** on phones (`small()` / `kicker()` in `lib/theme.ts`, ~50 call sites); light `inkFaint` → 4.6:1, `inkGhost` → 3.7:1, `gilt` → 4.4:1; state colours as text via `asText()`. | Aesthetic-Usability, Selective Attention |
+| One primary button colour on every surface (Explain was olive, the exam gold); each section's "Continue" is primary.                                                                          | Similarity, Von Restorff                 |
+| Explain and Perform show the concept's ladder as a **stepper** at the top (current, done ✓, ahead), replacing the faint bottom strip.                                                         | Goal-Gradient, Uniform Connectedness     |
+| Perform's submit row is pinned to the foot of the scroll.                                                                                                                                     | Fitts, Pareto                            |
+| Consume: the header exit reads **"Prove it →"** and the section one **"Skip this section"**, so two exits no longer share one name.                                                           | Hick, Occam                              |
+| Recap: sections answered before reading are tagged **proved**, and the stat reads "3 proved before reading", not "0 sections read".                                                           | Peak-End                                 |
+| Too-broad topic: while offers are up, Start is an unpinned secondary, and a note that repeats its label is dropped.                                                                           | Hick, Von Restorff, Serial Position      |
+| Dashboard: a progress plate for the open map; the review deck counts concepts awaiting review instead of a ✓; a zero streak is hidden.                                                        | Goal-Gradient, Zeigarnik, Peak-End       |
+| Retain's confidence buttons lose the ↻ ("retry") glyph and are 44px tall; Profile's "Edit profile" joins the engraved type; the home rose is labelled.                                        | Jakob, Similarity                        |
+
+**Deferred on purpose:**
+
+- **Collapsing the state model itself to three.** It is a `lib/curriculum` and iOS change; only the words changed here.
+- **A bottom tab bar.** It is a navigation redesign.
+- **A first-run coach mark on the map.** The Next-up plate covers most of its job.
+- **Explain's empty first screen.**
+- **Retain's budget panels.**
+- **iOS parity for the new state words and the darker light-scheme inks.** iOS has its own String Catalogue and `Palette`.
+
 ## How this was done
 
 - **Device.** A 390 × 844 touch viewport (iPhone 12–15 class), `isMobile`, light scheme.
@@ -49,6 +80,7 @@ The problems are concentrated in four places.
    - Session vs Review vs Retain vs Retained.
 
    This is a Cognitive Load, Miller's Law and Tesler's Law problem.
+
 3. **Small, faint text and small targets throughout.**
    - Kickers are 10–11 px small caps.
    - `inkGhost` text measures **2.2 : 1** contrast on paper, and `gilt` measures **2.8 : 1**.
@@ -56,6 +88,7 @@ The problems are concentrated in four places.
    - Many secondary actions are 14–28 px tall.
 
    This is a Fitts's Law and Aesthetic-Usability problem: the beauty is currently covering for legibility.
+
 4. **Several screens show competing or contradictory signals.** This is a Von Restorff, Hick's Law and Peak-End problem.
    - **Two "I know this" exits** on the same Consume screen.
    - **Two primaries on the too-broad offer:** a sticky "Start" covers the sub-topic list it competes with.
@@ -64,40 +97,40 @@ The problems are concentrated in four places.
 
 ### The ten fixes with the best return
 
-| #   | Fix                                                                                                                                  | Laws                                      | Effort |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- | ------ |
-| 1   | Keep a persistent bottom CTA on the map ("Continue · Notation →"). Rewrite the Session tab's toast for touch, or make the tab open the next step. | Fitts, Hick, Goal-Gradient, Jakob         | S      |
-| 2   | Set a legibility floor: no text under 12 px on mobile, and no text in `inkGhost` or `gilt` unless it is decorative.                  | Aesthetic-Usability, Selective Attention  | S      |
-| 3   | Set a 44 px minimum hit area for mode toggles, "Add a source", Try chips, Undo/Suspend, "← Map" and the section jumps.                | Fitts                                     | S      |
-| 4   | Cut the node sheet's badge row to one plain-language status. Move the legend and settlement taxonomy behind a "Key" disclosure.       | Cognitive Load, Miller, Tesler, Occam     | S      |
-| 5   | Give the finished map a minimum zoom on phones, and give the exam invite room above the bottom edge.                                 | Fitts, Prägnanz                           | M      |
-| 6   | Keep one "I know this" per screen.                                                                                                   | Hick, Occam                               | XS     |
-| 7   | Fix the too-broad offer: hide or disable the sticky Start until a part is chosen, and lift the offers above it.                      | Hick, Von Restorff, Serial Position       | S      |
-| 8   | Rewrite the recap for the "knew everything" case, and drop "SKIPPED" for sections the learner proved.                                | Peak-End                                  | XS     |
-| 9   | Use one name per concept across the UI (Review / Retain / Retained / Guardar / Session).                                             | Jakob, Similarity, Cognitive Load         | S      |
-| 10  | Fill the dashboard's empty half with the day's plan and the next step. Swap the ✓ for a due-count badge.                             | Zeigarnik, Goal-Gradient, Von Restorff    | M      |
+| #   | Fix                                                                                                                                               | Laws                                     | Effort |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------ |
+| 1   | Keep a persistent bottom CTA on the map ("Continue · Notation →"). Rewrite the Session tab's toast for touch, or make the tab open the next step. | Fitts, Hick, Goal-Gradient, Jakob        | S      |
+| 2   | Set a legibility floor: no text under 12 px on mobile, and no text in `inkGhost` or `gilt` unless it is decorative.                               | Aesthetic-Usability, Selective Attention | S      |
+| 3   | Set a 44 px minimum hit area for mode toggles, "Add a source", Try chips, Undo/Suspend, "← Map" and the section jumps.                            | Fitts                                    | S      |
+| 4   | Cut the node sheet's badge row to one plain-language status. Move the legend and settlement taxonomy behind a "Key" disclosure.                   | Cognitive Load, Miller, Tesler, Occam    | S      |
+| 5   | Give the finished map a minimum zoom on phones, and give the exam invite room above the bottom edge.                                              | Fitts, Prägnanz                          | M      |
+| 6   | Keep one "I know this" per screen.                                                                                                                | Hick, Occam                              | XS     |
+| 7   | Fix the too-broad offer: hide or disable the sticky Start until a part is chosen, and lift the offers above it.                                   | Hick, Von Restorff, Serial Position      | S      |
+| 8   | Rewrite the recap for the "knew everything" case, and drop "SKIPPED" for sections the learner proved.                                             | Peak-End                                 | XS     |
+| 9   | Use one name per concept across the UI (Review / Retain / Retained / Guardar / Session).                                                          | Jakob, Similarity, Cognitive Load        | S      |
+| 10  | Fill the dashboard's empty half with the day's plan and the next step. Swap the ✓ for a due-count badge.                                          | Zeigarnik, Goal-Gradient, Von Restorff   | M      |
 
 ---
 
 ## Screen by screen, at a glance
 
-| Screen                         | What works                                                                          | What hurts                                                                                                                                                                                               |
-| ------------------------------ | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Welcome (`01`)                 | One question, one box, one CTA. Try chips lower the blank-page cost.                | Try chips are 28 px tall and "+ Add a source" is 25 px. The disabled Start is a pale green that reads as a styling choice, not as disabled.                                                              |
-| Too-broad offer (`03b`)        | It offers parts plus "Just go", a good scope negotiation.                           | The sticky **Start** sits on top of the third offer and still looks primary, so it competes with the real choice. Each offer repeats its title as its subtitle ("Stars / Stars").                       |
-| Building (`03`)                | The map streams in and the copy has personality ("Surveying the territory…").       | Nodes show only dot placeholders and there is no progress or count, so the wait is not bounded.                                                                                                         |
-| Map + node sheet (`04`)        | The sheet opens itself with one primary ("Begin · Consume"), and the ladder is visible. | The badge row "FRONTIER · READY · TOWN · LOWLAND" is four jargon terms. The ladder is labelled "Phase spiral" although it is linear. The sheet hides the map it describes.                              |
-| Map, sheet closed (`05`, `18`) | It is atmospheric.                                                                  | **No CTA.** The "Plan ⟩" control is 53 × 35 px. The Session tab shows a "double-click" toast. The country lettering ("N O…") is cropped and reads as noise.                                              |
-| Plan drawer (`19`)             | Next-up list and progress bar.                                                      | It stacks: a subject plate, Next up, Territory, Jump to frontier, Calibration, a **six-state legend** and **three settlement types**. That is roughly 12 distinct concepts on one panel.                 |
+| Screen                         | What works                                                                                                       | What hurts                                                                                                                                                                                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Welcome (`01`)                 | One question, one box, one CTA. Try chips lower the blank-page cost.                                             | Try chips are 28 px tall and "+ Add a source" is 25 px. The disabled Start is a pale green that reads as a styling choice, not as disabled.                                                                                        |
+| Too-broad offer (`03b`)        | It offers parts plus "Just go", a good scope negotiation.                                                        | The sticky **Start** sits on top of the third offer and still looks primary, so it competes with the real choice. Each offer repeats its title as its subtitle ("Stars / Stars").                                                  |
+| Building (`03`)                | The map streams in and the copy has personality ("Surveying the territory…").                                    | Nodes show only dot placeholders and there is no progress or count, so the wait is not bounded.                                                                                                                                    |
+| Map + node sheet (`04`)        | The sheet opens itself with one primary ("Begin · Consume"), and the ladder is visible.                          | The badge row "FRONTIER · READY · TOWN · LOWLAND" is four jargon terms. The ladder is labelled "Phase spiral" although it is linear. The sheet hides the map it describes.                                                         |
+| Map, sheet closed (`05`, `18`) | It is atmospheric.                                                                                               | **No CTA.** The "Plan ⟩" control is 53 × 35 px. The Session tab shows a "double-click" toast. The country lettering ("N O…") is cropped and reads as noise.                                                                        |
+| Plan drawer (`19`)             | Next-up list and progress bar.                                                                                   | It stacks: a subject plate, Next up, Territory, Jump to frontier, Calibration, a **six-state legend** and **three settlement types**. That is roughly 12 distinct concepts on one panel.                                           |
 | Consume (`07`, `07c`)          | The pretest-first card and its fold-away on a right answer are excellent. Segmented progress plus "≈1 min left". | **"I know this →"** in the header and **"Skip — I know this"** below both lead out. The Own words / Choices toggle is 22 px tall. Section jumps are 14 px tall. "Continue" is a _secondary_ button although it is the main action. |
-| Recap (`08b`)                  | It is a clear end-of-phase moment, with takeaways listed.                           | "0 sections read" sits next to "You knew every section", and every takeaway is tagged **SKIPPED**. Two CTAs compete in the same green family.                                                          |
-| Explain (`09`, `09c`)          | One card at a time (chunking). The listener's misconception is the hook.            | Roughly 60 % of the first screen is blank. The primary colour changes to olive. The bottom phase strip is about 11 px in `inkGhost`, so it is effectively invisible.                                    |
-| Perform (`10`)                 | The case plus "the steps" checklist is good scaffolding. Write / Draw.              | The submit button is below the fold, under a tall textarea. "Show figure" is a 28 px outlined chip.                                                                                                     |
-| Retain (`11`, `11b`)           | Confidence buttons double as "show answer". Grades show their intervals (Anki-like). | The ↻ icon on the confidence buttons reads as "retry". "Explain · quick aside" is a purple italic link with an unclear affordance. Budget and Forecast panels push the session down into a scroll.      |
-| Finished map (`12`)            | A wax-seal "Map complete" invite is the right peak.                                 | The whole map is fitted to the width: labels are about 7 px and seals 9 × 9 px. The invite's "Start →" is a text link.                                                                                  |
-| Exam setup (`13`)              | Defaults are preselected (10, Medium), the difficulty is explained, and the time is estimated. | Gold-on-paper selected states give low-contrast labels.                                                                                                                                                 |
-| Dashboard (`14`)               | The greeting and "Your frontier" next step are good.                                | The lower 55 % is empty. A ✓ is shown next to an outstanding review. "0 day streak" is front and centre. The Today / Maps tabs are 32–39 px wide.                                                      |
-| Profile (`15`)                 | A clean stats grid.                                                                 | "Edit profile" is set in a sans that no other surface uses here. "Learning profile: 4 concepts" repeats the grid above it.                                                                              |
+| Recap (`08b`)                  | It is a clear end-of-phase moment, with takeaways listed.                                                        | "0 sections read" sits next to "You knew every section", and every takeaway is tagged **SKIPPED**. Two CTAs compete in the same green family.                                                                                      |
+| Explain (`09`, `09c`)          | One card at a time (chunking). The listener's misconception is the hook.                                         | Roughly 60 % of the first screen is blank. The primary colour changes to olive. The bottom phase strip is about 11 px in `inkGhost`, so it is effectively invisible.                                                               |
+| Perform (`10`)                 | The case plus "the steps" checklist is good scaffolding. Write / Draw.                                           | The submit button is below the fold, under a tall textarea. "Show figure" is a 28 px outlined chip.                                                                                                                                |
+| Retain (`11`, `11b`)           | Confidence buttons double as "show answer". Grades show their intervals (Anki-like).                             | The ↻ icon on the confidence buttons reads as "retry". "Explain · quick aside" is a purple italic link with an unclear affordance. Budget and Forecast panels push the session down into a scroll.                                 |
+| Finished map (`12`)            | A wax-seal "Map complete" invite is the right peak.                                                              | The whole map is fitted to the width: labels are about 7 px and seals 9 × 9 px. The invite's "Start →" is a text link.                                                                                                             |
+| Exam setup (`13`)              | Defaults are preselected (10, Medium), the difficulty is explained, and the time is estimated.                   | Gold-on-paper selected states give low-contrast labels.                                                                                                                                                                            |
+| Dashboard (`14`)               | The greeting and "Your frontier" next step are good.                                                             | The lower 55 % is empty. A ✓ is shown next to an outstanding review. "0 day streak" is front and centre. The Today / Maps tabs are 32–39 px wide.                                                                                  |
+| Profile (`15`)                 | A clean stats grid.                                                                                              | "Edit profile" is set in a sans that no other surface uses here. "Learning profile: 4 concepts" repeats the grid above it.                                                                                                         |
 
 ---
 
@@ -118,12 +151,12 @@ _Users perceive aesthetically pleasing design as more usable, and they forgive m
 - The old-atlas art direction is distinctive and consistent: rag paper, engraved type, wax seals, relief. This buys real goodwill.
 - That goodwill is currently **spent on legibility**. Contrast against `paper #efe6d2`:
 
-  | Token      | Contrast | Verdict                    |
-  | ---------- | -------- | -------------------------- |
-  | `inkMuted` | 5.3 : 1  | ✅ passes                   |
-  | `inkFaint` | 3.3 : 1  | ⚠️ large text only          |
-  | `inkGhost` | **2.2 : 1** | ❌ fails                 |
-  | `gilt`     | **2.8 : 1** | ❌ fails                 |
+  | Token      | Contrast    | Verdict            |
+  | ---------- | ----------- | ------------------ |
+  | `inkMuted` | 5.3 : 1     | ✅ passes          |
+  | `inkFaint` | 3.3 : 1     | ⚠️ large text only |
+  | `inkGhost` | **2.2 : 1** | ❌ fails           |
+  | `gilt`     | **2.8 : 1** | ❌ fails           |
 
   `inkFaint` and `inkGhost` together appear in about 110 places in `components/`. The bottom phase strip on Explain and Perform, the "Try" label, the disabled Start, "Back to the map" and the step counters all use the failing tones.
 
@@ -159,20 +192,20 @@ _The time to acquire a target is a function of the distance to and size of the t
 - **Primary action with the sheet closed.** There is none on screen. The learner has to find the "Plan ⟩" chip (53 × 35 px, top-left, the hardest corner to reach one-handed) or tap a seal.
 - **Sub-44 px controls**, from the automated audit:
 
-  | Control                                    | Size        |
-  | ------------------------------------------ | ----------- |
-  | Own words / Choices toggle                  | 74 × 22, 59 × 22 |
-  | Section jumps                              | 89 × 14     |
-  | "Skip — I know this"                       | 88 × 16     |
-  | "← Map"                                    | 51 × 28     |
-  | "+ Add a source"                           | 106 × 25    |
-  | Try chips                                  | 28 tall     |
-  | Undo / Suspend card                        | 60 × 31, 81 × 31 |
-  | Retain confidence buttons                  | 37 tall     |
-  | Today / Maps folio tabs                    | 32–39 wide  |
-  | Dashboard "new map"                        | 68 × 16     |
-  | Settings "← Back"                          | 41 × 18     |
-  | Top nav Map / Session / Review             | 40 tall     |
+  | Control                        | Size             |
+  | ------------------------------ | ---------------- |
+  | Own words / Choices toggle     | 74 × 22, 59 × 22 |
+  | Section jumps                  | 89 × 14          |
+  | "Skip — I know this"           | 88 × 16          |
+  | "← Map"                        | 51 × 28          |
+  | "+ Add a source"               | 106 × 25         |
+  | Try chips                      | 28 tall          |
+  | Undo / Suspend card            | 60 × 31, 81 × 31 |
+  | Retain confidence buttons      | 37 tall          |
+  | Today / Maps folio tabs        | 32–39 wide       |
+  | Dashboard "new map"            | 68 × 16          |
+  | Settings "← Back"              | 41 × 18          |
+  | Top nav Map / Session / Review | 40 tall          |
 
 - **Perform's submit is below the fold**, under a ~300 px textarea (`10`). The most frequent action on the screen is the farthest away.
 - **Recommendation.**
@@ -255,14 +288,14 @@ _Among competing hypotheses that predict equally well, choose the one with the f
 
 Elements that do no work on a phone:
 
-| Element                                         | Problem                                                          |
-| ----------------------------------------------- | ---------------------------------------------------------------- |
-| The "Phase spiral" heading                      | Describes a linear list.                                         |
-| "Linear algebra" kicker plus a subject plate in the drawer | Repeats the subject twice.                            |
-| Offer subtitle                                  | Echoes the title ("Stars / Stars").                              |
-| "Learning profile · 4 concepts"                 | Duplicates the stats grid (`15`).                                |
-| Retain's Budget and Forecast panels under the card | Sit inside the session flow.                                  |
-| The cropped country lettering on the zoomed map | Reads as noise ("N O").                                          |
+| Element                                                    | Problem                             |
+| ---------------------------------------------------------- | ----------------------------------- |
+| The "Phase spiral" heading                                 | Describes a linear list.            |
+| "Linear algebra" kicker plus a subject plate in the drawer | Repeats the subject twice.          |
+| Offer subtitle                                             | Echoes the title ("Stars / Stars"). |
+| "Learning profile · 4 concepts"                            | Duplicates the stats grid (`15`).   |
+| Retain's Budget and Forecast panels under the card         | Sit inside the session flow.        |
+| The cropped country lettering on the zoomed map            | Reads as noise ("N O").             |
 
 Each is small. Together they are a large part of why screens feel dense. **Recommendation:** remove these, or move them behind disclosure.
 
@@ -349,12 +382,12 @@ _The eye perceives similar elements as a complete picture, shape or group, even 
 
 The primary button changes colour on every surface:
 
-| Surface                    | Primary colour                     |
-| -------------------------- | ---------------------------------- |
-| Node sheet and recap       | green                              |
-| Explain                    | olive                              |
-| Exam                       | gold                               |
-| Consume "Continue"         | secondary outlined (not primary at all) |
+| Surface              | Primary colour                          |
+| -------------------- | --------------------------------------- |
+| Node sheet and recap | green                                   |
+| Explain              | olive                                   |
+| Exam                 | gold                                    |
+| Consume "Continue"   | secondary outlined (not primary at all) |
 
 The per-phase colour is deliberate, but it breaks the learned "this is the button that moves me forward". Separately, the "Edit profile" button is set in sans on a serif page (`15`).
 
@@ -421,13 +454,13 @@ _The amount of mental resources needed to understand and interact with an interf
 
 Extraneous load is the theme of this audit. A first-time learner faces all of these in the first 30 seconds after building:
 
-| Source                                                        | Where   |
-| ------------------------------------------------------------- | ------- |
-| 4 badge terms                                                 | `04`    |
-| a "Phase spiral" with 4 product-vocabulary phase names (English even in pt-BR, by design) | `04` |
-| 3 top tabs, one of which does not navigate                    | `18`    |
-| a pannable, pinchable map with cropped lettering              | `05`    |
-| Consume with 3 exits, 2 modes and voice                       | `07`    |
+| Source                                                                                    | Where |
+| ----------------------------------------------------------------------------------------- | ----- |
+| 4 badge terms                                                                             | `04`  |
+| a "Phase spiral" with 4 product-vocabulary phase names (English even in pt-BR, by design) | `04`  |
+| 3 top tabs, one of which does not navigate                                                | `18`  |
+| a pannable, pinchable map with cropped lettering                                          | `05`  |
+| Consume with 3 exits, 2 modes and voice                                                   | `07`  |
 
 The germane load, the actual learning, is excellent. Every reduction in extraneous load directly frees capacity for it.
 

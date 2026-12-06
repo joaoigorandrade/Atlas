@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { LADDER, phaseLabel, proofGate, type ConsumeChunk } from "@/lib/curriculum";
-import { color, font, kicker } from "@/lib/theme";
+import { color, font, kicker, small } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 import Sheet from "@/components/Sheet";
 import Button from "@/components/ui/Button";
@@ -47,11 +47,16 @@ export function ConsumeRecap({
     return session.termsSeen.map((k) => byKey.get(k)).filter((v): v is string => !!v);
   }, [chunks, session.termsSeen]);
 
+  const isProved = (id: string) =>
+    !!session.collapsed[id] && session.checks[id]?.correct === true;
+  const read = chunks.filter((c) => !session.collapsed[c.id]).length;
+  const proved = chunks.filter((c) => isProved(c.id)).length;
+
   const stat = (text: string) => (
     <span
       style={{
         fontFamily: font.mono,
-        fontSize: 11,
+        fontSize: 12,
         letterSpacing: "0.08em",
         color: color.inkMuted,
       }}
@@ -107,7 +112,10 @@ export function ConsumeRecap({
             marginBottom: 38,
           }}
         >
-          {stat(t.recapSections(chunks.filter((c) => !session.collapsed[c.id]).length))}
+          {/* A section answered before it was read is proved, not skipped: the
+              recap of a learner who knew it all used to open on "0 read". */}
+          {read > 0 && stat(t.recapSections(read))}
+          {proved > 0 && stat(t.recapProved(proved))}
           {stat(t.recapMinutes(readMinutes))}
           {termLabels.length > 0 && stat(t.recapTerms(termLabels.length))}
         </div>
@@ -129,7 +137,7 @@ export function ConsumeRecap({
                 style={{
                   flex: "0 0 auto",
                   fontFamily: font.mono,
-                  fontSize: 11,
+                  fontSize: small(11),
                   color: color.inkGhost,
                 }}
               >
@@ -147,8 +155,17 @@ export function ConsumeRecap({
                   <Rich text={c.takeaway} />
                 </span>
                 {(session.collapsed[c.id] || session.checks[c.id]?.correct === false) && (
-                  <span style={{ ...kicker(9.5, "0.1em"), marginLeft: 9 }}>
-                    {session.collapsed[c.id] ? t.recapSkipped : t.recapMissed}
+                  <span
+                    style={{
+                      ...kicker(12, "0.1em", isProved(c.id) ? color.accent : undefined),
+                      marginLeft: 9,
+                    }}
+                  >
+                    {isProved(c.id)
+                      ? t.recapProvedTag
+                      : session.collapsed[c.id]
+                        ? t.recapSkipped
+                        : t.recapMissed}
                   </span>
                 )}
               </span>

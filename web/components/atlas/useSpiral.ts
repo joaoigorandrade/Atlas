@@ -780,11 +780,11 @@ export function useSpiral(deps: {
       enterReview();
       return;
     }
-    const node = graphRef.current.nodes.find((n) => n.id === selectedId);
+    // The selection, or with none the frontier: "Session" opens the next step.
+    const id = selectedId ?? frontierTargetId();
+    const node = graphRef.current.nodes.find((n) => n.id === id);
     const state = node ? displayRef.current[node.id] : undefined;
-    // Routed through the same function as the node's own CTA. They used to
-    // disagree: this one ignored a part-read reading pass, so the rail sent a
-    // half-read node to Feynman while its CTA resumed the reading.
+    // Routed through the same function as the node's own CTA.
     if (node && state && state !== "unknown") onPrimaryAction(node, state);
     else showToast(tc().sessionHint);
   };

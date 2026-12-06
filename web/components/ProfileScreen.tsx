@@ -2,7 +2,7 @@
 
 import { pressable } from "@/components/ui/Button";
 import Masthead from "@/components/ui/Masthead";
-import { color, font } from "@/lib/theme";
+import { color, font, small } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 
 const STRINGS = {
@@ -154,7 +154,8 @@ export default function ProfileScreen({
                 border: `1px solid ${color.hairlineStrong}`,
                 borderRadius: 3,
                 fontSize: 14,
-                fontFamily: font.sans,
+                fontFamily: font.caps,
+                letterSpacing: "0.04em",
                 color: color.ink,
                 cursor: "pointer",
               }}
@@ -216,7 +217,7 @@ export default function ProfileScreen({
             <div
               style={{
                 fontFamily: font.mono,
-                fontSize: 10,
+                fontSize: small(10),
                 letterSpacing: "0.14em",
                 textTransform: "uppercase",
                 color: color.inkFaint,

@@ -6,7 +6,7 @@
 import { STRINGS } from "./shared";
 import type { ConsumeTerm } from "@/lib/curriculum";
 import { useT } from "@/lib/i18n";
-import { color, font } from "@/lib/theme";
+import { color, font, small } from "@/lib/theme";
 import Rich from "@/components/Rich";
 
 export function TermPills({
@@ -50,7 +50,7 @@ export function TermPills({
               <span
                 style={{
                   fontFamily: font.mono,
-                  fontSize: 9,
+                  fontSize: small(9),
                   letterSpacing: "0.08em",
                   textTransform: "uppercase",
                   color: color.amberInk,

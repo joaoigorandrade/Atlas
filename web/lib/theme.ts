@@ -15,8 +15,10 @@ const PAIRS = {
   ink: ["#2b2118", "#f1ede3"],
   inkSoft: ["#46382a", "#d6d1c5"],
   inkMuted: ["#6a5a47", "#b0aa9c"],
-  inkFaint: ["#8c7a63", "#8e887b"],
-  inkGhost: ["#ab9b84", "#6f6a60"],
+  // Light values darkened past WCAG AA on paper (4.6:1) and, for ghost, past
+  // the 3:1 large-text bar: the faint tones carried real labels at 2.2–3.3:1.
+  inkFaint: ["#76644f", "#8e887b"],
+  inkGhost: ["#857259", "#6f6a60"],
   // Verdigris: the one green an engraver's colourist had to hand.
   accent: ["#3a6a55", "#6fb98e"],
   accentBg: ["#e6eadc", "#1b2a22"],
@@ -28,7 +30,7 @@ const PAIRS = {
   /** Vermilion rubrication: drop caps, the marks a scribe put in red. */
   rubric: ["#b03a22", "#e08a6e"],
   /** Gilt: the frontier, the cartouche's ornament. */
-  gilt: ["#a8843a", "#d4b26a"],
+  gilt: ["#86641f", "#d4b26a"],
   /** The engraved rule — double borders on plates and mastheads. */
   rule: ["rgba(43,33,24,0.5)", "rgba(241,237,227,0.4)"],
   amberInk: ["#94602a", "#e0a860"],
@@ -84,6 +86,10 @@ const cssName = (k: string) => `--at-${kebab(k)}`;
 export const color = Object.fromEntries(
   Object.keys(PAIRS).map((k) => [k, `var(${cssName(k)})`]),
 ) as Record<Token, string>;
+
+/** A state or phase colour set as text: mixed toward ink until it reads at
+ *  AA on paper. The map keeps the pure colour; a label in it needs the depth. */
+export const asText = (c: string) => `color-mix(in srgb, ${c} 70%, ${color.ink})`;
 
 /** A token at an opacity, `pct` 0–100. Works on a `var()`, unlike `${c}33`. */
 export const alpha = (c: string, pct: number) =>
@@ -196,6 +202,14 @@ export const figures = {
   fontVariantNumeric: "tabular-nums lining-nums",
 } as const;
 
+/**
+ * A small type size that never renders under the phone floor: `--at-type-floor`
+ * is 12px below `layout.phone` (globals.css) and unset elsewhere, so a 10px
+ * kicker stays 10px on a desktop and reads at 12px on a phone at arm's length.
+ * Use it for any inline size under 12.
+ */
+export const small = (px: number) => `max(${px}px, var(--at-type-floor, 0px))`;
+
 /** Monospace kicker label style used across every surface. */
 export const kicker = (
   size = 11,
@@ -204,7 +218,7 @@ export const kicker = (
 ) =>
   ({
     fontFamily: font.caps,
-    fontSize: size,
+    fontSize: small(size),
     letterSpacing,
     textTransform: "uppercase" as const,
     color: ink,

@@ -25,6 +25,7 @@ const STRINGS = {
 const offer = {
   textAlign: "left",
   padding: "12px 15px",
+  minHeight: 48,
   borderRadius: 3,
   cursor: "pointer",
 } as const;
@@ -38,7 +39,10 @@ function Offer({
   return (
     <button type="button" className="at-press" {...button}>
       <div style={{ fontFamily: font.serif, fontSize: 16.5, color: ink }}>{label}</div>
-      <div style={{ fontSize: 13, color: color.inkSoft, marginTop: 3 }}>{note}</div>
+      {/* A note that only repeats the label ("Stars / Stars") says nothing. */}
+      {note.trim().toLowerCase() !== label.replace(/\s*→$/, "").trim().toLowerCase() && (
+        <div style={{ fontSize: 13, color: color.inkSoft, marginTop: 3 }}>{note}</div>
+      )}
     </button>
   );
 }

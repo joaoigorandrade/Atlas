@@ -10,7 +10,7 @@ export const STRINGS = {
   en: {
     back: "← Map",
     sessionLabel: "Session · Consume",
-    iKnowThis: "I know this →",
+    iKnowThis: "Prove it →",
     kicker: "The reading",
     // A diagram is not promised unless the sections actually carry one: a
     // `procedure` gets a figure only when it carries the order, and a `fact`
@@ -53,7 +53,7 @@ export const STRINGS = {
     bufferingReading: "Loading the next part…",
     readingFailed: "Reading failed — tap to try again",
     readingFailedNote: "Couldn't read this aloud",
-    skipSection: "Skip — I know this",
+    skipSection: "Skip this section",
     showFullSection: "Show full section →",
     minLeft: (n: number) => (n > 0 ? `~${n} min left` : ""),
     askFloating: "Ask about this →",
@@ -88,6 +88,8 @@ export const STRINGS = {
     recapTerms: (n: number) => `${n} term${n === 1 ? "" : "s"} met`,
     recapTakeaways: "What you took away",
     recapSkipped: "skipped",
+    recapProvedTag: "proved",
+    recapProved: (n: number) => `${n} proved before reading`,
     recapMissed: "check missed · review this",
     recapTermsHeading: "Terms you opened",
     recapBegin: (phase?: string) =>
@@ -115,7 +117,7 @@ export const STRINGS = {
   "pt-BR": {
     back: "← Mapa",
     sessionLabel: "Sessão · Consume",
-    iKnowThis: "Já sei isso →",
+    iKnowThis: "Provar →",
     kicker: "A leitura",
     intro: (n: number, figures = true) =>
       n > 0
@@ -153,7 +155,7 @@ export const STRINGS = {
     bufferingReading: "Carregando a próxima parte…",
     readingFailed: "A leitura falhou — toque para tentar de novo",
     readingFailedNote: "Não deu para ler em voz alta",
-    skipSection: "Pular — já sei isso",
+    skipSection: "Pular esta seção",
     showFullSection: "Mostrar seção completa →",
     minLeft: (n: number) => (n > 0 ? `~${n} min restantes` : ""),
     askFloating: "Perguntar sobre isto →",
@@ -187,6 +189,9 @@ export const STRINGS = {
     recapTerms: (n: number) => `${n} ${n === 1 ? "termo visto" : "termos vistos"}`,
     recapTakeaways: "O que você leva daqui",
     recapSkipped: "pulada",
+    recapProvedTag: "provada",
+    recapProved: (n: number) =>
+      `${n} ${n === 1 ? "provada antes da leitura" : "provadas antes da leitura"}`,
     recapMissed: "pergunta errada · revise esta",
     recapTermsHeading: "Termos que você abriu",
     recapBegin: (phase?: string) =>

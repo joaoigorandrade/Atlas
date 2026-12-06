@@ -9,7 +9,7 @@ import {
   type ReviewGrade,
   type RetainSession,
 } from "@/lib/curriculum";
-import { color, figures, font, kicker, motion, alpha } from "@/lib/theme";
+import { color, figures, font, kicker, motion, alpha, small } from "@/lib/theme";
 import { useLanguage, useT } from "@/lib/i18n";
 import { useEffect, useState, type CSSProperties } from "react";
 
@@ -26,7 +26,7 @@ const ASIDE_ACCENT = color.phaseConnect;
 
 const keycap: CSSProperties = {
   fontFamily: font.caps,
-  fontSize: 10,
+  fontSize: small(10),
   lineHeight: 1,
   color: color.inkFaint,
   border: `1px solid ${color.hairlineStrong}`,

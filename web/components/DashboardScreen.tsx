@@ -3,7 +3,9 @@
 import type { AdherenceState, DailyQueue } from "@/lib/curriculum";
 import Masthead from "@/components/ui/Masthead";
 import { CompassRose } from "@/components/ui/Ornaments";
-import { color, font, kicker } from "@/lib/theme";
+import { color, figures, font, kicker } from "@/lib/theme";
+import { pressable } from "@/components/ui/Button";
+import { plateStyle } from "@/components/ui/Plate";
 import { useT } from "@/lib/i18n";
 import { InlineError } from "@/components/ErrorState";
 import { STRINGS } from "@/components/dashboardScreenCopy";
@@ -138,6 +140,7 @@ export default function DashboardScreen({
           compact={phone}
           onOpen={onReview}
           cards={queue.cards}
+          fresh={queue.fresh}
           label={t.todaysReview}
           caption={
             queue.cards > 0
@@ -149,6 +152,45 @@ export default function DashboardScreen({
           cta={t.startReview}
         />
       </div>
+
+      {/* How far the open map has come: the goal gradient on the page the
+          learner returns to, not only inside the map's drawer. */}
+      {activeSubject && (
+        <div
+          {...pressable(onOpenMap)}
+          data-testid="dashboard-progress"
+          style={{
+            ...plateStyle,
+            padding: "14px 16px",
+            marginBottom: 20,
+            cursor: "pointer",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+            <span style={{ fontSize: 15, color: color.ink }}>{activeSubject}</span>
+            <span style={{ ...figures, fontSize: 15, color: color.accent }}>
+              {t.masteredPct(Math.round(activePct))}
+            </span>
+          </div>
+          <div
+            style={{
+              height: 6,
+              marginTop: 10,
+              borderRadius: 3,
+              background: color.inkWash,
+            }}
+          >
+            <div
+              style={{
+                width: `${Math.min(100, activePct)}%`,
+                height: "100%",
+                borderRadius: 3,
+                background: color.stateMastered,
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {maps.length > 1 && today.length > 0 && (
         <TodayPlan items={today} onOpen={onSelectMap} compact={phone} />
@@ -223,19 +265,22 @@ export default function DashboardScreen({
   return (
     <Voyage>
       <Masthead kicker={<CompassRose size={20} />} title="Atlas" style={{ gap: 10 }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 7,
-            fontSize: 13,
-            color: color.inkMuted,
-          }}
-        >
-          <span style={{ width: 8, height: 8, borderRadius: "50%", ...giltDot }} />
-          <span style={{ fontWeight: 600, color: color.ink }}>{streak}</span>{" "}
-          {t.dayStreak(streak)}
-        </div>
+        {/* A zero streak is a loss frame on every visit: it shows once it counts. */}
+        {streak > 0 && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 7,
+              fontSize: 13,
+              color: color.inkMuted,
+            }}
+          >
+            <span style={{ width: 8, height: 8, borderRadius: "50%", ...giltDot }} />
+            <span style={{ fontWeight: 600, color: color.ink }}>{streak}</span>{" "}
+            {t.dayStreak(streak)}
+          </div>
+        )}
         <button
           className="at-press"
           onClick={onProfile}

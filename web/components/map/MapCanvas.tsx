@@ -22,6 +22,7 @@ import { useBox, useTerritory } from "@/components/map/useMapPointer";
 import { useMapTouch } from "@/components/map/useMapTouch";
 import {
   fitView,
+  phoneFocus,
   mapBounds,
   stageBands,
   type ViewTransform,
@@ -228,9 +229,8 @@ function MapCanvas({
     if (screen !== "map" || !bounds || !box.w || framed.current) return;
     framed.current = true;
     const insets = { left: insetLeft, right: insetRight, top: layout.topBar, bottom: 0 };
-    // A phone can't show a whole map at a readable size: open on the lit node.
-    const lit = box.w < layout.phone ? ids.find((id) => display[id] === "frontier") : "";
-    onView(fitView(bounds, box, insets, lit ? positions[lit] : undefined));
+    const focus = box.w < layout.phone && phoneFocus(ids, display, positions, bounds);
+    onView(fitView(bounds, box, insets, focus || undefined));
   }, [screen, bounds, box, insetLeft, insetRight, onView, ids, display, positions]);
   const matching = useMemo(
     () =>

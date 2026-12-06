@@ -5,7 +5,7 @@ import { useState } from "react";
 import { BLUE } from "./shared";
 import { ConsumeExample } from "@/lib/curriculum";
 import { useT } from "@/lib/i18n";
-import { color, font } from "@/lib/theme";
+import { color, font, small } from "@/lib/theme";
 
 const STRINGS = {
   en: { show: "Show figure", drawing: "Drawing the figure…" },
@@ -68,7 +68,7 @@ export function ExampleImage({
           marginBottom: 12,
           padding: "6px 12px",
           fontFamily: font.mono,
-          fontSize: 10.5,
+          fontSize: small(10.5),
           letterSpacing: "0.08em",
           textTransform: "uppercase",
           color: BLUE,

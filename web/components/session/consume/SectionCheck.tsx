@@ -17,7 +17,7 @@
 import { BLUE, RIGHT, STRINGS, WRONG } from "./shared";
 import { ConsumePrediction } from "@/lib/curriculum";
 import { useT } from "@/lib/i18n";
-import { color, font, kicker, transition } from "@/lib/theme";
+import { color, font, kicker, transition, small } from "@/lib/theme";
 import { useEffect, useRef, useState } from "react";
 import Rich from "@/components/Rich";
 import ConfidenceGate from "@/components/session/parts/ConfidenceGate";
@@ -110,7 +110,7 @@ export function SectionCheck({
             <span
               style={{
                 fontFamily: font.mono,
-                fontSize: 10,
+                fontSize: small(10),
                 letterSpacing: "0.12em",
                 textTransform: "uppercase",
                 color: passed ? RIGHT : BLUE,

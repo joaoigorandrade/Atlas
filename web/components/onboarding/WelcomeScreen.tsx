@@ -150,9 +150,12 @@ export default function WelcomeScreen({
             disabled={!ready}
             // Pinned while the form scrolls (on a phone it sat a screen below the
             // field) — once it can be pressed; a faded one would sit over the cards.
+            // With offers up, the choice is among them: Start steps back to an
+            // unpinned secondary instead of covering the list it competes with.
+            variant={scopes ? "secondary" : "primary"}
             style={{
               marginTop: 32,
-              ...(ready && { position: "sticky", bottom: 12, zIndex: 2 }),
+              ...(ready && !scopes && { position: "sticky", bottom: 12, zIndex: 2 }),
             }}
           >
             {t.build}

@@ -17,7 +17,7 @@ import { useBox, type Territory } from "@/components/map/useMapPointer";
 import type { ContinentView } from "@/components/atlas/useContinents";
 import { clampLines } from "@/components/dashboard/MapCard";
 import { tearOf } from "@/components/ui/tear";
-import { color, font, kicker } from "@/lib/theme";
+import { color, font, kicker, small } from "@/lib/theme";
 
 /** Map units of margin round the outermost concepts (as ContinentScreen). */
 const PAD = 200;
@@ -204,7 +204,7 @@ export function ContinentPlate({
                 <span
                   style={{
                     fontFamily: font.mono,
-                    fontSize: 11,
+                    fontSize: small(11),
                     color: color.inkMuted,
                     textAlign: "right",
                   }}

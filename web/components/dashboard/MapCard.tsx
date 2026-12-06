@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { STATE_COLOR } from "@/lib/curriculum";
 import { pressable } from "@/components/ui/Button";
-import { color, font, kicker } from "@/lib/theme";
+import { color, font, kicker, small } from "@/lib/theme";
 import type { STRINGS } from "@/components/dashboardScreenCopy";
 
 /** One card's worth of a saved map — the "Your maps" grid. */
@@ -178,7 +178,7 @@ export function MapCard({
                 <span
                   style={{
                     fontFamily: font.mono,
-                    fontSize: 10,
+                    fontSize: small(10),
                     letterSpacing: "0.06em",
                     textTransform: "uppercase",
                     color: color.accent,

@@ -1,7 +1,7 @@
 "use client";
 
 import { QuillMark } from "@/components/Engravings";
-import { color, font, kicker, motion } from "@/lib/theme";
+import { color, font, kicker, motion, small } from "@/lib/theme";
 import { usePresence } from "@/lib/motion";
 import { useT } from "@/lib/i18n";
 import { useEffect, useState } from "react";
@@ -89,7 +89,7 @@ export default function GeneratingOverlay({
             justifyContent: "center",
             gap: 8,
             fontFamily: font.mono,
-            fontSize: 11,
+            fontSize: small(11),
             letterSpacing: "0.08em",
             color: color.inkGhost,
             animation: "breathe 2.4s ease-in-out infinite",

@@ -22,7 +22,7 @@ import PhaseShell from "@/components/session/parts/PhaseShell";
 import Rich from "@/components/Rich";
 import Plate from "@/components/ui/Plate";
 import Button from "@/components/ui/Button";
-import { color, font } from "@/lib/theme";
+import { color, font, small } from "@/lib/theme";
 import { useLanguage, useT } from "@/lib/i18n";
 
 const STRINGS = {
@@ -44,7 +44,7 @@ const STRINGS = {
 
 const label = {
   fontFamily: font.mono,
-  fontSize: 10.5,
+  fontSize: small(10.5),
   letterSpacing: "0.12em",
   textTransform: "uppercase",
   color: color.inkFaint,
@@ -85,7 +85,7 @@ export default function ExplainView({
   const body = (card: (typeof EXPLAIN_CARDS)[number]) => {
     const aside = (head: string, text: string) => (
       <div style={{ marginTop: 10, fontSize: 14.5, color: color.inkMuted }}>
-        <span style={{ ...label, fontSize: 10, marginRight: 8 }}>{head}</span>
+        <span style={{ ...label, fontSize: small(10), marginRight: 8 }}>{head}</span>
         <Rich text={text} />
       </div>
     );
@@ -138,7 +138,7 @@ export default function ExplainView({
       headerRight={
         <span
           data-testid="phase-progress"
-          style={{ fontFamily: font.mono, fontSize: 11, color: color.inkFaint }}
+          style={{ fontFamily: font.mono, fontSize: small(11), color: color.inkFaint }}
         >
           {t.of(session.revealed, EXPLAIN_CARDS.length)}
         </span>

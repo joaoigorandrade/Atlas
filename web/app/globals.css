@@ -53,6 +53,33 @@ textarea {
   }
 }
 
+/* A fingertip is ~44px; many controls here are drawn smaller (a 22px toggle, a
+   14px section jump). On touch screens every control gets an invisible 44px
+   hit area centred on it, so the drawing can stay delicate. `:where` keeps
+   the rule at zero specificity — any class or inline `position` still wins —
+   and the two classes that already draw with `::before` are left alone. */
+@media (pointer: coarse) {
+  :where(button, [role="button"], summary) {
+    position: relative;
+  }
+  :where(button, [role="button"], summary):not(.at-scrap, .at-deckle)::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* The phone type floor read by `small()` / `kicker()` in lib/theme.ts. */
+@media (max-width: 767px) {
+  :root {
+    --at-type-floor: 12px;
+  }
+}
+
 /* Focus is removed only for pointer interaction — keyboard focus keeps a ring.
    Nothing in the app had one before; inline styles can't express the selector. */
 :focus:not(:focus-visible) {

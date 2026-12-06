@@ -82,6 +82,26 @@ export function fitView(
   };
 }
 
+/** Where a phone opens the map: the lit node, else one in progress, else (a
+ *  finished map) the map's middle — framing all of it at phone width shrank the
+ *  names past reading and the seals to 9px. */
+export function phoneFocus(
+  ids: string[],
+  display: Record<string, string>,
+  positions: Record<string, Pt>,
+  bounds: Bounds,
+): Pt {
+  const lit =
+    ids.find((id) => display[id] === "frontier") ??
+    ids.find((id) => ["learning", "shaky", "gap"].includes(display[id] ?? ""));
+  return (
+    (lit && positions[lit]) || {
+      x: (bounds.minX + bounds.maxX) / 2,
+      y: (bounds.minY + bounds.maxY) / 2,
+    }
+  );
+}
+
 /** Zoom by `factor`, keeping the canvas point under (`px`, `py`) where it is. */
 export function zoomAt(view: ViewTransform, factor: number, px: number, py: number) {
   const scale = clampScale(view.scale * factor);

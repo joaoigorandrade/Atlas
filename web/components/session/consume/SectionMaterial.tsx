@@ -2,7 +2,7 @@
 
 import type { AltKey, ConsumeChunk } from "@/lib/curriculum";
 import type { SpeakRange } from "@/lib/rich";
-import { color, font, transition } from "@/lib/theme";
+import { color, font, transition, small } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 import Rich from "@/components/Rich";
 import { STRINGS, type ConsumeSession } from "./shared";
@@ -144,7 +144,7 @@ export function SectionMaterial({
             style={{
               flex: "0 0 auto",
               fontFamily: font.mono,
-              fontSize: 9.5,
+              fontSize: small(9.5),
               letterSpacing: "0.12em",
               textTransform: "uppercase",
               color: color.accent,
@@ -181,7 +181,7 @@ export function SectionMaterial({
           {/* Absent when the model had no work it was confident
                           exists — an omitted line beats an invented title. */}
           {c.cite ? (
-            <span style={{ fontSize: 11, color: color.inkFaint }}>
+            <span style={{ fontSize: small(11), color: color.inkFaint }}>
               {t.furtherReading} · {c.cite}
             </span>
           ) : null}
@@ -235,7 +235,7 @@ export function SectionMaterial({
             style={{
               marginTop: 9,
               fontFamily: font.mono,
-              fontSize: 10.5,
+              fontSize: small(10.5),
               lineHeight: 1.45,
               color: color.inkFaint,
             }}

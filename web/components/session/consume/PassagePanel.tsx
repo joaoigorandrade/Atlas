@@ -4,7 +4,7 @@ import { PassageAsk, STRINGS } from "./shared";
 import { InlineError } from "@/components/ErrorState";
 import { StreamingText } from "@/components/Pending";
 import { useT } from "@/lib/i18n";
-import { color, font, kicker } from "@/lib/theme";
+import { color, font, kicker, small } from "@/lib/theme";
 import { useEffect, useRef, useState } from "react";
 import { MicButton } from "@/components/VoiceInput";
 import Rich from "@/components/Rich";
@@ -206,7 +206,7 @@ export function PassagePanel({
             <div
               style={{
                 fontFamily: font.mono,
-                fontSize: 11,
+                fontSize: small(11),
                 color: color.inkGhost,
                 // `breathe`, not `pulseGlow`: this is bare text with no box to
                 // cast a shadow, so the glow keyframe animated nothing at all.

@@ -1,7 +1,7 @@
 "use client";
 
 import { altControls, type AltKey, type ConsumeChunk } from "@/lib/curriculum";
-import { color, font } from "@/lib/theme";
+import { color, font, small } from "@/lib/theme";
 import { useLanguage, useT } from "@/lib/i18n";
 import { STRINGS } from "./shared";
 
@@ -73,7 +73,7 @@ export function LensBar({
         <span
           style={{
             fontFamily: font.mono,
-            fontSize: 10,
+            fontSize: small(10),
             letterSpacing: "0.08em",
             textTransform: "uppercase",
             color: color.inkGhost,

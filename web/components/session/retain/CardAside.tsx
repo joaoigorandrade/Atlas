@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { reviewAside, type ReviewCard } from "@/lib/curriculum";
-import { color, font } from "@/lib/theme";
+import { color, font, small } from "@/lib/theme";
 import { useLanguage } from "@/lib/i18n";
 import { fetchCardExplain, type CardExplanation } from "@/lib/cardExplain";
 import Rich from "@/components/Rich";
@@ -101,7 +101,7 @@ function Body({
       <div
         style={{
           fontFamily: font.caps,
-          fontSize: 11,
+          fontSize: small(11),
           letterSpacing: ".08em",
           color: accent,
           marginBottom: 4,

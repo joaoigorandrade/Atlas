@@ -1,7 +1,7 @@
 "use client";
 
 import type { ConsumeChunk } from "@/lib/curriculum";
-import { color, font, transition } from "@/lib/theme";
+import { color, font, transition, small } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 import { STRINGS } from "./shared";
 import { sectionName } from "./SpeakerButton";
@@ -78,7 +78,7 @@ export function SectionNav({
           style={{
             flex: "0 0 auto",
             fontFamily: font.mono,
-            fontSize: 10.5,
+            fontSize: small(10.5),
             color: color.inkGhost,
           }}
         >

@@ -1,6 +1,6 @@
 "use client";
 
-import { color, font, motion, transition } from "@/lib/theme";
+import { color, font, motion, transition, small } from "@/lib/theme";
 import { useEffect, useRef } from "react";
 import { usePresence, type PresenceState } from "@/lib/motion";
 
@@ -111,7 +111,7 @@ function ToastBody({
             <div
               style={{
                 fontFamily: font.mono,
-                fontSize: 9.5,
+                fontSize: small(9.5),
                 letterSpacing: "0.16em",
                 textTransform: "uppercase",
                 // On ink the kicker is the warm gold the design uses; on the

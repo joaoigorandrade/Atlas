@@ -25,12 +25,12 @@ import {
   type ShakyReason,
 } from "@/lib/curriculum";
 import { color, font, kicker, layout, motion, transition, alpha } from "@/lib/theme";
+import { asText, small } from "@/lib/theme";
 import { useCelebrate, usePresence, type PresenceState } from "@/lib/motion";
 import { useLanguage, useT } from "@/lib/i18n";
 
 import Rich from "@/components/Rich";
 import { SkeletonBars } from "@/components/Pending";
-import { withSettlement } from "@/components/map/Relief";
 import { STRINGS } from "@/components/map/nodeDetailCopy";
 import NodeSeal from "@/components/map/NodeSeal";
 import { WaxSeal } from "@/components/ui/Ornaments";
@@ -42,7 +42,7 @@ import DepthLevels from "@/components/map/DepthLevels";
 const TAG: React.CSSProperties = {
   marginLeft: "auto",
   fontFamily: font.mono,
-  fontSize: 10,
+  fontSize: small(10),
   letterSpacing: "0.08em",
   color: color.inkMuted,
 };
@@ -313,8 +313,8 @@ function NodeDetailBody({
           )}
         </span>
         <div style={{ minWidth: 0 }}>
-          <div style={{ ...kicker(10.5, "0.14em"), color: stateColor, marginBottom: 4 }}>
-            {withSettlement(stateLabel(displayState, language), node, language)}
+          <div style={{ ...kicker(12, "0.1em", asText(stateColor)), marginBottom: 4 }}>
+            {stateLabel(displayState, language)}
           </div>
           <div
             style={{

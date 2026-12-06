@@ -75,9 +75,9 @@ export default function BuildingOverlay({ note }: { note?: string | null }) {
             style={{
               marginTop: 14,
               fontFamily: font.mono,
-              fontSize: 11,
+              fontSize: 13,
               letterSpacing: "0.08em",
-              color: color.inkGhost,
+              color: color.inkMuted,
               animation: "softIn .3s both",
             }}
           >

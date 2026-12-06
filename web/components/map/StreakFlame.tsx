@@ -7,7 +7,7 @@ import {
   streakStatus,
   type AdherenceState,
 } from "@/lib/curriculum";
-import { color, font, kicker, motion, transition, alpha } from "@/lib/theme";
+import { color, font, kicker, motion, transition, alpha, small } from "@/lib/theme";
 import { useCelebrate, usePresence, type PresenceState } from "@/lib/motion";
 import { useLanguage, useT } from "@/lib/i18n";
 import SwitchMark from "@/components/ui/SwitchMark";
@@ -136,7 +136,7 @@ export default function StreakFlame({ adherence, onToggleReminder }: StreakFlame
               alignItems: "center",
               gap: 4,
               fontFamily: font.mono,
-              fontSize: 10.5,
+              fontSize: small(10.5),
               color: STREAK_COLOR.freeze,
               background: "rgba(var(--freeze),.12)",
               border: `1px solid ${alpha(STREAK_COLOR.freeze, 27)}`,
@@ -293,7 +293,7 @@ function Popover({
           display: "flex",
           justifyContent: "space-between",
           fontFamily: font.mono,
-          fontSize: 9.5,
+          fontSize: small(9.5),
           color: color.inkGhost,
           letterSpacing: "0.04em",
           marginBottom: 15,

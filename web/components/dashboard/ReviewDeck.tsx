@@ -8,7 +8,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { pressable } from "@/components/ui/Button";
-import { alpha, color, font, kicker } from "@/lib/theme";
+import { alpha, color, font, kicker, small } from "@/lib/theme";
 
 /** Past this many backs the pile stops growing; the count says the rest. */
 const MAX = 6;
@@ -16,6 +16,7 @@ const STEP = 4;
 
 export function ReviewDeck({
   cards,
+  fresh = 0,
   onOpen,
   label,
   caption,
@@ -24,6 +25,9 @@ export function ReviewDeck({
   mini = false,
 }: {
   cards: number;
+  /** Concepts learned and awaiting their first review: work waiting, so the
+   *  face counts them rather than wearing a "done" tick. */
+  fresh?: number;
   onOpen: () => void;
   label: ReactNode;
   /** Under the count: what it counts, or why there is none. */
@@ -87,7 +91,7 @@ export function ReviewDeck({
           }}
         >
           {!mini && (
-            <div style={{ ...kicker(9, "0.1em"), color: color.accent }}>{label}</div>
+            <div style={{ ...kicker(11, "0.1em"), color: color.accent }}>{label}</div>
           )}
           <div style={{ color: color.accent, lineHeight: 1 }}>
             <div
@@ -96,9 +100,9 @@ export function ReviewDeck({
                 fontSize: mini ? 28 : compact ? 40 : 52,
               }}
             >
-              {cards > 0 ? (cards > 99 ? "99+" : cards) : "✓"}
+              {cards > 0 ? (cards > 99 ? "99+" : cards) : fresh > 0 ? fresh : "✓"}
             </div>
-            <div style={{ fontSize: 10, marginTop: 4 }}>✦</div>
+            <div style={{ fontSize: small(10), marginTop: 4 }}>✦</div>
           </div>
           {!mini && (
             <>

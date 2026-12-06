@@ -4,7 +4,7 @@ import { ExampleImage } from "./ExampleImage";
 import { BLUE, STRINGS } from "./shared";
 import { ConsumeExample } from "@/lib/curriculum";
 import { useT } from "@/lib/i18n";
-import { color, font } from "@/lib/theme";
+import { color, font, small } from "@/lib/theme";
 import Rich from "@/components/Rich";
 
 export function WorkedExample({ example }: { example?: ConsumeExample }) {
@@ -26,7 +26,7 @@ export function WorkedExample({ example }: { example?: ConsumeExample }) {
       <div
         style={{
           fontFamily: font.mono,
-          fontSize: 9.5,
+          fontSize: small(9.5),
           letterSpacing: "0.12em",
           textTransform: "uppercase",
           color: BLUE,
@@ -54,7 +54,7 @@ export function WorkedExample({ example }: { example?: ConsumeExample }) {
               style={{
                 flex: "0 0 auto",
                 fontFamily: font.mono,
-                fontSize: 10.5,
+                fontSize: small(10.5),
                 color: color.inkGhost,
                 paddingTop: 2,
               }}
