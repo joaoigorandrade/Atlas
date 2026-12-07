@@ -13,24 +13,24 @@ import {
   retainReducer,
   retainStart,
   reviewCard,
-  suggestGrade,
   type ConceptNode,
   type ReviewCard,
   type ReviewGrade,
 } from "@/lib/curriculum";
 import {
-  intervalLabels,
   returnsThisPass,
   reviewStoredCard,
   toReviewCard,
   type StoredCard,
 } from "@/lib/fsrs";
 import { forecastRows, hasReviewWork, retainContentFromStore } from "@/lib/fsrsQueue";
-import { fetchJudgeRecall } from "@/lib/api";
+import { judgeCardAnswer } from "@/components/atlas/recallJudge";
 import type { Language } from "@/lib/i18n";
 import { createGradeSync, type GradeSync } from "@/components/atlas/gradeSync";
 import { useRetainDraft } from "@/components/atlas/useRetainDraft";
 import { useRetainUndo, type UndoEntry } from "@/components/atlas/useRetainUndo";
+import { useReviewStore } from "@/components/atlas/useReviewStore";
+import { useLive } from "@/components/atlas/useLive";
 import type { Screen } from "@/components/atlas/screen";
 import type { ToastChannel } from "@/components/atlas/useToast";
 import type { RunState } from "@/components/atlas/useRunState";
@@ -56,17 +56,17 @@ export function useRetain(deps: {
   const { run, sessions, gen, toast, warm, languageRef, setScreen, later, enterSession } =
     deps;
   const {
-    formRef,
     graphRef,
     cards,
     cardsRef,
-    topicIdRef,
-    setCards,
     setRetainContent,
     retainContentRef,
-    setReviewedNodes,
     recordCalib,
+    switchMap,
   } = run;
+  // The pass's cards: the run's, or every map of a continent as one deck.
+  const { store, deck } = useReviewStore(run);
+  const storeRef = useLive(store);
   const { setRetain, retainRef } = sessions;
   const { generate } = gen;
   const { showToast, tc } = toast;
@@ -79,17 +79,16 @@ export function useRetain(deps: {
   const forgetUndoRef = useRef<(cardId: string) => void>(() => undefined);
   useEffect(() => {
     const sync = createGradeSync((topicId, card, refused) => {
-      if (topicId !== topicIdRef.current) return;
-      setCards((prev) => prev.map((c) => (c.id === card.id ? card : c)));
+      const id = storeRef.current.adopt(topicId, card);
       // A refused grade wrote nothing: its undo would take back another's.
-      if (refused) forgetUndoRef.current(card.id);
+      if (id && refused) forgetUndoRef.current(id);
     });
     syncRef.current = sync;
     return () => {
       sync.dispose();
       syncRef.current = null;
     };
-  }, [setCards, topicIdRef]);
+  }, [storeRef]);
 
   // The forecast beside an open pass follows the store: it was read once at
   // open, so a draft landing behind it, or a grade, left it counting the old
@@ -97,10 +96,13 @@ export function useRetain(deps: {
   useEffect(() => {
     setRetainContent((prev) =>
       prev
-        ? { ...prev, forecast: forecastRows(cards, new Date(), languageRef.current) }
+        ? {
+            ...prev,
+            forecast: forecastRows(deck?.cards ?? cards, new Date(), languageRef.current),
+          }
         : prev,
     );
-  }, [cards, setRetainContent, languageRef]);
+  }, [cards, deck, setRetainContent, languageRef]);
 
   /** When the card on screen was dealt — the review log's duration. */
   const shownAtRef = useRef(0);
@@ -110,6 +112,7 @@ export function useRetain(deps: {
     toast,
     syncRef,
     shownAtRef,
+    store,
   });
   forgetUndoRef.current = (cardId) => {
     if (undoRef.current?.kind === "grade" && undoRef.current.card.id === cardId)
@@ -124,7 +127,31 @@ export function useRetain(deps: {
     languageRef,
     // Cards dealt after a grade are kept by its undo.
     onDealt: (cards) => undoRef.current?.dealt.push(...cards),
+    // A continent's pass holds its own deck: a draft for the open map waits
+    // for that map's next pass.
+    dealsInto: () => !storeRef.current.deckRef.current,
   });
+
+  /** Open a pass over these cards — the run's, or a continent's deck. The
+   *  queue reads from the real card store (#21): due cards, real intervals on
+   *  the grade buttons, forecast from actual due dates. */
+  const openPass = useCallback(
+    (from: StoredCard[], budgetMin: number): boolean => {
+      if (!hasReviewWork(from)) {
+        showToast(tc().queueClear);
+        return false;
+      }
+      setRetainContent(
+        retainContentFromStore(from, budgetMin, new Date(), languageRef.current),
+      );
+      setRetain(retainStart());
+      setUndo(null);
+      shownAtRef.current = Date.now();
+      setScreen("review");
+      return true;
+    },
+    [showToast, tc, setRetainContent, languageRef, setRetain, setUndo, setScreen],
+  );
 
   /**
    * Open the daily Review queue — a global surface. Cards already due open at
@@ -133,23 +160,9 @@ export function useRetain(deps: {
    * on the first draft.
    */
   const enterReview = useCallback(() => {
+    store.close();
     const { budgetMin, touched, uncovered, key, params } = retainPlan();
-    // The queue reads from the real card store (#21): due cards, real
-    // intervals on the grade buttons, forecast from actual due dates.
-    const openFrom = (store: StoredCard[]): boolean => {
-      if (!hasReviewWork(store)) {
-        showToast(tc().queueClear);
-        return false;
-      }
-      setRetainContent(
-        retainContentFromStore(store, budgetMin, new Date(), languageRef.current),
-      );
-      setRetain(retainStart());
-      setUndo(null);
-      shownAtRef.current = Date.now();
-      setScreen("review");
-      return true;
-    };
+    const openFrom = (from: StoredCard[]) => openPass(from, budgetMin);
     if (touched.length === 0) {
       showToast(tc().nothingToReview);
       return;
@@ -167,31 +180,35 @@ export function useRetain(deps: {
     const draft = firstDraft(params, openFrom);
     generate(key, tc().kickerRetain, tc().draftingCards, draft.fetch, draft.ready);
   }, [
-    languageRef,
     tc,
     generate,
     retainPlan,
     showToast,
-    setRetain,
     cardsRef,
-    setRetainContent,
-    setScreen,
     draftInBackground,
     firstDraft,
-    setUndo,
+    openPass,
+    store,
   ]);
+
+  /** One pass over every map of a continent: their due cards as one deck,
+   *  sorted together (learning steps, then the most overdue reviews, then new
+   *  cards — whichever map each is from). Nothing is drafted here: a map's
+   *  new concepts are carded from its own pass. */
+  const enterContinentReview = useCallback(
+    (continentId: string) => {
+      const d = store.openContinent(continentId);
+      if (!openPass(d.cards, retainPlan().budgetMin)) store.close();
+    },
+    [store, openPass, retainPlan],
+  );
 
   /** A dealt card with its grade buttons read off the store as of now. The
    *  labels were computed when the deck opened, and a pass left open for an
    *  hour showed intervals an hour stale. */
   const relabel = useCallback(
-    (card: ReviewCard): ReviewCard => {
-      const held = cardsRef.current.find((c) => c.id === card.id);
-      return held
-        ? { ...card, fsrs: intervalLabels(held, new Date(), languageRef.current) }
-        : card;
-    },
-    [cardsRef, languageRef],
+    (card: ReviewCard): ReviewCard => store.relabel(card, languageRef.current),
+    [store, languageRef],
   );
 
   /** Turn the card — and when an answer was written or spoken first (W4.3),
@@ -205,31 +222,22 @@ export function useRetain(deps: {
     const answer = said?.trim();
     if (!answer || cur.stage !== "question") return;
     const card = reviewCard(cur, content);
-    fetchJudgeRecall({
-      topic: formRef.current.topic,
-      nodeLabel: graphRef.current.nodes.find((n) => n.id === card.node)?.label ?? "",
-      brief: card.cloze ? `${card.cloze[0]} ___ ${card.cloze[1]}` : (card.front ?? ""),
-      rubric: [{ subPoint: "the answer", mustConvey: [card.answer ?? card.back] }],
-      answer,
+    judgeCardAnswer(card, answer, {
+      topic: store.subject(card.node),
+      nodeLabel: store.label(card.node) ?? "",
       language: languageRef.current,
     })
-      .then((j) => {
-        const verdict = j.verdicts.find((r) => r.i === 0)?.verdict ?? "skipped";
+      .then(({ grade, read }) =>
         setRetain((prev) =>
           prev && retainContentRef.current
             ? retainReducer(
                 prev,
-                {
-                  type: "suggest",
-                  idx: cur.idx,
-                  grade: suggestGrade(verdict),
-                  read: j.response,
-                },
+                { type: "suggest", idx: cur.idx, grade, read },
                 retainContentRef.current,
               )
             : prev,
-        );
-      })
+        ),
+      )
       // The flip stands without it: the grade was always the learner's.
       .catch(() => undefined);
   };
@@ -249,8 +257,7 @@ export function useRetain(deps: {
     });
   };
 
-  const nodeLabel = (id: string) =>
-    graphRef.current.nodes.find((n) => n.id === id)?.label ?? tc().thisNode;
+  const nodeLabel = (id: string) => store.label(id) ?? tc().thisNode;
 
   /**
    * Grade a card — feeds FSRS and advances. "Again" is the alive-loop: the
@@ -269,7 +276,7 @@ export function useRetain(deps: {
     // one put it on. A card the scheduler brings back inside the learn-ahead
     // window is dealt again before the pass ends, with that step's intervals.
     const firstTrip = cur.idx < content.cards.length;
-    const held = cardsRef.current.find((c) => c.id === card.id);
+    const held = store.find(card.id);
     const now = new Date();
     const durationMs = Math.min(
       MAX_CARD_MS,
@@ -287,13 +294,13 @@ export function useRetain(deps: {
     if (held && next) {
       // The local copy moves now, so the requeue and the next buttons read it;
       // the server's copy moves with the grade itself (`gradeSync`).
-      setCards((prev) => prev.map((c) => (c.id === next.id ? next : c)));
-      const topicId = topicIdRef.current;
-      if (topicId)
+      store.put(next);
+      const to = store.route(next.id);
+      if (to)
         syncRef.current?.push({
           kind: "grade",
-          topicId,
-          cardId: next.id,
+          topicId: to.topicId,
+          cardId: to.id,
           grade,
           reviewedAt: now.toISOString(),
           durationMs,
@@ -304,16 +311,16 @@ export function useRetain(deps: {
     // off the judged answer when there was one (W4.3): a grade given after
     // seeing the back is the fluency this reading exists to catch.
     const cameBack = (cur.suggest?.grade ?? grade) !== "again";
-    if (firstTrip && cur.sure !== undefined)
-      recordCalib(card.node, CONFIDENCE_FELT[cur.sure], cameBack ? 100 : 0);
+    // Calibration is the run's: another map's card isn't sampled into it.
+    const liveNode = store.liveNode(card.node);
+    if (firstTrip && cur.sure !== undefined && liveNode !== undefined)
+      recordCalib(liveNode, CONFIDENCE_FELT[cur.sure], cameBack ? 100 : 0);
     // Real review history — what finally earns "Retained ✓" (#13) — and only
     // across a real interval: read off the card *before* this grade moved it.
     let retained: string | undefined;
     if (held && earnsRetained(grade, held.fsrs)) {
       retained = card.node;
-      setReviewedNodes((prev) =>
-        prev.includes(card.node) ? prev : [...prev, card.node],
-      );
+      store.setRetained(card.node, true);
     }
     // A miss never touches the map (docs/PLAN-FLOW.md §5): the card shows its
     // re-explanation and a way back to the section, and FSRS re-deals it.
@@ -333,10 +340,16 @@ export function useRetain(deps: {
     const content = retainContentRef.current;
     if (!cur || !content) return;
     const card = reviewCard(cur, content);
-    const node = graphRef.current.nodes.find((n) => n.id === card.node);
+    // Another map's card goes back to its own map: open it.
+    const other = store.foreignSubject(card.node);
+    const own = store.liveNode(card.node);
+    const node = graphRef.current.nodes.find((n) => n.id === own);
     setRetain(null);
     setUndo(null);
-    if (node) {
+    store.close();
+    if (other) {
+      switchMap(other);
+    } else if (node) {
       enterSession(node);
       later(() => showToast(tc().reEnteringLoop(node.label)), 420);
     } else {
@@ -345,7 +358,9 @@ export function useRetain(deps: {
   };
 
   const exitReview = () => {
-    setScreen("map");
+    // A continent's pass goes back to the continent it was opened from.
+    setScreen(store.deckRef.current ? "continent" : "map");
+    store.close();
     setRetain(null);
     setUndo(null);
   };
@@ -354,17 +369,21 @@ export function useRetain(deps: {
     retainPlan,
     warmRetain,
     enterReview,
+    enterContinentReview,
     /** Everything the Review sheet calls, under the props it takes them as. */
     reviewActions: {
-      // The run's topic, read as the sheet renders — the card aside writes within it.
-      topic: formRef.current.topic,
+      // The card's own map's topic, read as the sheet renders — the card
+      // aside writes within it.
+      topic: store.passTopic(sessions.retain, run.retainContent),
+      nodeLabel: store.passLabel(sessions.retain, run.retainContent),
+      backTo: deck ? ("continent" as const) : ("map" as const),
       onExit: exitReview,
       onFlip: retainFlip,
       onGrade: retainGrade,
       onToggleAside: retainToggleAside,
       // Saved on the card, so the card diff files it and it's never written twice.
       onExplained: (id: string, explain: CardExplanation) =>
-        setCards((prev) => prev.map((c) => (c.id === id ? { ...c, explain } : c))),
+        store.putContent(id, (c) => ({ ...c, explain })),
       onReteach: retainReteach,
       onContinue: retainContinue,
       relabel,

@@ -565,7 +565,7 @@ export function useSpiral(deps: {
   };
 
   // ---- Retain (Phase 6 · Review queue / FSRS) — see `useRetain` -----------
-  const { retainPlan, warmRetain, enterReview, reviewActions } = useRetain({
+  const retain = useRetain({
     run,
     sessions,
     gen,
@@ -576,6 +576,7 @@ export function useSpiral(deps: {
     later,
     enterSession,
   });
+  const { enterReview } = retain;
   enterReviewRef.current = enterReview;
 
   // ---- Calibration (§12 · Metacognition) -------------------------------
@@ -817,9 +818,8 @@ export function useSpiral(deps: {
     exitConsume,
     explain,
     ...perform,
-    retainPlan,
-    enterReview,
-    reviewActions,
+    // retainPlan, warmRetain, enterReview, enterContinentReview, reviewActions
+    ...retain,
     enterCalib,
     exitCalib,
     closeCalibGap,
@@ -833,7 +833,6 @@ export function useSpiral(deps: {
     onSurface,
     jumpFrontier,
     toggleMomentum,
-    warmRetain,
     onPrimaryAction,
   };
 }

@@ -5,7 +5,7 @@
     "components/analytics/CalibrationView.tsx": 648,
     "components/atlas/useGeneration.ts": 502,
     "components/atlas/useRunState.ts": 675,
-    "components/atlas/useSpiral.ts": 840,
+    "components/atlas/useSpiral.ts": 839,
     "components/map/NodeDetail.tsx": 585,
     "components/map/StreakFlame.tsx": 422,
     "lib/api.ts": 545,

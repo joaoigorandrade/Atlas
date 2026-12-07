@@ -4,6 +4,7 @@
 // warming that draft ahead of the click, and drafting the rest behind an open
 // queue so the learner never waits on a model to review what is already due.
 
+import { useLive } from "@/components/atlas/useLive";
 import { useCallback, useEffect, useRef } from "react";
 import {
   afterClose,
@@ -42,8 +43,11 @@ export function useRetainDraft(deps: {
   languageRef: React.RefObject<Language>;
   /** Cards dealt into the open pass. Must be stable. */
   onDealt: (cards: ReviewCard[]) => void;
+  /** Whether the open pass takes this map's fresh cards (a continent's doesn't). */
+  dealsInto: () => boolean;
 }) {
   const { run, sessions, warm, toast, languageRef } = deps;
+  const dealsIntoRef = useLive(deps.dealsInto);
   const {
     formRef,
     graphRef,
@@ -156,7 +160,7 @@ export function useRetainDraft(deps: {
     (seeded: StoredCard[], quiet = false) => {
       const cur = retainRef.current;
       const content = retainContentRef.current;
-      if (!cur || !content || cur.finished) return;
+      if (!cur || !content || cur.finished || !dealsIntoRef.current()) return;
       const now = new Date();
       const cards = seeded.map((c) => toReviewCard(c, now, languageRef.current));
       if (cards.length === 0) return;
@@ -168,7 +172,16 @@ export function useRetainDraft(deps: {
       onDealt(cards);
       if (!quiet) showToast(tc().cardsDealt(cards.length));
     },
-    [languageRef, onDealt, retainContentRef, retainRef, setRetain, showToast, tc],
+    [
+      languageRef,
+      onDealt,
+      retainContentRef,
+      retainRef,
+      setRetain,
+      showToast,
+      tc,
+      dealsIntoRef,
+    ],
   );
 
   /**

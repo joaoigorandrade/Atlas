@@ -40,6 +40,9 @@ const STRINGS = {
     dissolveYes: "Dissolve",
     cancel: "Keep it",
     hint: "Press a country to open its map, or unknown land to chart it.",
+    review: "Review",
+    reviewAll: (n: number) => `Due across its ${n} maps, sorted together`,
+    reviewGo: "Review them →",
   },
   "pt-BR": {
     back: "Seu atlas",
@@ -60,6 +63,9 @@ const STRINGS = {
     dissolveYes: "Desfazer",
     cancel: "Manter",
     hint: "Toque num país para abrir o mapa, ou em terra desconhecida para mapeá-la.",
+    review: "Revisão",
+    reviewAll: (n: number) => `Vencidos nos seus ${n} mapas, em uma fila só`,
+    reviewGo: "Revisar →",
   },
 } as const;
 
@@ -67,7 +73,14 @@ const STRINGS = {
  *  water lines reach this far past them. */
 const PAD = 200;
 
-export default function ContinentScreen({ continents }: { continents: Continents }) {
+export default function ContinentScreen({
+  continents,
+  onReview,
+}: {
+  continents: Continents;
+  /** One Review pass over every map of the continent, sorted as one deck. */
+  onReview: (continentId: string) => void;
+}) {
   const t = useT(STRINGS);
   const { open: c, busy } = continents;
   const area = useRef<HTMLDivElement>(null);
@@ -105,9 +118,17 @@ export default function ContinentScreen({ continents }: { continents: Continents
     ? Math.round(c.members.reduce((n, m) => n + m.masteryPct, 0) / c.members.length)
     : 0;
   const due = c.members.reduce((n, m) => n + m.due, 0);
-  const top = c.members.reduce<(typeof c.members)[number] | undefined>(
-    (a, m) => (!a || m.due > a.due ? m : a),
-    undefined,
+  // The dashboard's deck, over the continent's maps: it opens one pass over
+  // all of them, their due cards sorted together.
+  const deck = (
+    <ReviewDeck
+      mini
+      cards={due}
+      onOpen={() => onReview(c.id)}
+      label={null}
+      caption={null}
+      cta={null}
+    />
   );
 
   const press = (e: React.MouseEvent) => {
@@ -264,22 +285,59 @@ export default function ContinentScreen({ continents }: { continents: Continents
                   {t.mastered(mean)}
                 </div>
               </div>
-              {/* The dashboard's deck, over the continent's maps: it opens the
-                  map owing the most. */}
-              {top && top.due > 0 && (
+              {due > 0 && (
                 <div data-testid="continent-due" role="group" aria-label={t.due(due)}>
-                  <ReviewDeck
-                    mini
-                    cards={due}
-                    onOpen={() => continents.enterMap(top.subject)}
-                    label={null}
-                    caption={null}
-                    cta={null}
-                  />
+                  {deck}
                 </div>
               )}
             </div>
           </div>
+
+          {/* Beside the chart the panel has no head, so the deck stands on
+              its own above the maps (`.at-continent-review`, desktop only). */}
+          {due > 0 && (
+            <div
+              className="at-continent-review"
+              data-testid="continent-review"
+              role="group"
+              aria-label={t.due(due)}
+              style={{ display: "flex", alignItems: "center", gap: 16 }}
+            >
+              {deck}
+              <button
+                className="at-press"
+                onClick={() => onReview(c.id)}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  textAlign: "left",
+                  background: "none",
+                  border: "none",
+                  padding: 0,
+                  font: "inherit",
+                  color: color.ink,
+                  cursor: "pointer",
+                }}
+              >
+                <div style={{ ...kicker(10.5, "0.12em"), color: color.accent }}>
+                  {t.review}
+                </div>
+                <div style={{ fontSize: 13, color: color.inkMuted, margin: "4px 0 6px" }}>
+                  {t.reviewAll(c.members.length)}
+                </div>
+                <div
+                  style={{
+                    fontFamily: font.serif,
+                    fontSize: 13.5,
+                    fontWeight: 600,
+                    color: color.accent,
+                  }}
+                >
+                  {t.reviewGo}
+                </div>
+              </button>
+            </div>
+          )}
 
           {/* A pinboard of scraps: one per map, one per uncharted scope, and
               the slot to add another — two across on a phone. */}

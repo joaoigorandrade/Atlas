@@ -1366,4 +1366,7 @@ math {
     display: block;
     padding: 0 2px 4px;
   }
+  .at-continent-review {
+    display: none !important;
+  }
 }

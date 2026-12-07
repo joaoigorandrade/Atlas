@@ -11,7 +11,6 @@ import {
   calibOverCount,
   phasePlan,
   frontierTarget,
-  reviewCard,
   toggleReminder,
   type GapSpec,
   type NodeState,
@@ -655,7 +654,9 @@ export default function AtlasApp({
           phone={phone}
         />
       )}
-      {screen === "continent" && <ContinentScreen continents={continents} />}
+      {screen === "continent" && (
+        <ContinentScreen continents={continents} onReview={spiral.enterContinentReview} />
+      )}
 
       {openSheet === "settings" && (
         <SettingsScreen
@@ -749,7 +750,6 @@ export default function AtlasApp({
           <RetainView
             content={retainContent}
             session={retain}
-            nodeLabel={nodeOf(reviewCard(retain, retainContent).node)?.label}
             litNodes={masteredCount}
             adherence={adherence}
             litToday={litToday}

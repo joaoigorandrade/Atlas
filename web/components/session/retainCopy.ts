@@ -5,6 +5,7 @@
 export const STRINGS = {
   en: {
     map: "← Map",
+    continent: "← Continent",
     thisNode: "This node",
     retainReview: "Retain · Review",
     doneForToday: "Done for today",
@@ -45,6 +46,7 @@ export const STRINGS = {
   },
   "pt-BR": {
     map: "← Mapa",
+    continent: "← Continente",
     thisNode: "Este nó",
     retainReview: "Retain · Revisão",
     doneForToday: "Terminado por hoje",

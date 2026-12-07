@@ -17,6 +17,7 @@ import { suspendCards } from "@/lib/reviewApi";
 import { withRetry } from "@/lib/retry";
 import { logWarning } from "@/lib/log";
 import type { GradeSync } from "@/components/atlas/gradeSync";
+import type { ReviewStore } from "@/components/atlas/useReviewStore";
 import type { ToastChannel } from "@/components/atlas/useToast";
 import type { RunState } from "@/components/atlas/useRunState";
 import type { SessionState } from "@/components/atlas/useSessionState";
@@ -42,17 +43,11 @@ export function useRetainUndo(deps: {
   toast: ToastChannel;
   syncRef: React.RefObject<GradeSync | null>;
   shownAtRef: React.MutableRefObject<number>;
+  /** Where the pass's cards live — the run's, or a continent's deck. */
+  store: ReviewStore;
 }) {
-  const { run, sessions, toast, syncRef, shownAtRef } = deps;
-  const {
-    cardsRef,
-    topicIdRef,
-    setCards,
-    setStates,
-    retainContentRef,
-    setReviewedNodes,
-    setShakyReason,
-  } = run;
+  const { run, sessions, toast, syncRef, shownAtRef, store } = deps;
+  const { setStates, retainContentRef, setShakyReason } = run;
   const { setRetain, retainRef } = sessions;
   const { showToast, tc } = toast;
 
@@ -70,16 +65,14 @@ export function useRetainUndo(deps: {
     const cur = retainRef.current;
     const content = retainContentRef.current;
     if (!cur || !content || cur.finished) return;
-    const held = cardsRef.current.find((c) => c.id === reviewCard(cur, content).id);
+    const held = store.find(reviewCard(cur, content).id);
     if (!held) return;
     setRetain(retainReducer(cur, { type: "skip" }, content));
     shownAtRef.current = Date.now();
-    setCards((prev) =>
-      prev.map((c) => (c.id === held.id ? { ...c, suspended: true } : c)),
-    );
-    const topicId = topicIdRef.current;
-    if (topicId)
-      withRetry(() => suspendCards(topicId, [held.id], true)).catch((err: unknown) =>
+    store.put({ ...held, suspended: true });
+    const to = store.route(held.id);
+    if (to)
+      withRetry(() => suspendCards(to.topicId, [to.id], true)).catch((err: unknown) =>
         logWarning("card_suspend_failed", err),
       );
     showToast(tc().cardSuspended);
@@ -95,13 +88,13 @@ export function useRetainUndo(deps: {
     setUndo(null);
     setRetain(retainRewind(entry.before, entry.dealt));
     shownAtRef.current = Date.now();
-    setCards((prev) => prev.map((c) => (c.id === entry.card.id ? entry.card : c)));
-    const topicId = topicIdRef.current;
-    if (topicId && entry.kind === "grade")
-      syncRef.current?.push({ kind: "undo", topicId, cardId: entry.card.id });
-    if (topicId && entry.kind === "skip")
-      withRetry(() => suspendCards(topicId, [entry.card.id], false)).catch(
-        (err: unknown) => logWarning("card_unsuspend_failed", err),
+    store.put(entry.card);
+    const to = store.route(entry.card.id);
+    if (to && entry.kind === "grade")
+      syncRef.current?.push({ kind: "undo", topicId: to.topicId, cardId: to.id });
+    if (to && entry.kind === "skip")
+      withRetry(() => suspendCards(to.topicId, [to.id], false)).catch((err: unknown) =>
+        logWarning("card_unsuspend_failed", err),
       );
     const { shaky, retained } = entry;
     if (shaky) {
@@ -112,7 +105,7 @@ export function useRetainUndo(deps: {
       });
       setShakyReason(shaky.node, null);
     }
-    if (retained) setReviewedNodes((prev) => prev.filter((n) => n !== retained));
+    if (retained) store.setRetained(retained, false);
     showToast(tc().gradeUndone);
   };
 
