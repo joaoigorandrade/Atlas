@@ -108,13 +108,10 @@ export function useSpiral(deps: {
   const {
     graphRef,
     statesRef,
-    setStates,
     setAdherence,
     setLitToday,
     reviewedNodes,
-    setPhasesDone,
     phasesDoneRef,
-    shakyReasonsRef,
     setModalityTally,
     modalityTallyRef,
     setConsumeCache,
@@ -123,9 +120,6 @@ export function useSpiral(deps: {
     modelCacheRef,
     setConsumeProgress,
     consumeProgressRef,
-    setPhaseProgress,
-    phaseProgressRef,
-    setShakyReason,
   } = run;
   const {
     consume,
@@ -151,17 +145,7 @@ export function useSpiral(deps: {
   // The phase ledger — what each node has finished, and the mastery state
   // derived from it. Its own module: every handler below calls into it from
   // inside a `useCallback`, so these have to be stable.
-  const ledger = usePhaseLedger({
-    graphRef,
-    phasesDoneRef,
-    setPhasesDone,
-    shakyReasonsRef,
-    setShakyReason,
-    setStates,
-    setPhaseProgress,
-    phaseProgressRef,
-    warmOne,
-  });
+  const ledger = usePhaseLedger({ ...run, warmOne });
   const { completePhase, markStarted, warmNext, armChallenge, disarmChallenge } = ledger;
 
   // Explain and Perform, one hook each, on the `phaseLedger` precedent.

@@ -4,13 +4,17 @@
 // warming that draft ahead of the click, and drafting the rest behind an open
 // queue so the learner never waits on a model to review what is already due.
 
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import {
+  afterClose,
+  openGapIds,
+  phasePlan,
   RETAIN_DRAFT_NODES,
   reviewableNodes,
   sectionText,
   retainReducer,
   uncoveredNodes,
+  type ConceptNode,
   type RetainContent,
   type ReviewCard,
 } from "@/lib/curriculum";
@@ -50,6 +54,7 @@ export function useRetainDraft(deps: {
     setCards,
     retainContentRef,
     phasesDoneRef,
+    shakyReasonsRef,
   } = run;
   const { setRetain, retainRef } = sessions;
   const { showToast, tc } = toast;
@@ -64,15 +69,26 @@ export function useRetainDraft(deps: {
    * for touched nodes that have no factory card yet (a node carded only by
    * Connect or Drill still needs the card that asks for the node itself).
    * Derived in one place so a warm and the real entry address the same cache
-   * row. `store` overrides the rendered cards while a draft run is filing. */
+   * row. `store` overrides the rendered cards while a draft run is filing;
+   * `passing` plans as if that node's Perform had just passed (`afterClose`). */
   const retainPlan = useCallback(
-    (store: readonly StoredCard[] = cardsRef.current) => {
+    (store: readonly StoredCard[] = cardsRef.current, passing?: ConceptNode) => {
       const budgetMin = Math.min(15, Math.max(5, Math.round(formRef.current.target / 2)));
+      let states = statesRef.current;
+      let done = phasesDoneRef.current;
+      if (passing) {
+        const after = afterClose(phasePlan(passing), done[passing.id] ?? [], "perform", {
+          held: shakyReasonsRef.current[passing.id],
+          gaps: openGapIds(graphRef.current, passing.id).length,
+        });
+        states = { ...states, [passing.id]: after.state };
+        done = { ...done, [passing.id]: after.done };
+      }
       const touched = reviewableNodes(
         graphRef.current.nodes,
-        statesRef.current,
+        states,
         formRef.current.goal,
-        phasesDoneRef.current,
+        done,
       );
       // One draft covers one draft's worth of nodes. Sending every uncovered
       // node asked for more cards than the factory will ever return, so the
@@ -89,7 +105,7 @@ export function useRetainDraft(deps: {
           nodes: uncovered.map((n) => ({
             id: n.id,
             label: n.label,
-            state: statesRef.current[n.id]!,
+            state: states[n.id]!,
             ...(n.summary ? { summary: n.summary } : null),
             // What the reading taught, so each key idea gets its own card.
             takeaways: consumeCacheRef.current[n.id]?.map((c) => c.takeaway),
@@ -101,16 +117,39 @@ export function useRetainDraft(deps: {
         },
       };
     },
-    [cardsRef, formRef, graphRef, statesRef, consumeCacheRef, languageRef, phasesDoneRef],
+    [
+      cardsRef,
+      formRef,
+      graphRef,
+      statesRef,
+      consumeCacheRef,
+      languageRef,
+      phasesDoneRef,
+      shakyReasonsRef,
+    ],
   );
 
-  /** Draft the day's new cards ahead of the click. The result is discarded —
-   *  its point is filling the shared cache so opening Review is a lookup. */
-  const warmRetain = useCallback(() => {
-    const plan = retainPlan();
-    if (plan.uncovered.length === 0) return;
-    warm.warm(plan.key, () => fetchRetain(plan.params, { prefetch: true }));
-  }, [retainPlan, warm]);
+  /** Draft the day's new cards ahead of the click — or, given a node, the ones
+   *  its Perform pass will ask for. The result is discarded: its point is
+   *  filling the shared cache so opening Review is a lookup. */
+  const warmRetain = useCallback(
+    (passing?: ConceptNode) => {
+      const plan = retainPlan(undefined, passing);
+      if (plan.uncovered.length === 0) return;
+      warm.warm(plan.key, () => fetchRetain(plan.params, { prefetch: true }));
+    },
+    [retainPlan, warm],
+  );
+
+  // A Perform pass opens Review on the node's first draft, over half a minute
+  // of writing, and the pass is minutes off when Perform opens — so the draft
+  // starts then. Only with the reading in hand: it is part of the draft's key,
+  // and the pass will have it.
+  const performing = sessions.perform?.nodeId;
+  useEffect(() => {
+    const node = graphRef.current.nodes.find((n) => n.id === performing);
+    if (node && consumeCacheRef.current[node.id]) warmRetain(node);
+  }, [performing, graphRef, consumeCacheRef, warmRetain]);
 
   /** Freshly drafted cards, dealt at the end of the open pass. */
   const dealFresh = useCallback(

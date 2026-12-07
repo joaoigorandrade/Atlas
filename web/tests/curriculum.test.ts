@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  afterClose,
   displayStates,
   freshAdherence,
   markTodayMet,
@@ -330,5 +331,21 @@ describe('ledgerAfter — "I already know this" has to be proven', () => {
   it("credits nothing extra without the challenge, or on any other gate", () => {
     expect(ledgerAfter(plan, [], "perform", false)).toEqual(["perform"]);
     expect(ledgerAfter(plan, [], "explain", true)).toEqual(["explain"]);
+  });
+});
+
+describe("afterClose — what Perform's open plans the card draft for", () => {
+  const prev = ["consume", "explain"] as const;
+
+  it("a pass of Perform clears a held Shaky and goes green", () => {
+    expect(afterClose(LADDER, prev, "perform", { held: "crucible-fail" })).toEqual({
+      done: ["consume", "explain", "perform"],
+      reason: undefined,
+      state: "mastered",
+    });
+  });
+
+  it("an open gap holds it at Learning", () => {
+    expect(afterClose(LADDER, prev, "perform", { gaps: 1 }).state).toBe("learning");
   });
 });

@@ -18,13 +18,12 @@
 import { useCallback, useRef } from "react";
 import { recordAttempt } from "@/lib/attempts";
 import {
+  afterClose,
   heldUntil,
-  ledgerAfter,
   openGapIds,
   phasePlan,
   planGates,
   proofGate,
-  reasonAfter,
   stateFromPlan,
   type ConceptGraph,
   type ConceptNode,
@@ -46,13 +45,15 @@ export function usePhaseLedger(deps: {
   shakyReasonsRef: React.MutableRefObject<Record<string, ShakyReason>>;
   setShakyReason: (id: string, reason: ShakyReason | null) => void;
   setStates: React.Dispatch<React.SetStateAction<StateMap>>;
+  /** Written through as well as set, like `phasesDoneRef`. */
+  statesRef: React.MutableRefObject<StateMap>;
   /** Where a spacing hold is written — the held phase's own slot. */
   setPhaseProgress: React.Dispatch<React.SetStateAction<Record<string, PhaseProgress>>>;
   /** Written through as well as set: a hand-off reads a hold in the same tick. */
   phaseProgressRef: React.MutableRefObject<Record<string, PhaseProgress>>;
   /** Pull the next phase's material forward while the learner is in this one.
-   *  Retain is excluded because it has no per-node generation to pull: it is
-   *  the shared review queue, warmed on its own schedule by `retainPlan`. */
+   *  Retain is excluded: its draft is the shared review queue's, warmed by
+   *  `useRetainDraft` when Perform opens. */
   warmOne: (kind: Exclude<PhaseId, "retain">, node: ConceptNode) => void;
 }) {
   const {
@@ -62,6 +63,7 @@ export function usePhaseLedger(deps: {
     shakyReasonsRef,
     setShakyReason,
     setStates,
+    statesRef,
     setPhaseProgress,
     phaseProgressRef,
     warmOne,
@@ -133,20 +135,33 @@ export function usePhaseLedger(deps: {
           ...(clean ? { clean } : null),
         },
       });
-      const plan = phasePlan(node);
-      const done = ledgerAfter(plan, prev, phase, challenged, clean);
-      // Written through the ref as well as the setter: the handlers below run
-      // several of these in one tick, and each needs to see the last.
+      const held = shakyReasonsRef.current[node.id];
+      const { done, reason, state } = afterClose(phasePlan(node), prev, phase, {
+        challenged,
+        clean,
+        shaky,
+        held,
+        gaps: gapsOf(node.id),
+      });
+      // Written through the refs as well as the setters: the handlers below run
+      // several of these in one tick, and each needs to see the last — as does
+      // the Review a pass opens, which drafts the node's cards as it now stands.
       phasesDoneRef.current = { ...phasesDoneRef.current, [node.id]: done };
       setPhasesDone((p) => ({ ...p, [node.id]: done }));
-      const held = shakyReasonsRef.current[node.id];
-      const reason = reasonAfter(plan, done, phase, shaky, held);
       if (held && !reason) setShakyReason(node.id, null);
-      const state = stateFromPlan(plan, done, { shaky: reason, gaps: gapsOf(node.id) });
+      statesRef.current = { ...statesRef.current, [node.id]: state };
       setStates((p) => ({ ...p, [node.id]: state }));
       return state;
     },
-    [phasesDoneRef, setPhasesDone, shakyReasonsRef, setShakyReason, setStates, gapsOf],
+    [
+      phasesDoneRef,
+      setPhasesDone,
+      shakyReasonsRef,
+      setShakyReason,
+      setStates,
+      statesRef,
+      gapsOf,
+    ],
   );
 
   /**
@@ -197,8 +212,8 @@ export function usePhaseLedger(deps: {
     (node: ConceptNode, phase: PhaseId) => {
       const plan = phasePlan(node);
       const next = plan[plan.indexOf(phase) + 1];
-      // Retain is the shared review queue, warmed on its own schedule by
-      // `retainPlan` — there is no per-node retain generation to pull forward.
+      // Retain's draft is the shared review queue's, not this node's: it is
+      // warmed when Perform opens (`useRetainDraft`).
       if (next && next !== "retain") warmOne(next, node);
     },
     [warmOne],
