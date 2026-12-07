@@ -11,10 +11,11 @@ import {
   sectionText,
   retainReducer,
   uncoveredNodes,
+  type RetainContent,
   type ReviewCard,
 } from "@/lib/curriculum";
 import { toReviewCard, type StoredCard } from "@/lib/fsrs";
-import { fetchRetain } from "@/lib/api";
+import { fetchRetain, fetchStream, retainRequest } from "@/lib/api";
 import { logWarning } from "@/lib/log";
 import type { Language } from "@/lib/i18n";
 import {
@@ -26,6 +27,8 @@ import type { ToastChannel } from "@/components/atlas/useToast";
 import type { RunState } from "@/components/atlas/useRunState";
 import type { SessionState } from "@/components/atlas/useSessionState";
 import type { createWarmQueue } from "@/lib/warm";
+
+type RetainParams = Parameters<typeof retainRequest>[0];
 
 export function useRetainDraft(deps: {
   run: RunState;
@@ -111,7 +114,7 @@ export function useRetainDraft(deps: {
 
   /** Freshly drafted cards, dealt at the end of the open pass. */
   const dealFresh = useCallback(
-    (seeded: StoredCard[]) => {
+    (seeded: StoredCard[], quiet = false) => {
       const cur = retainRef.current;
       const content = retainContentRef.current;
       if (!cur || !content || cur.finished) return;
@@ -124,7 +127,7 @@ export function useRetainDraft(deps: {
           : prev,
       );
       onDealt(cards);
-      showToast(tc().cardsDealt(cards.length));
+      if (!quiet) showToast(tc().cardsDealt(cards.length));
     },
     [languageRef, onDealt, retainContentRef, retainRef, setRetain, showToast, tc],
   );
@@ -165,5 +168,63 @@ export function useRetainDraft(deps: {
     [cardsRef, dealFresh, retainPlan, setCards, topicIdRef, warm],
   );
 
-  return { retainPlan, warmRetain, draftInBackground };
+  /**
+   * The first draft, for a learner with nothing due. One node's deck is over
+   * half a minute of writing, so it streams: `fetch` resolves on the first
+   * card, `ready` opens Review on it, and every later card is filed and dealt
+   * into the pass as it is written. Background drafting waits for the stream
+   * to end — until then its nodes look uncovered and would be drafted twice.
+   */
+  const firstDraft = useCallback(
+    (params: RetainParams, open: (store: StoredCard[]) => boolean) => {
+      const held = cardsRef.current;
+      const now = new Date();
+      const filed: StoredCard[] = [];
+      let opened = false;
+      let streamed = Promise.resolve();
+      const file = (cards: ReviewCard[]) => {
+        const seeded = seedDrafted({ ...params, cards }, held, now, filed.length);
+        filed.push(...seeded);
+        setCards((prev) => withFiled(prev, seeded));
+        if (opened) dealFresh(seeded, true);
+      };
+      const fetch = () =>
+        new Promise<RetainContent>((resolve, reject) => {
+          let seen = false;
+          const card = (c: ReviewCard) => {
+            file([c]);
+            resolve({ budgetMin: params.budgetMin, cards: [] });
+          };
+          streamed = fetchStream({ ...retainRequest(params), stream: true }, (f) => {
+            if (f.partial) return;
+            if (f.p === "cards") {
+              seen = true;
+              card(f.v as ReviewCard);
+            }
+            // A cache hit replays the stored deck alone.
+            else if (f.p === "content" && !seen)
+              (f.v as RetainContent).cards.forEach(card);
+          }).then(() => {});
+          // Past the first card this is a short deck already on screen.
+          streamed.catch((err) => {
+            reject(err);
+            if (filed.length) logWarning("retain_stream_failed", err);
+          });
+        });
+      const ready = (content: RetainContent) => {
+        // Joined a warm of the same draft: the whole deck, at once.
+        if (content.cards.length) file(content.cards);
+        opened = open(withFiled(cardsRef.current, filed));
+        if (opened)
+          void streamed.then(
+            () => draftInBackground(filed),
+            () => {},
+          );
+      };
+      return { fetch, ready };
+    },
+    [cardsRef, dealFresh, draftInBackground, setCards],
+  );
+
+  return { retainPlan, warmRetain, draftInBackground, firstDraft };
 }

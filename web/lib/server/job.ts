@@ -17,8 +17,6 @@ import {
   generatePassage,
   generatePassageStream,
   generatePerform,
-  generateRetain,
-  retainNodes,
   generateSummary,
   judgeChoice,
   judgeChoiceStream,
@@ -35,6 +33,7 @@ import { contentKey, type CacheableKind } from "@/lib/server/contentCache";
 import { examJob } from "./examJob";
 import { cardExplainJob } from "./cardExplainJob";
 import { spineJob } from "./spineJob";
+import { retainJob } from "./retainJob";
 import {
   CAPS,
   badRequest,
@@ -322,19 +321,8 @@ function buildJob(body: GenerateBody): Job {
       );
     }
 
-    case "retain": {
-      const nodes = retainNodes(body.nodes, CAPS.listItems, CAPS.lesson);
-      if (nodes.length === 0) throw badRequest("nodes must list learned nodes");
-      const budgetMin =
-        typeof body.budgetMin === "number" && body.budgetMin >= 3
-          ? Math.min(30, Math.round(body.budgetMin))
-          : 8;
-      // Keyed without `budgetMin` (or `interests`): neither reaches the prompt,
-      // and keying on them paid twice for the same cards.
-      return cacheable("retain", { topic, nodes, language }, async (p) => ({
-        content: await generateRetain({ ...p, budgetMin }),
-      }));
-    }
+    case "retain":
+      return retainJob(body, topic, language);
 
     case "judge": {
       const answer = s(body.answer).slice(0, CAPS.freeText);

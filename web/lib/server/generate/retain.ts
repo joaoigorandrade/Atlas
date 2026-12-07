@@ -2,7 +2,8 @@
 import { arr, fail, filled, languageNote, obj, oneOf, slug, user } from "./common";
 import { RETAIN_DRAFT_NODES, RetainContent, ReviewCard } from "@/lib/curriculum";
 import { Language } from "@/lib/i18n";
-import { generateJson } from "@/lib/server/openrouter";
+import { generateJson, streamJsonObjects } from "@/lib/server/openrouter";
+import type { StreamFrame } from "@/lib/server/stream";
 import { sizeDeck } from "./jev";
 import { logWarning } from "@/lib/log";
 
@@ -72,44 +73,50 @@ export function validateRetain(
 ) {
   return (raw: unknown): RetainContent => {
     const root = obj(raw, "payload");
-    const cards: ReviewCard[] = arr(root.cards, "cards", min, max).map((v, i) => {
-      const c = obj(v, `cards[${i}]`);
-      const node = slug(c.node, `cards[${i}].node`);
-      if (!nodeIds.has(node)) fail(`cards[${i}].node "${node}" is not a learned node id`);
-      const type = oneOf(c.type, CARD_TYPES, `cards[${i}].type`);
-      const hasCloze = Array.isArray(c.cloze) && typeof c.answer === "string";
-      const card: ReviewCard = {
-        id: `r${i + 1}`,
-        type,
-        source: CARD_SOURCE,
-        node,
-        // A cloze card's answer IS its back; models routinely omit `back`
-        // there, and rejecting that blocked the whole Review queue.
-        back: filled(hasCloze ? (c.back ?? c.answer) : c.back, `cards[${i}].back`),
-        fails: true,
-        reExplain: filled(c.reExplain, `cards[${i}].reExplain`),
-      };
-      // The one fact it asks about: cards on the same fact from another
-      // angle are dealt apart (`spreadSiblings`), or one cues the next.
-      if (typeof c.atom === "string" && c.atom.trim())
-        card.atoms = [`${node}:${c.atom.trim().toLowerCase().slice(0, 40)}`];
-      if (hasCloze) {
-        // A blank that ends the sentence leaves nothing after it: the model
-        // writes "…" or "" there, which is a full stop, not a missing part.
-        const cloze = arr(c.cloze, `cards[${i}].cloze`, 2, 2).map((s, j) =>
-          j === 1 && typeof s === "string" && /^[.…\s]*$/.test(s)
-            ? "."
-            : filled(s, `cards[${i}].cloze[${j}]`),
-        );
-        card.cloze = [cloze[0], cloze[1]];
-        card.answer = filled(c.answer, `cards[${i}].answer`);
-      } else {
-        card.front = filled(c.front, `cards[${i}].front`);
-      }
-      return card;
-    });
+    const cards = arr(root.cards, "cards", min, max).map((v, i) =>
+      retainCard(v, i, nodeIds),
+    );
     return { budgetMin, cards };
   };
+}
+
+/** One card, checked on its own — a draft's cards one by one, or a stream's
+ *  as each closes. */
+function retainCard(v: unknown, i: number, nodeIds: Set<string>): ReviewCard {
+  const c = obj(v, `cards[${i}]`);
+  const node = slug(c.node, `cards[${i}].node`);
+  if (!nodeIds.has(node)) fail(`cards[${i}].node "${node}" is not a learned node id`);
+  const type = oneOf(c.type, CARD_TYPES, `cards[${i}].type`);
+  const hasCloze = Array.isArray(c.cloze) && typeof c.answer === "string";
+  const card: ReviewCard = {
+    id: `r${i + 1}`,
+    type,
+    source: CARD_SOURCE,
+    node,
+    // A cloze card's answer IS its back; models routinely omit `back`
+    // there, and rejecting that blocked the whole Review queue.
+    back: filled(hasCloze ? (c.back ?? c.answer) : c.back, `cards[${i}].back`),
+    fails: true,
+    reExplain: filled(c.reExplain, `cards[${i}].reExplain`),
+  };
+  // The one fact it asks about: cards on the same fact from another
+  // angle are dealt apart (`spreadSiblings`), or one cues the next.
+  if (typeof c.atom === "string" && c.atom.trim())
+    card.atoms = [`${node}:${c.atom.trim().toLowerCase().slice(0, 40)}`];
+  if (hasCloze) {
+    // A blank that ends the sentence leaves nothing after it: the model
+    // writes "…" or "" there, which is a full stop, not a missing part.
+    const cloze = arr(c.cloze, `cards[${i}].cloze`, 2, 2).map((s, j) =>
+      j === 1 && typeof s === "string" && /^[.…\s]*$/.test(s)
+        ? "."
+        : filled(s, `cards[${i}].cloze[${j}]`),
+    );
+    card.cloze = [cloze[0], cloze[1]];
+    card.answer = filled(c.answer, `cards[${i}].answer`);
+  } else {
+    card.front = filled(c.front, `cards[${i}].front`);
+  }
+  return card;
 }
 
 /** A draft's nodes as keyed: learned nodes only, each with at most four of its
@@ -199,17 +206,126 @@ export async function generateRetain(params: {
   return { budgetMin, cards: cards.map((c, i) => ({ ...c, id: `r${i + 1}` })) };
 }
 
+/**
+ * `generateRetain`, streamed: every card goes out the moment its object closes
+ * (`cards[i]`), so Review opens on the first one instead of on a whole deck —
+ * one node's deck is thousands of words and over half a minute. The complete
+ * deck follows as `content`, the slot the cache stores, so a streamed draft
+ * and a single-shot one write the same row.
+ *
+ * A node whose stream ends under its floor is topped up by a single-shot draft
+ * told what it already has. A node that still owes cards after streaming some
+ * fails the whole stream: those cards are on screen, but a short deck is never
+ * cached for every learner on the lesson.
+ */
+export async function* generateRetainStream(params: {
+  topic: string;
+  budgetMin: number;
+  nodes: RetainNode[];
+  language?: Language;
+}): AsyncGenerator<StreamFrame> {
+  const { topic, budgetMin, nodes, language = "en" } = params;
+  const sized = await sizeDeck(topic, nodes);
+  const cards: ReviewCard[] = [];
+  for await (const card of merged(
+    nodes.map((n) =>
+      streamNode(
+        topic,
+        budgetMin,
+        n,
+        nodeDeckBand(n.takeaways?.length ?? 1, sized?.[n.id]),
+        language,
+      ),
+    ),
+  )) {
+    const i = cards.push({ ...card, id: `r${cards.length + 1}` }) - 1;
+    yield { p: "cards", i, v: cards[i] };
+  }
+  if (!cards.length) throw new Error("retain: every node failed");
+  yield { p: "content", v: { budgetMin, cards } satisfies RetainContent };
+}
+
+async function* streamNode(
+  topic: string,
+  budgetMin: number,
+  node: RetainNode,
+  band: { min: number; max: number },
+  language: Language,
+): AsyncGenerator<ReviewCard> {
+  const ids = new Set([node.id]);
+  const got: ReviewCard[] = [];
+  try {
+    for await (const card of streamJsonObjects(
+      retainPrompt(topic, node, band, language, []),
+      (v, i) => retainCard(v, i, ids),
+      { label: "retain-stream" },
+    )) {
+      if (got.length >= band.max) break;
+      got.push(card);
+      yield card;
+    }
+  } catch (err) {
+    logWarning("retain_stream_short", err, { topic, node: node.id, got: got.length });
+  }
+  if (got.length >= band.min) return;
+  try {
+    const owed = { min: band.min - got.length, max: band.max - got.length };
+    yield* (await draftCards(topic, budgetMin, node, owed, language, got)).cards;
+  } catch (err) {
+    // Nothing sent for this node: drop it, as `generateRetain` does.
+    if (got.length) throw err;
+    logWarning("retain_node_failed", err, { topic, node: node.id });
+  }
+}
+
+/** Items from several generators, in the order they land. */
+async function* merged<T>(gens: AsyncGenerator<T>[]): AsyncGenerator<T> {
+  const next = (i: number) => gens[i].next().then((r) => ({ r, i }));
+  const pending = new Map(gens.map((_, i) => [i, next(i)]));
+  try {
+    while (pending.size) {
+      const { r, i } = await Promise.race(pending.values());
+      if (r.done) pending.delete(i);
+      else {
+        pending.set(i, next(i));
+        yield r.value;
+      }
+    }
+  } finally {
+    // A sibling that fails after the stream is over has nobody to tell.
+    for (const p of pending.values()) p.catch(() => {});
+  }
+}
+
 function draftCards(
   topic: string,
   budgetMin: number,
   node: RetainNode,
   band: { min: number; max: number },
   language: Language,
+  written: ReviewCard[] = [],
 ): Promise<RetainContent> {
-  const nodes = [node];
   return generateJson(
-    user(
-      `Write the review cards for the topic "${topic}": the spaced-repetition cards that keep these concepts alive for months. Each card will be answered many times, weeks apart, by someone who has not looked at the material since — so a card is a small retrieval task you are designing for that future learner.
+    retainPrompt(topic, node, band, language, written),
+    // The floor is the band's own: a draft asked for 14 that returns 5 goes
+    // back through the corrective retry with the count it owes.
+    validateRetain(budgetMin, new Set([node.id]), band.max, band.min),
+    { label: "retain" },
+  );
+}
+
+/** One node's card prompt. `written` lists cards a stream already sent, so a
+ *  top-up writes the ones still owed rather than those again. */
+function retainPrompt(
+  topic: string,
+  node: RetainNode,
+  band: { min: number; max: number },
+  language: Language,
+  written: ReviewCard[],
+) {
+  const nodes = [node];
+  return user(
+    `Write the review cards for the topic "${topic}": the spaced-repetition cards that keep these concepts alive for months. Each card will be answered many times, weeks apart, by someone who has not looked at the material since — so a card is a small retrieval task you are designing for that future learner.
 
 The concepts in rotation (id: label — state — what it taught):
 ${nodes.map((n) => `- ${n.id}: ${n.label} — ${n.state}${n.takeaways?.length ? `\n${n.takeaways.map((k) => `    · ${k}`).join("\n")}` : n.summary ? ` — ${n.summary.slice(0, 400)}` : ""}${n.reading ? `\n  The reading it taught:\n<<<\n${n.reading}\n>>>` : ""}`).join("\n")}
@@ -259,11 +375,10 @@ Return JSON:
 
 Two filled-in cards from an unrelated concept (reading a 24-hour clock), to show the precision expected — copy their FORM, never their content:
 {"type": "recall", "node": "…", "cloze": ["On a 24-hour clock, an hour past 12 becomes the 12-hour time when you", "from it."], "answer": "subtract 12", "atom": "afternoon hours", "back": "subtract 12", "reExplain": "The 24-hour clock keeps counting after noon instead of starting again at 1. So 13 is one hour past noon. What do you take away from 13 to land back on 1?"}
-{"type": "why", "node": "…", "front": "On a 24-hour clock, why is 00:30 just after midnight rather than just after noon?", "atom": "hour zero", "back": "Because the 24-hour day starts counting at midnight, so hour 00 is the first hour after it.", "reExplain": "Noon is halfway through the count, at 12. Where does a count of 24 hours have to start for 12 to land in the middle?"}${languageNote(language)}`,
-    ),
-    // The floor is the band's own: a draft asked for 14 that returns 5 goes
-    // back through the corrective retry with the count it owes.
-    validateRetain(budgetMin, new Set(nodes.map((n) => n.id)), band.max, band.min),
-    { label: "retain" },
+{"type": "why", "node": "…", "front": "On a 24-hour clock, why is 00:30 just after midnight rather than just after noon?", "atom": "hour zero", "back": "Because the 24-hour day starts counting at midnight, so hour 00 is the first hour after it.", "reExplain": "Noon is halfway through the count, at 12. Where does a count of 24 hours have to start for 12 to land in the middle?"}${
+      written.length
+        ? `\n\nThese cards are already written. Write ${band.min}-${band.max} MORE that ask what they do not — never one of these again:\n${written.map((c) => `- ${c.front ?? c.cloze?.join(" ___ ")}`).join("\n")}`
+        : ""
+    }${languageNote(language)}`,
   );
 }

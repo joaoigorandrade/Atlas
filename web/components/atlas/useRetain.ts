@@ -26,10 +26,9 @@ import {
   type StoredCard,
 } from "@/lib/fsrs";
 import { forecastRows, hasReviewWork, retainContentFromStore } from "@/lib/fsrsQueue";
-import { fetchJudgeRecall, fetchRetain } from "@/lib/api";
+import { fetchJudgeRecall } from "@/lib/api";
 import type { Language } from "@/lib/i18n";
 import { createGradeSync, type GradeSync } from "@/components/atlas/gradeSync";
-import { seedDrafted, withFiled } from "@/components/atlas/retainDraft";
 import { useRetainDraft } from "@/components/atlas/useRetainDraft";
 import { useRetainUndo, type UndoEntry } from "@/components/atlas/useRetainUndo";
 import type { Screen } from "@/components/atlas/screen";
@@ -117,7 +116,7 @@ export function useRetain(deps: {
       setUndo(null);
   };
 
-  const { retainPlan, warmRetain, draftInBackground } = useRetainDraft({
+  const { retainPlan, warmRetain, draftInBackground, firstDraft } = useRetainDraft({
     run,
     sessions,
     warm,
@@ -165,17 +164,8 @@ export function useRetain(deps: {
       return;
     }
     // Nothing due yet: the first draft is what there is to review.
-    generate(
-      key,
-      tc().kickerRetain,
-      tc().draftingCards,
-      () => fetchRetain(params),
-      (content) => {
-        const seeded = seedDrafted(content, cardsRef.current);
-        setCards((prev) => withFiled(prev, seeded));
-        if (openFrom(withFiled(cardsRef.current, seeded))) void draftInBackground(seeded);
-      },
-    );
+    const draft = firstDraft(params, openFrom);
+    generate(key, tc().kickerRetain, tc().draftingCards, draft.fetch, draft.ready);
   }, [
     languageRef,
     tc,
@@ -184,10 +174,10 @@ export function useRetain(deps: {
     showToast,
     setRetain,
     cardsRef,
-    setCards,
     setRetainContent,
     setScreen,
     draftInBackground,
+    firstDraft,
     setUndo,
   ]);
 

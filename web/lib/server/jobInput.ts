@@ -100,6 +100,9 @@ export interface GenerateBody {
   spines?: Record<string, SpineItem[]>;
   nodes?: Array<{ id: string; label: string; state: string }>;
   budgetMin?: number;
+  /** The caller reads NDJSON frames. Only kinds the phone also reads whole
+   *  (retain) look at it; never a key input. */
+  stream?: boolean;
   // diagnosticQuestion fields (`difficulty` is the exam's too)
   difficulty?: string;
   /** exam: how many questions the paper has (`EXAM_SIZES`). */

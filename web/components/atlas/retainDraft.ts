@@ -20,6 +20,8 @@ export function seedDrafted(
   content: RetainContent,
   held: readonly StoredCard[],
   now: Date = new Date(),
+  /** Cards this draft already filed: a streamed draft files one at a time. */
+  from = 0,
 ): StoredCard[] {
   const covered = new Set(held.filter(isFactoryCard).map((c) => c.nodeId));
   const stamp = now.getTime();
@@ -28,7 +30,7 @@ export function seedDrafted(
     .map((c, i) =>
       newStoredCard(
         {
-          id: `${c.node}-retain-${stamp}-${i}`,
+          id: `${c.node}-retain-${stamp}-${from + i}`,
           nodeId: c.node,
           type: c.type,
           source: c.source,
