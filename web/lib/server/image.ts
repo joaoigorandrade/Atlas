@@ -18,7 +18,7 @@ import {
 
 /** The image model, or null when switched off (`OPENROUTER_IMAGE_MODEL=off`). */
 export function imageModel(): string | null {
-  const m = process.env.OPENROUTER_IMAGE_MODEL || "microsoft/mai-image-2.7-flash";
+  const m = process.env.OPENROUTER_IMAGE_MODEL || "meta/muse-image-2";
   return m === "off" ? null : m;
 }
 
