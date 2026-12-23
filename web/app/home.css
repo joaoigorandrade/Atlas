@@ -1,2 +1,101 @@
 /* Welcome, dashboard, continents, profile, settings, login.
    Rules only a pseudo-class, a keyframe or a media query can express. */
+
+/* The welcome's field is a box holding a textarea and a footer: the ring goes
+   round the box, wherever in it the focus is typing. */
+.at-composer {
+  transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.at-composer:has(textarea:focus) {
+  outline: 2px solid color-mix(in srgb, var(--at-accent) 60%, transparent);
+  outline-offset: -1px;
+}
+
+/* A starting point under the field. */
+.at-idea:hover {
+  color: var(--at-ink);
+  border-color: color-mix(in srgb, var(--at-ink) 34%, transparent);
+}
+
+/* A row in a plate: the whole width answers, and its arrow leans that way. */
+.at-row:hover:not(:disabled) {
+  background: rgba(var(--ink), 0.032);
+}
+.at-row > .at-row-arrow {
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.at-row:hover > .at-row-arrow {
+  transform: translateX(3px);
+}
+/* Rows are cut from one plate: the ring has to sit inside the cut. */
+.at-row:focus-visible {
+  outline-offset: -3px;
+}
+
+/* A drawn tick for a native checkbox. */
+.at-check {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  display: grid;
+  place-content: center;
+  border: 1px solid color-mix(in srgb, var(--at-ink) 34%, transparent);
+  border-radius: 4px;
+  background: var(--at-field);
+  cursor: pointer;
+}
+.at-check::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  margin-top: -2px;
+  border: solid var(--at-accent-ink);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+  opacity: 0;
+}
+.at-check:checked {
+  background: var(--at-accent);
+  border-color: var(--at-accent);
+}
+.at-check:checked::after {
+  opacity: 1;
+}
+
+/* The profile's figures: a rule between, two and two on a phone. */
+.at-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.at-figures > * + * {
+  border-left: 1px solid var(--at-hairline);
+}
+@media (max-width: 599px) {
+  .at-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .at-figures > :nth-child(odd) {
+    border-left: none;
+  }
+  .at-figures > :nth-child(n + 3) {
+    border-top: 1px solid var(--at-hairline);
+  }
+  /* A setting's control drops under its words. */
+  .at-setting {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+  .at-setting > [role="group"] {
+    align-self: flex-start;
+  }
+}
+
+/* The hero's chart stands beside the words while there is room for both. */
+@media (max-width: 860px) {
+  .at-hero-chart {
+    display: none;
+  }
+}

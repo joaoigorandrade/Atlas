@@ -3,15 +3,16 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { InkDots } from "@/components/Pending";
-import { CompassRose } from "@/components/ui/Ornaments";
-import { color, font, kicker } from "@/lib/theme";
+import Bookplate from "@/components/onboarding/Bookplate";
 import Button from "@/components/ui/Button";
+import { fieldStyle } from "@/components/ui/field";
+import { color, kicker, radius, type } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 import { forgetTab } from "@/lib/landing";
 
 const STRINGS = {
   en: {
-    kicker: "Atlas · learn anything, deeply",
+    kicker: "Atlas · learn anything",
     linkError:
       "That confirmation link expired or was already used — sign in again below.",
     confirmUnavailable:
@@ -19,16 +20,19 @@ const STRINGS = {
     enterEmail: "Enter the email for your account.",
     passwordMin: "Password must be at least 6 characters.",
     accountExists: "There's already an account with this email — sign in instead.",
-    signInTitle: "Sign in to your map",
-    signUpTitle: "Create your account",
-    subtitleBase: "Your map, streak, and progress live in your account",
-    subtitleSignin: " — sign in with your email and password.",
-    subtitleSignup: " — pick an email and password to get started.",
+    signInTitle: "Open your atlas",
+    signUpTitle: "Start your atlas",
+    signInSubtitle: "Your maps, your streak and your progress are where you left them.",
+    signUpSubtitle: "Your maps, your streak and your progress will live here.",
+    badCredentials: "That email and password don't match an account.",
+    unconfirmed: "Confirm your email first. The link is in your inbox.",
+    tooMany: "Too many tries at once. Wait a minute and try again.",
+    email: "Email",
+    password: "Password",
     confirmEmailTitle: "Confirm your email",
     confirmEmailBody: (email: string) =>
       `We sent a confirmation link to ${email}. Open it to activate your account, then come back and sign in.`,
     emailPlaceholder: "you@example.com",
-    passwordPlaceholder: "Password",
     signingIn: "Signing in",
     creatingAccount: "Creating account",
     signIn: "Sign in →",
@@ -39,7 +43,7 @@ const STRINGS = {
     signInLink: "Sign in",
   },
   "pt-BR": {
-    kicker: "Atlas · aprenda qualquer coisa, a fundo",
+    kicker: "Atlas · aprenda de tudo",
     linkError:
       "Esse link de confirmação expirou ou já foi usado — entre novamente abaixo.",
     confirmUnavailable:
@@ -47,16 +51,19 @@ const STRINGS = {
     enterEmail: "Digite o e-mail da sua conta.",
     passwordMin: "A senha precisa ter pelo menos 6 caracteres.",
     accountExists: "Já existe uma conta com esse e-mail — entre por ela.",
-    signInTitle: "Entre no seu mapa",
-    signUpTitle: "Crie sua conta",
-    subtitleBase: "Seu mapa, sequência e progresso ficam na sua conta",
-    subtitleSignin: " — entre com seu e-mail e senha.",
-    subtitleSignup: " — escolha um e-mail e senha para começar.",
+    signInTitle: "Abra seu atlas",
+    signUpTitle: "Comece seu atlas",
+    signInSubtitle: "Seus mapas, sua sequência e seu progresso estão onde você deixou.",
+    signUpSubtitle: "Seus mapas, sua sequência e seu progresso vão morar aqui.",
+    badCredentials: "Esse e-mail e senha não correspondem a uma conta.",
+    unconfirmed: "Confirme seu e-mail primeiro. O link está na sua caixa de entrada.",
+    tooMany: "Tentativas demais de uma vez. Espere um minuto e tente de novo.",
+    email: "E-mail",
+    password: "Senha",
     confirmEmailTitle: "Confirme seu e-mail",
     confirmEmailBody: (email: string) =>
       `Enviamos um link de confirmação para ${email}. Abra-o para ativar sua conta e depois volte para entrar.`,
     emailPlaceholder: "voce@exemplo.com",
-    passwordPlaceholder: "Senha",
     signingIn: "Entrando",
     creatingAccount: "Criando conta",
     signIn: "Entrar →",
@@ -101,6 +108,17 @@ export default function LoginScreen({ notice }: LoginScreenProps) {
   const [message, setMessage] = useState<string | null>(null);
   const shownMessage = message ?? noticeText;
 
+  /** GoTrue answers in English whatever the learner reads; the ones a person
+   *  meets have a line of their own, by code. */
+  const explain = (error: { code?: string; message: string }) =>
+    error.code === "invalid_credentials"
+      ? t.badCredentials
+      : error.code === "email_not_confirmed"
+        ? t.unconfirmed
+        : error.code?.startsWith("over_")
+          ? t.tooMany
+          : error.message;
+
   const submit = () => {
     const address = email.trim();
     if (!address || !address.includes("@")) {
@@ -124,7 +142,7 @@ export default function LoginScreen({ notice }: LoginScreenProps) {
         .then(({ error }) => {
           if (error) {
             setStatus("error");
-            setMessage(error.message);
+            setMessage(explain(error));
           } else {
             // Full navigation so middleware sees the fresh session cookies.
             forgetTab();
@@ -143,7 +161,7 @@ export default function LoginScreen({ notice }: LoginScreenProps) {
         .then(({ data, error }) => {
           if (error) {
             setStatus("error");
-            setMessage(error.message);
+            setMessage(explain(error));
           } else if (data.user?.identities?.length === 0) {
             // GoTrue's answer for an address that already has an account: a
             // fake 200 and no email, so "we sent a link" would be a lie.
@@ -172,203 +190,155 @@ export default function LoginScreen({ notice }: LoginScreenProps) {
   const working = status === "working";
 
   return (
-    // The atlas's cover opened: marbled endpapers under a torn-edged leaf.
-    <div
-      className="at-endpaper"
-      style={{ position: "absolute", inset: 0, overflowY: "auto", padding: "90px 24px" }}
+    <Bookplate
+      width={480}
+      kicker={t.kicker}
+      title={mode === "signin" ? t.signInTitle : t.signUpTitle}
     >
       <div
-        className="at-deckle"
         style={{
-          maxWidth: 520,
-          margin: "0 auto",
-          padding: "48px 56px 56px",
-          background: `url(/paper-grain.png) 0 0 / 256px, ${color.card}`,
-          boxShadow: "0 30px 60px rgba(10,8,6,0.45), 0 2px 0 rgba(10,8,6,0.2)",
-          animation: "fadeUp 0.6s both",
+          ...type.body,
+          textAlign: "center",
+          textWrap: "balance",
+          color: color.inkMuted,
+          margin: "-16px 0 28px",
         }}
       >
-        <CompassRose size={38} />
-        <div style={{ ...kicker(12, "0.2em"), margin: "14px 0 12px" }}>{t.kicker}</div>
-        <h1
-          style={{
-            fontFamily: font.display,
-            fontWeight: 400,
-            fontSize: 42,
-            lineHeight: 1.08,
-            margin: "0 0 14px",
+        {mode === "signin" ? t.signInSubtitle : t.signUpSubtitle}
+      </div>
+
+      {status === "sent" ? (
+        <div role="status" style={{ ...noteStyle, ...sentStyle }}>
+          <div style={{ ...type.heading, marginBottom: 4 }}>{t.confirmEmailTitle}</div>
+          {t.confirmEmailBody(email.trim())}
+        </div>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
           }}
         >
-          {mode === "signin" ? t.signInTitle : t.signUpTitle}
-        </h1>
-        <div style={{ fontSize: 14.5, color: color.inkMuted, marginBottom: 36 }}>
-          {t.subtitleBase}
-          {mode === "signin" ? t.subtitleSignin : t.subtitleSignup}
-        </div>
+          <label style={labelStyle}>
+            {t.email}
+            <input
+              className="at-field"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={t.emailPlaceholder}
+              type="email"
+              name="email"
+              autoComplete="username"
+              autoFocus
+              style={inputStyle}
+            />
+          </label>
+          <label style={labelStyle}>
+            {t.password}
+            <input
+              className="at-field"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              type="password"
+              name="password"
+              autoComplete={mode === "signin" ? "current-password" : "new-password"}
+              style={inputStyle}
+            />
+          </label>
 
-        {status === "sent" ? (
+          {shownMessage && (
+            <div role="alert" style={{ ...noteStyle, marginBottom: 18 }}>
+              {shownMessage}
+            </div>
+          )}
+
+          <Button
+            type="submit"
+            aria-busy={working}
+            onClick={working ? (e) => e.preventDefault() : undefined}
+            style={{
+              marginTop: 6,
+              cursor: working ? "default" : "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 10,
+            }}
+          >
+            {working ? (
+              <>
+                {mode === "signin" ? t.signingIn : t.creatingAccount}
+                <InkDots size={4} tone={color.accentInk} />
+              </>
+            ) : mode === "signin" ? (
+              t.signIn
+            ) : (
+              t.createAccount
+            )}
+          </Button>
+
           <div
             style={{
-              background: color.successBg,
-              border: "1px solid rgba(var(--accent),.22)",
-              borderRadius: 3,
-              padding: "22px 20px",
-              fontSize: 15,
-              color: color.accent,
-              lineHeight: 1.5,
+              ...type.note,
+              marginTop: 20,
+              color: color.inkMuted,
+              textAlign: "center",
             }}
           >
-            <div style={{ fontWeight: 600, marginBottom: 4 }}>{t.confirmEmailTitle}</div>
-            {t.confirmEmailBody(email.trim())}
+            {mode === "signin" ? t.newToAtlas : t.alreadyHaveAccount}{" "}
+            <button
+              className="at-press"
+              type="button"
+              onClick={() => switchMode(mode === "signin" ? "signup" : "signin")}
+              style={linkStyle}
+            >
+              {mode === "signin" ? t.createAnAccount : t.signInLink}
+            </button>
           </div>
-        ) : (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              submit();
-            }}
-          >
-            <div
-              style={{
-                background: color.card,
-                border: `1px solid ${color.hairlineStrong}`,
-                borderRadius: 3,
-                padding: 6,
-                marginBottom: 12,
-                boxShadow: "0 4px 18px rgba(var(--shade),.05)",
-              }}
-            >
-              <input
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={t.emailPlaceholder}
-                type="email"
-                name="email"
-                autoComplete="username"
-                autoFocus
-                style={inputStyle}
-              />
-            </div>
-            <div
-              style={{
-                background: color.card,
-                border: `1px solid ${color.hairlineStrong}`,
-                borderRadius: 3,
-                padding: 6,
-                marginBottom: 14,
-                boxShadow: "0 4px 18px rgba(var(--shade),.05)",
-              }}
-            >
-              <input
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={t.passwordPlaceholder}
-                type="password"
-                name="password"
-                autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                style={inputStyle}
-              />
-            </div>
-            <Button
-              type="submit"
-              disabled={working}
-              style={{
-                cursor: working ? "default" : "pointer",
-                opacity: working ? 0.7 : 1,
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 10,
-              }}
-            >
-              {working ? (
-                <>
-                  {mode === "signin" ? t.signingIn : t.creatingAccount}
-                  <InkDots size={4} tone={color.accentInk} />
-                </>
-              ) : mode === "signin" ? (
-                t.signIn
-              ) : (
-                t.createAccount
-              )}
-            </Button>
-
-            <div
-              style={{
-                marginTop: 20,
-                fontSize: 14,
-                color: color.inkMuted,
-                textAlign: "center",
-              }}
-            >
-              {mode === "signin" ? (
-                <>
-                  {t.newToAtlas}{" "}
-                  <button
-                    className="at-press"
-                    type="button"
-                    onClick={() => switchMode("signup")}
-                    style={linkStyle}
-                  >
-                    {t.createAnAccount}
-                  </button>
-                </>
-              ) : (
-                <>
-                  {t.alreadyHaveAccount}{" "}
-                  <button
-                    className="at-press"
-                    type="button"
-                    onClick={() => switchMode("signin")}
-                    style={linkStyle}
-                  >
-                    {t.signInLink}
-                  </button>
-                </>
-              )}
-            </div>
-          </form>
-        )}
-
-        {shownMessage && status !== "sent" && (
-          <div
-            style={{
-              marginTop: 16,
-              fontSize: 13.5,
-              color: color.amberInk,
-              background: color.amberBg,
-              border: "1px solid rgba(var(--amber-ink),.2)",
-              borderRadius: 3,
-              padding: "10px 14px",
-            }}
-          >
-            {shownMessage}
-          </div>
-        )}
-      </div>
-    </div>
+        </form>
+      )}
+    </Bookplate>
   );
 }
 
+const labelStyle = {
+  ...kicker(12, "0.08em", color.inkMuted),
+  display: "block",
+  marginBottom: 16,
+} as const;
+
+// The label's capitals are inherited; what is typed into it is not.
 const inputStyle = {
-  width: "100%",
-  border: "none",
-  background: "transparent",
-  fontFamily: font.serif,
-  fontSize: 20,
-  color: color.ink,
-  padding: "14px 16px",
-  outline: "none",
+  ...fieldStyle,
+  marginTop: 6,
+  letterSpacing: 0,
+  textTransform: "none",
+} as const;
+
+const noteStyle = {
+  ...type.note,
+  color: color.amberInk,
+  background: color.amberBg,
+  border: "1px solid rgba(var(--amber-ink),.2)",
+  borderRadius: radius.control,
+  padding: "11px 15px",
+} as const;
+
+const sentStyle = {
+  color: color.accent,
+  background: color.successBg,
+  border: "1px solid rgba(var(--accent),.22)",
+  padding: "18px 20px",
 } as const;
 
 const linkStyle = {
   border: "none",
   background: "transparent",
   padding: 0,
-  fontSize: 14,
-  fontWeight: 600,
+  fontSize: "inherit",
   color: color.accent,
   cursor: "pointer",
   textDecoration: "underline",
-  textUnderlineOffset: 2,
+  textDecorationThickness: 1,
+  textUnderlineOffset: 3,
 } as const;

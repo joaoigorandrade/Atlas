@@ -7,15 +7,8 @@ export const STRINGS = {
   en: {
     dayStreak: (n: number) => (n === 1 ? "day streak" : "day streak"),
     profile: "Profile",
-    // An empty frontier means mastered only when the map is at 100%.
-    intro: (n: number, mastered: boolean) =>
-      n > 0
-        ? `You're on the frontier of ${n} concept${n === 1 ? "" : "s"}. Pick up where you left off.`
-        : mastered
-          ? "Your map is fully mastered. Keep the memories fresh with review."
-          : "Every concept on your map is under way. Pick one back up from the map.",
     todaysReview: "Today’s review",
-    queueClear: "Queue clear ✓",
+    queueClear: "All reviewed for today",
     cardsDue: (n: number) => (n === 1 ? "card due" : "cards due"),
     // `fresh` concepts wait on a first review: "nothing" would contradict the body.
     nothingDueYet: (fresh = 0) =>
@@ -23,10 +16,9 @@ export const STRINGS = {
         ? `${fresh} concept${fresh === 1 ? "" : "s"} awaiting a first review`
         : "Nothing due yet",
     startReview: "Review →",
-    yourFrontier: "Your frontier",
+    yourFrontier: "Next on your map",
     allCaughtUp: "All caught up",
-    frontierBody: (subject: string) =>
-      `The next concept you're ready to learn in ${subject}.`,
+    frontierBody: (subject: string) => `You're ready for this one in ${subject}.`,
     frontierDoneBody: (subject: string) =>
       `Every concept in ${subject} is learned or under way.`,
     openMap: "Open the map →",
@@ -38,10 +30,8 @@ export const STRINGS = {
     newMap: "+ New map",
     mapsFailed: "Couldn’t load your maps — they’re safe, this is just the list.",
     mapsRetry: "Try again",
-    mapStatus: (pct: number) =>
-      pct >= 100 ? "Complete" : pct > 0 ? "In progress" : "Just started",
+    mapComplete: "Complete",
     masteredPct: (pct: number) => `${pct}% mastered`,
-    onFrontier: (n: number) => `${n} on frontier`,
     exclude: "Exclude this topic",
     excludeKicker: "Exclude topic",
     excludeAsk: (subject: string) => `Exclude “${subject}”?`,
@@ -53,14 +43,8 @@ export const STRINGS = {
   "pt-BR": {
     dayStreak: (n: number) => (n === 1 ? "dia de sequência" : "dias de sequência"),
     profile: "Perfil",
-    intro: (n: number, mastered: boolean) =>
-      n > 0
-        ? `Você está na fronteira de ${n} conceito${n === 1 ? "" : "s"}. Continue de onde parou.`
-        : mastered
-          ? "Seu mapa está totalmente dominado. Mantenha as memórias frescas com revisão."
-          : "Todo conceito do seu mapa está em andamento. Retome um deles pelo mapa.",
     todaysReview: "Revisão de hoje",
-    queueClear: "Fila limpa ✓",
+    queueClear: "Tudo revisado por hoje",
     cardsDue: (n: number) => (n === 1 ? "cartão pendente" : "cartões pendentes"),
     nothingDueYet: (fresh = 0) =>
       fresh
@@ -69,10 +53,10 @@ export const STRINGS = {
           : `${fresh} conceitos aguardam a primeira revisão`
         : "Nada pendente ainda",
     startReview: "Revisar →",
-    yourFrontier: "Sua fronteira",
+    yourFrontier: "A seguir no seu mapa",
     allCaughtUp: "Tudo em dia",
     frontierBody: (subject: string) =>
-      `O próximo conceito que você está pronto para aprender em ${subject}.`,
+      `Você já está pronto para este conceito em ${subject}.`,
     frontierDoneBody: (subject: string) =>
       `Todo conceito em ${subject} já foi aprendido ou está em andamento.`,
     openMap: "Abrir o mapa →",
@@ -84,10 +68,8 @@ export const STRINGS = {
     mapsFailed:
       "Não deu para carregar seus mapas — eles estão seguros, isto é só a lista.",
     mapsRetry: "Tentar de novo",
-    mapStatus: (pct: number) =>
-      pct >= 100 ? "Completo" : pct > 0 ? "Em andamento" : "Recém-iniciado",
+    mapComplete: "Completo",
     masteredPct: (pct: number) => `${pct}% dominado`,
-    onFrontier: (n: number) => `${n} na fronteira`,
     exclude: "Excluir este tópico",
     excludeKicker: "Excluir tópico",
     excludeAsk: (subject: string) => `Excluir “${subject}”?`,

@@ -1,32 +1,31 @@
 "use client";
 
-import { pressable } from "@/components/ui/Button";
 import Masthead from "@/components/ui/Masthead";
-import { color, font, small } from "@/lib/theme";
+import { plateStyle } from "@/components/ui/Plate";
+import { Go, Group } from "@/components/settings/Rows";
+import { color, figures, font, measure, type } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 
 const STRINGS = {
   en: {
     home: "← Home",
     profile: "Profile",
-    editProfile: "Edit profile",
-    learningProfile: "Learning profile",
-    currentlyLearningFor: "Currently learning for",
-    interestsLabel: "Interests — used for analogies & examples",
+    mapSize: (concepts: string) => `Of this map’s ${concepts}`,
+    interests: "Interests",
+    interestsEmpty: "None yet. Name a few and your examples will draw on them.",
     preferences: "Preferences & notifications",
-    preferencesHint: "Daily target, reminders, voice, scaffolding",
+    preferencesHint: "Daily target, reminder, language, voice",
     reviewSchedule: "Review schedule",
     signOut: "Sign out",
   },
   "pt-BR": {
     home: "← Início",
     profile: "Perfil",
-    editProfile: "Editar perfil",
-    learningProfile: "Perfil de aprendizado",
-    currentlyLearningFor: "Aprendendo atualmente para",
-    interestsLabel: "Interesses — usados para analogias e exemplos",
+    mapSize: (concepts: string) => `Dos ${concepts} deste mapa`,
+    interests: "Interesses",
+    interestsEmpty: "Nenhum ainda. Diga alguns e seus exemplos vão partir deles.",
     preferences: "Preferências e notificações",
-    preferencesHint: "Meta diária, lembretes, voz, andaimes de apoio",
+    preferencesHint: "Meta diária, lembrete, idioma, voz",
     reviewSchedule: "Cronograma de revisão",
     signOut: "Sair",
   },
@@ -48,7 +47,7 @@ interface ProfileScreenProps {
   initials: string;
   /** The four headline stats — streak, mastered, frontier, mastery. */
   stats: ProfileStat[];
-  /** What the learner is working toward — the goal label. */
+  /** How many concepts the open map holds, in words ("4 concepts"). */
   goalLabel: string;
   /** Interests used for analogies & examples, one chip each. */
   interests: string[];
@@ -59,14 +58,6 @@ interface ProfileScreenProps {
   onSettings: () => void;
   onSignOut: () => void;
 }
-
-const rowStyle = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  padding: "18px 24px",
-  cursor: "pointer",
-} as const;
 
 export default function ProfileScreen({
   name,
@@ -94,243 +85,92 @@ export default function ProfileScreen({
         overflow: "hidden",
       }}
     >
-      <Masthead back={t.home} onBack={onHome} kicker={t.profile} accent={color.accent} />
+      <Masthead back={t.home} onBack={onHome} kicker={t.profile} />
 
       <div className="at-stagger-page" style={{ flex: 1, overflowY: "auto" }}>
         <div
           style={{
-            maxWidth: 760,
+            maxWidth: measure + 80,
             margin: "0 auto",
-            padding: "48px clamp(16px, 5vw, 40px) 80px",
+            padding: "clamp(28px, 6vh, 52px) clamp(16px, 5vw, 40px) 90px",
           }}
         >
           <div
             style={{
               display: "flex",
-              flexWrap: "wrap",
               alignItems: "center",
-              gap: 22,
-              marginBottom: 40,
+              gap: 20,
+              marginBottom: 32,
             }}
           >
             <div
+              aria-hidden
               style={{
-                width: 78,
-                height: 78,
+                width: 68,
+                height: 68,
                 borderRadius: "50%",
-                background: color.ink,
-                color: color.card,
+                // The avatar as a struck medal: a rule, and a hairline inside.
+                border: `1px solid ${color.ink}`,
+                boxShadow: `inset 0 0 0 4px ${color.card}, inset 0 0 0 5px ${color.hairlineStrong}`,
+                background: color.card,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontFamily: font.mono,
-                fontSize: 26,
-                fontWeight: 600,
+                fontFamily: font.caps,
+                fontSize: 22,
+                letterSpacing: "0.04em",
                 flex: "0 0 auto",
               }}
             >
               {initials}
             </div>
-            <div style={{ flex: 1 }}>
-              <h1
-                style={{
-                  fontFamily: font.display,
-                  fontWeight: 400,
-                  fontSize: 30,
-                  margin: "0 0 5px",
-                }}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <h1 style={{ ...type.title, fontWeight: 400, margin: 0 }}>{name}</h1>
+              <div
+                style={{ ...type.note, color: color.inkMuted, overflowWrap: "anywhere" }}
               >
-                {name}
-              </h1>
-              <div style={{ fontSize: 14, color: color.inkMuted }}>{userEmail}</div>
+                {userEmail}
+              </div>
             </div>
-            <button
-              className="at-press"
-              onClick={onSettings}
-              style={{
-                flex: "0 0 auto",
-                padding: "11px 18px",
-                background: color.card,
-                border: `1px solid ${color.hairlineStrong}`,
-                borderRadius: 3,
-                fontSize: 14,
-                fontFamily: font.caps,
-                letterSpacing: "0.04em",
-                color: color.ink,
-                cursor: "pointer",
-              }}
-            >
-              {t.editProfile}
-            </button>
           </div>
 
           <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
-              gap: 14,
-              marginBottom: 40,
-            }}
+            className="at-figures"
+            style={{ ...plateStyle, overflow: "hidden", marginBottom: 32 }}
           >
-            {stats.map((s) => (
-              <div
-                key={s.label}
-                style={{
-                  background: color.card,
-                  border: `1px solid ${color.hairlineStrong}`,
-                  borderRadius: 3,
-                  padding: 20,
-                }}
-              >
+            {stats.map((s, i) => (
+              <div key={s.label} style={{ padding: "20px 22px 18px" }}>
                 <div
                   style={{
-                    fontFamily: font.serif,
-                    fontSize: 26,
+                    ...figures,
+                    fontSize: 34,
                     lineHeight: 1,
-                    color: s.accent ? color.amberInk : color.ink,
+                    letterSpacing: "-0.01em",
+                    color: s.accent && s.value !== "0" ? color.gilt : color.ink,
                   }}
                 >
                   {s.value}
                 </div>
-                <div
-                  style={{
-                    fontSize: 12.5,
-                    color: color.inkFaint,
-                    marginTop: 6,
-                  }}
-                >
-                  {s.label}
+                <div style={{ ...type.note, color: color.inkMuted, marginTop: 7 }}>
+                  {/* The last figure is a share of the open map: say of what. */}
+                  {i === stats.length - 1 ? t.mapSize(goalLabel) : s.label}
                 </div>
               </div>
             ))}
           </div>
 
-          <div
-            style={{
-              background: color.card,
-              border: `1px solid ${color.hairlineStrong}`,
-              borderRadius: 3,
-              padding: 26,
-              marginBottom: 16,
-            }}
-          >
-            <div
-              style={{
-                fontFamily: font.mono,
-                fontSize: small(10),
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-                color: color.inkFaint,
-                marginBottom: 16,
-              }}
-            >
-              {t.learningProfile}
-            </div>
-            <div
-              style={{
-                fontSize: 13.5,
-                color: color.inkMuted,
-                marginBottom: 6,
-              }}
-            >
-              {t.currentlyLearningFor}
-            </div>
-            <div
-              style={{
-                fontFamily: font.serif,
-                fontSize: 20,
-                marginBottom: 22,
-              }}
-            >
-              {goalLabel}
-            </div>
-            {interests.length > 0 && (
-              <>
-                <div
-                  style={{
-                    fontSize: 13.5,
-                    color: color.inkMuted,
-                    marginBottom: 11,
-                  }}
-                >
-                  {t.interestsLabel}
-                </div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 9 }}>
-                  {interests.map((c) => (
-                    <span
-                      key={c}
-                      style={{
-                        padding: "7px 14px",
-                        background: color.accentBg,
-                        border: "1px solid rgba(var(--accent),.22)",
-                        borderRadius: 20,
-                        fontSize: 13.5,
-                        color: color.accent,
-                      }}
-                    >
-                      {c}
-                    </span>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-
-          <div
-            style={{
-              background: color.card,
-              border: `1px solid ${color.hairlineStrong}`,
-              borderRadius: 3,
-              overflow: "hidden",
-            }}
-          >
-            <div
-              {...pressable(onSettings)}
-              style={{
-                ...rowStyle,
-                borderBottom: `1px solid ${color.hairline}`,
-              }}
-            >
-              <div>
-                <div style={{ fontSize: 15 }}>{t.preferences}</div>
-                <div
-                  style={{
-                    fontSize: 13,
-                    color: color.inkFaint,
-                    marginTop: 2,
-                  }}
-                >
-                  {t.preferencesHint}
-                </div>
-              </div>
-              <span style={{ color: color.inkGhost }}>&rarr;</span>
-            </div>
-            <div
-              {...pressable(onReview)}
-              style={{
-                ...rowStyle,
-                borderBottom: `1px solid ${color.hairline}`,
-              }}
-            >
-              <div>
-                <div style={{ fontSize: 15 }}>{t.reviewSchedule}</div>
-                <div
-                  style={{
-                    fontSize: 13,
-                    color: color.inkFaint,
-                    marginTop: 2,
-                  }}
-                >
-                  {reviewSummary}
-                </div>
-              </div>
-              <span style={{ color: color.inkGhost }}>&rarr;</span>
-            </div>
-            <div className="at-press at-tint" {...pressable(onSignOut)} style={rowStyle}>
-              <div style={{ fontSize: 15, color: color.stateGap }}>{t.signOut}</div>
-              <span style={{ color: color.stateGap }}>&rarr;</span>
-            </div>
-          </div>
+          <Group>
+            <Go label={t.reviewSchedule} hint={reviewSummary} onPress={onReview} />
+            <Go
+              label={t.interests}
+              hint={interests.length ? interests.join(" · ") : t.interestsEmpty}
+              onPress={onSettings}
+            />
+            <Go label={t.preferences} hint={t.preferencesHint} onPress={onSettings} />
+          </Group>
+          <Group>
+            <Go label={t.signOut} onPress={onSignOut} />
+          </Group>
         </div>
       </div>
     </div>

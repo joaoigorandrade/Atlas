@@ -6,22 +6,22 @@
 
 import { CompassRose } from "@/components/Engravings";
 import { useT } from "@/lib/i18n";
-import { color, font, small } from "@/lib/theme";
+import { color, kicker } from "@/lib/theme";
 
 const STRINGS = {
-  en: { tagline: "Atlas · learn anything, deeply" },
-  "pt-BR": { tagline: "Atlas · aprenda qualquer coisa, a fundo" },
+  en: { tagline: "Atlas · learn anything" },
+  "pt-BR": { tagline: "Atlas · aprenda de tudo" },
 } as const;
 
 export default function AppGate() {
   const t = useT(STRINGS);
   return (
     <div
+      className="at-paper"
       style={{
         position: "relative",
         width: "100%",
         height: "100dvh",
-        background: color.paper,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -29,19 +29,9 @@ export default function AppGate() {
     >
       <div style={{ textAlign: "center", animation: "softIn 0.5s 0.4s both" }}>
         <div style={{ display: "flex", justifyContent: "center", marginBottom: 22 }}>
-          <CompassRose size={88} />
+          <CompassRose size={64} />
         </div>
-        <div
-          style={{
-            fontFamily: font.mono,
-            fontSize: small(11),
-            letterSpacing: "0.2em",
-            textTransform: "uppercase",
-            color: color.inkFaint,
-          }}
-        >
-          {t.tagline}
-        </div>
+        <div style={kicker(11.5, "0.22em", color.inkFaint)}>{t.tagline}</div>
       </div>
     </div>
   );

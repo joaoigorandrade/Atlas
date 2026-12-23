@@ -11,7 +11,9 @@
 
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
-import { color, font, kicker as kickerStyle, motion } from "@/lib/theme";
+import Button from "@/components/ui/Button";
+import { CompassRose } from "@/components/ui/Ornaments";
+import { color, font, kicker as kickerStyle, motion, radius, type } from "@/lib/theme";
 
 const STRINGS = {
   en: { tryAgain: "Try again" },
@@ -19,7 +21,7 @@ const STRINGS = {
 } as const;
 
 /**
- * The full panel — a mono kicker, the sentence, and the way out. Used by the
+ * The full panel — a kicker, the sentence, and the way out. Used by the
  * error boundaries, `app/error.tsx`, and any phase that opened onto nothing.
  *
  * `onRetry` is the primary action and `secondary` is the escape hatch ("Back to
@@ -52,56 +54,59 @@ export function ErrorState({
       style={{
         display: "flex",
         flexDirection: "column",
-        alignItems: "flex-start",
+        alignItems: "center",
+        textAlign: "center",
         justifyContent: "center",
-        gap: 12,
-        maxWidth: 460,
+        maxWidth: 480,
         // `compact` is the crashed-session fallback. It still fills the sheet
         // it replaced: hung at the corner with the map showing behind it, a
         // handled error read as a render failure.
         margin: "0 auto",
-        padding: compact ? "72px 32px" : "72px 40px",
-        minHeight: compact ? "70vh" : "60vh",
+        padding: "64px 28px",
+        minHeight: compact ? "70vh" : "88vh",
         animation: `fadeUp ${motion.duration.slow}ms ${motion.ease.enter} both`,
       }}
     >
-      {kicker && (
-        <div style={{ ...kickerStyle(10.5, "0.18em"), color: color.dangerInk }}>
-          {kicker}
+      {!compact && (
+        <div aria-hidden style={{ marginBottom: 26, opacity: 0.85 }}>
+          <CompassRose size={52} />
         </div>
       )}
+      {kicker && <div style={kickerStyle(11.5, "0.14em", color.dangerInk)}>{kicker}</div>}
       <div
         style={{
-          fontFamily: font.serif,
-          fontWeight: 500,
-          fontSize: compact ? 21 : 26,
-          lineHeight: 1.25,
-          letterSpacing: "-0.01em",
+          ...(compact ? type.heading : type.title),
           color: color.ink,
+          margin: "8px 0 10px",
+          textWrap: "balance",
         }}
       >
         {message}
       </div>
       {body && (
-        <div style={{ fontSize: 14.5, lineHeight: 1.55, color: color.inkMuted }}>
+        <div style={{ ...type.body, color: color.inkMuted, textWrap: "pretty" }}>
           {body}
         </div>
       )}
       {(onRetry || secondary) && (
-        <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "center",
+            gap: 12,
+            marginTop: 26,
+          }}
+        >
           {onRetry && (
-            <button className="at-press" onClick={onRetry} style={primaryButton}>
+            <Button full={false} onClick={onRetry}>
               {retryLabel ?? t.tryAgain}
-            </button>
+            </Button>
           )}
           {secondary && (
-            <button
-              className="at-press"
-              onClick={secondary.onClick}
-              style={secondaryButton}
-            >
+            <Button full={false} variant="secondary" onClick={secondary.onClick}>
               {secondary.label}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -132,13 +137,12 @@ export function InlineError({
         alignItems: "center",
         flexWrap: "wrap",
         gap: 10,
-        padding: "11px 14px",
-        borderRadius: 3,
+        padding: "11px 16px",
+        borderRadius: radius.control,
         background: color.dangerBg,
         border: "1px solid rgba(var(--danger-ink),.2)",
         color: color.dangerInk,
-        fontSize: 13.5,
-        lineHeight: 1.45,
+        ...type.note,
       }}
     >
       <span style={{ flex: 1, minWidth: 180 }}>{message}</span>
@@ -148,14 +152,14 @@ export function InlineError({
           onClick={onRetry}
           style={{
             flexShrink: 0,
-            padding: "6px 11px",
-            borderRadius: 3,
+            padding: "7px 13px",
+            borderRadius: radius.control,
             border: "1px solid rgba(var(--danger-ink),.3)",
             background: "transparent",
             color: color.dangerInk,
-            fontFamily: font.sans,
-            fontSize: 12.5,
-            fontWeight: 600,
+            fontFamily: font.caps,
+            fontSize: 14,
+            letterSpacing: "0.04em",
             cursor: "pointer",
           }}
         >
@@ -165,28 +169,3 @@ export function InlineError({
     </div>
   );
 }
-
-const primaryButton = {
-  padding: "11px 18px",
-  borderRadius: 3,
-  border: "none",
-  background: color.accent,
-  color: color.accentInk,
-  fontFamily: font.caps,
-  fontSize: 15.5,
-  letterSpacing: "0.06em",
-  cursor: "pointer",
-  boxShadow: `inset 0 0 0 3px ${color.accent}, inset 0 0 0 4px rgba(var(--accent-ink),.34)`,
-} as const;
-
-const secondaryButton = {
-  padding: "11px 18px",
-  borderRadius: 3,
-  border: `1px solid ${color.hairlineStrong}`,
-  background: color.card,
-  color: color.inkSoft,
-  fontFamily: font.caps,
-  fontSize: 15.5,
-  letterSpacing: "0.06em",
-  cursor: "pointer",
-} as const;

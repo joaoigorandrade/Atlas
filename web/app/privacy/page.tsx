@@ -4,7 +4,7 @@
 "use client";
 
 import Link from "next/link";
-import { color, font, kicker } from "@/lib/theme";
+import { color, kicker, type } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 
 const STRINGS = {
@@ -29,7 +29,7 @@ const STRINGS = {
       "Learning content is written by a language model reached through OpenRouter. Your topic and interests are part of those prompts; your email and account are never sent. Hosting and the database are provided by Vercel and Supabase.",
     deletingData: "Deleting your data",
     deletingDataPre: "Open ",
-    deletingDataStrong: "Settings → Account → Delete account & all data",
+    deletingDataStrong: "Settings → Account → Delete account and all data",
     deletingDataPost:
       ". That removes your run state and generation log immediately, and your account with them. It cannot be undone.",
     questions: "Questions about your data? Reach out to the account you signed up with.",
@@ -64,16 +64,17 @@ const STRINGS = {
 } as const;
 
 const P: React.CSSProperties = {
-  fontSize: 15.5,
-  lineHeight: 1.65,
+  ...type.body,
   color: color.inkSoft,
-  margin: "0 0 18px",
+  margin: "0 0 16px",
+  textWrap: "pretty",
 };
 const H: React.CSSProperties = {
-  fontFamily: font.serif,
-  fontWeight: 500,
-  fontSize: 21,
-  margin: "34px 0 12px",
+  ...type.heading,
+  fontWeight: 400,
+  margin: "40px 0 12px",
+  paddingTop: 22,
+  borderTop: `1px solid ${color.hairline}`,
   color: color.ink,
 };
 
@@ -81,25 +82,24 @@ export default function PrivacyPage() {
   const t = useT(STRINGS);
   return (
     <div
+      className="at-paper"
       style={{
         minHeight: "100vh",
-        background: color.paper,
         display: "flex",
         justifyContent: "center",
       }}
     >
-      <main style={{ width: "100%", maxWidth: 640, padding: "64px 28px 96px" }}>
-        <Link href="/" style={{ fontSize: 13.5, color: color.inkMuted }}>
+      <main style={{ width: "100%", maxWidth: 660, padding: "56px 28px 96px" }}>
+        <Link href="/" style={{ ...type.note, color: color.inkMuted }}>
           {t.backToAtlas}
         </Link>
-        <div style={{ ...kicker(11, "0.2em"), margin: "28px 0 14px" }}>{t.kicker}</div>
+        <div style={{ ...kicker(11.5, "0.16em"), margin: "36px 0 10px" }}>{t.kicker}</div>
         <h1
           style={{
-            fontFamily: font.serif,
-            fontWeight: 500,
-            fontSize: 34,
-            lineHeight: 1.1,
-            margin: "0 0 28px",
+            ...type.display,
+            fontWeight: 400,
+            margin: "0 0 24px",
+            textWrap: "balance",
           }}
         >
           {t.title}
@@ -128,7 +128,7 @@ export default function PrivacyPage() {
           {t.deletingDataPost}
         </p>
 
-        <p style={{ ...P, marginTop: 34, color: color.inkGhost, fontSize: 13.5 }}>
+        <p style={{ ...P, ...type.note, marginTop: 34, color: color.inkFaint }}>
           {t.questions}
         </p>
       </main>

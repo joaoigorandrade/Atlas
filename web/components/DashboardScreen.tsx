@@ -3,15 +3,19 @@
 import type { AdherenceState, DailyQueue } from "@/lib/curriculum";
 import Masthead from "@/components/ui/Masthead";
 import { CompassRose } from "@/components/ui/Ornaments";
-import { color, figures, font, kicker } from "@/lib/theme";
-import { pressable } from "@/components/ui/Button";
-import { plateStyle } from "@/components/ui/Plate";
+import { color, figures, font, kicker, type } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 import { InlineError } from "@/components/ErrorState";
 import { STRINGS } from "@/components/dashboardScreenCopy";
 import ContinentShelf, { hasShelf } from "@/components/ContinentShelf";
 import { Folios } from "@/components/dashboard/Folios";
-import { MapCard, type MapCardSummary } from "@/components/dashboard/MapCard";
+import {
+  MapCard,
+  NewMapTile,
+  conceptsIn,
+  type MapCardSummary,
+} from "@/components/dashboard/MapCard";
+import { SectionHead } from "@/components/dashboard/SectionHead";
 import { HeroCard } from "@/components/dashboard/HeroCard";
 import { ReviewDeck } from "@/components/dashboard/ReviewDeck";
 import { TodayPlan } from "@/components/dashboard/TodayPlan";
@@ -39,7 +43,8 @@ interface DashboardScreenProps {
   activeSubject: string;
   /** The top frontier concept, or null when nothing is on the frontier yet. */
   frontierConcept: string | null;
-  /** How many concepts sit on the frontier right now. */
+  /** How many concepts sit on the frontier right now. Not shown: the hero names
+   *  the one to open. */
   frontierTotal: number;
   /** Every saved map, active one included — the "Your maps" grid. */
   maps: MapCardSummary[];
@@ -65,9 +70,6 @@ interface DashboardScreenProps {
   phone: boolean;
 }
 
-/** The gilt light beside the streak, and on the frontier card. */
-const giltDot = { background: color.gilt, boxShadow: "0 0 8px rgba(var(--gilt),.6)" };
-
 export default function DashboardScreen({
   greeting,
   name,
@@ -78,7 +80,6 @@ export default function DashboardScreen({
   subject,
   activeSubject,
   frontierConcept,
-  frontierTotal,
   maps,
   today,
   onOpenMap,
@@ -93,102 +94,73 @@ export default function DashboardScreen({
   phone,
 }: DashboardScreenProps) {
   const t = useT(STRINGS);
-  const activePct = maps.find((m) => m.subject === activeSubject)?.masteryPct ?? 0;
+  const live = maps.find((m) => m.subject === activeSubject);
+  // A map inside a continent is off the shelf, so it has no card to read.
+  const grouped = continents.continents
+    .flatMap((c) => c.members)
+    .find((m) => m.subject === activeSubject);
+  const activePct = Math.round(live?.masteryPct ?? grouped?.masteryPct ?? 0);
+  const open = Boolean(live || grouped);
 
   const todayPage = (
     <>
-      {/* On bare paper, so the turning rose never runs through the words. */}
-      <div className="at-solid" style={{ width: "fit-content", maxWidth: "100%" }}>
-        <div style={{ ...kicker(11), marginBottom: 10 }}>{dateLabel}</div>
-        <h1
-          style={{
-            fontFamily: font.display,
-            fontWeight: 400,
-            fontSize: phone ? 30 : 38,
-            lineHeight: 1.1,
-            letterSpacing: "-0.015em",
-            margin: phone ? "0 0 16px" : "0 0 6px",
-          }}
-        >
-          {/\d/.test(name) ? greeting : `${greeting}, ${name}`}
-        </h1>
-        {/* On a phone the frontier card below already says this. */}
-        {!phone && (
-          <div style={{ fontSize: 15, color: color.inkMuted, marginBottom: 36 }}>
-            {t.intro(frontierTotal, activePct >= 100)}
-          </div>
-        )}
-      </div>
-
-      {/* The frontier, and today's review standing beside it as a deck. */}
-      <div
-        style={{ display: "flex", gap: phone ? 12 : 16, marginBottom: phone ? 20 : 44 }}
+      <div style={{ ...kicker(11.5), marginBottom: phone ? 4 : 10 }}>{dateLabel}</div>
+      <h1
+        style={{
+          ...(phone ? type.title : type.display),
+          fontWeight: 400,
+          margin: phone ? "0 0 14px" : "0 0 30px",
+        }}
       >
-        <div style={{ flex: 1, minWidth: 0, display: "grid" }}>
-          <HeroCard
-            compact={phone}
-            onOpen={onOpenMap}
-            ink={color.amberInk}
-            dot={giltDot}
-            label={t.yourFrontier}
-            title={frontierConcept ?? t.allCaughtUp}
-            body={frontierConcept ? t.frontierBody(subject) : t.frontierDoneBody(subject)}
-            cta={t.openMap}
-          />
-        </div>
-        <ReviewDeck
-          compact={phone}
-          onOpen={onReview}
-          cards={queue.cards}
-          fresh={queue.fresh}
-          label={t.todaysReview}
-          caption={
-            queue.cards > 0
-              ? t.cardsDue(queue.cards)
-              : metToday
-                ? t.queueClear
-                : t.nothingDueYet(queue.fresh)
-          }
-          cta={t.startReview}
-        />
-      </div>
+        {/\d/.test(name) ? greeting : `${greeting}, ${name}`}
+      </h1>
 
-      {/* How far the open map has come: the goal gradient on the page the
-          learner returns to, not only inside the map's drawer. */}
-      {activeSubject && (
+      {/* What to do next, and today's review standing beside it as a deck. With
+          no map open there is neither, and saying "all caught up" over a
+          library that failed to load would be a lie. */}
+      {open && (
         <div
-          {...pressable(onOpenMap)}
-          data-testid="dashboard-progress"
           style={{
-            ...plateStyle,
-            padding: "14px 16px",
-            marginBottom: 20,
-            cursor: "pointer",
+            display: "flex",
+            flexDirection: phone ? "column" : "row",
+            gap: phone ? 12 : 18,
+            marginBottom: phone ? 18 : 48,
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-            <span style={{ fontSize: 15, color: color.ink }}>{activeSubject}</span>
-            <span style={{ ...figures, fontSize: 15, color: color.accent }}>
-              {t.masteredPct(Math.round(activePct))}
-            </span>
-          </div>
-          <div
-            style={{
-              height: 6,
-              marginTop: 10,
-              borderRadius: 3,
-              background: color.inkWash,
-            }}
-          >
-            <div
-              style={{
-                width: `${Math.min(100, activePct)}%`,
-                height: "100%",
-                borderRadius: 3,
-                background: color.stateMastered,
+          <div style={{ flex: 1, minWidth: 0, display: "grid" }}>
+            <HeroCard
+              compact={phone}
+              onOpen={onOpenMap}
+              label={t.yourFrontier}
+              title={frontierConcept ?? t.allCaughtUp}
+              body={
+                frontierConcept ? t.frontierBody(subject) : t.frontierDoneBody(subject)
+              }
+              progress={{ pct: activePct, label: t.masteredPct(activePct) }}
+              chart={{
+                subject: activeSubject,
+                concepts:
+                  grouped?.graph.nodes.length ?? conceptsIn(live?.goalLabel ?? ""),
               }}
+              cta={t.openMap}
             />
           </div>
+          <ReviewDeck
+            row={phone}
+            onOpen={onReview}
+            cards={queue.cards}
+            fresh={queue.fresh}
+            label={t.todaysReview}
+            caption={
+              queue.cards > 0
+                ? t.cardsDue(queue.cards)
+                : metToday
+                  ? t.queueClear
+                  : t.nothingDueYet(queue.fresh)
+            }
+            // Nothing waiting: the card says so and asks for nothing.
+            cta={queue.cards > 0 || queue.fresh ? t.startReview : null}
+          />
         </div>
       )}
 
@@ -198,36 +170,19 @@ export default function DashboardScreen({
     </>
   );
 
+  // A short shelf shows its empty place; a long one puts the same act in its
+  // head, where it is in reach without scrolling past every map.
+  const roomy = maps.length < (phone ? 2 : 3);
   const mapsPage = (
     <>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "baseline",
-          justifyContent: "space-between",
-          marginBottom: 16,
-        }}
-      >
-        <div className="at-solid" style={{ fontFamily: font.serif, fontSize: 22 }}>
-          {t.yourMaps}
-        </div>
-        <button
-          className="at-press"
-          data-testid="action-new-map"
-          onClick={onNewMap}
-          style={{
-            background: "none",
-            border: "none",
-            padding: 0,
-            fontSize: 13.5,
-            fontFamily: font.sans,
-            color: color.accent,
-            cursor: "pointer",
-          }}
-        >
-          {t.newMap}
-        </button>
-      </div>
+      <SectionHead
+        title={t.yourMaps}
+        action={
+          roomy
+            ? undefined
+            : { label: t.newMap, testId: "action-new-map", onClick: onNewMap }
+        }
+      />
       {mapsFailed && maps.length === 0 && (
         <div style={{ marginBottom: 16 }}>
           <InlineError
@@ -242,15 +197,14 @@ export default function DashboardScreen({
           display: "grid",
           gridTemplateColumns: phone
             ? "repeat(2, minmax(0, 1fr))"
-            : "repeat(auto-fill, minmax(min(280px, 100%), 1fr))",
-          gap: phone ? 10 : 16,
+            : "repeat(auto-fill, minmax(min(250px, 100%), 1fr))",
+          gap: phone ? 10 : 18,
         }}
       >
         {maps.map((m) => (
           <MapCard
             key={m.subject}
             map={m}
-            active={m.subject === activeSubject}
             onOpen={() => onSelectMap(m.subject)}
             onExclude={() => onExcludeTopic(m.subject)}
             excluding={excluding}
@@ -258,6 +212,7 @@ export default function DashboardScreen({
             t={t}
           />
         ))}
+        {roomy && <NewMapTile onNew={onNewMap} label={t.newMap} compact={phone} />}
       </div>
     </>
   );
@@ -272,12 +227,15 @@ export default function DashboardScreen({
               display: "flex",
               alignItems: "center",
               gap: 7,
-              fontSize: 13,
+              ...type.note,
               color: color.inkMuted,
             }}
           >
-            <span style={{ width: 8, height: 8, borderRadius: "50%", ...giltDot }} />
-            <span style={{ fontWeight: 600, color: color.ink }}>{streak}</span>{" "}
+            <span
+              aria-hidden
+              style={{ width: 7, height: 7, borderRadius: "50%", background: color.gilt }}
+            />
+            <span style={{ ...figures, color: color.ink }}>{streak}</span>
             {t.dayStreak(streak)}
           </div>
         )}
@@ -289,15 +247,15 @@ export default function DashboardScreen({
             width: 34,
             height: 34,
             borderRadius: "50%",
-            background: color.ink,
-            color: color.card,
-            border: "none",
+            background: "transparent",
+            color: color.ink,
+            border: `1px solid ${color.ink}`,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            fontFamily: font.mono,
+            fontFamily: font.caps,
             fontSize: 12.5,
-            fontWeight: 600,
+            letterSpacing: "0.04em",
             cursor: "pointer",
           }}
         >
@@ -323,7 +281,7 @@ export default function DashboardScreen({
         />
       ) : (
         <div className="at-stagger-page" style={{ flex: 1, overflowY: "auto" }}>
-          <div style={{ maxWidth: 900, margin: "0 auto", padding: "44px 40px 80px" }}>
+          <div style={{ maxWidth: 980, margin: "0 auto", padding: "52px 40px 130px" }}>
             {todayPage}
             <ContinentShelf continents={continents} />
             {mapsPage}

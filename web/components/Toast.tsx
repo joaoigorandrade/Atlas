@@ -1,6 +1,6 @@
 "use client";
 
-import { color, font, motion, transition, small } from "@/lib/theme";
+import { color, elevation, font, kicker, motion, radius, type } from "@/lib/theme";
 import { useEffect, useRef } from "react";
 import { usePresence, type PresenceState } from "@/lib/motion";
 
@@ -10,7 +10,7 @@ import { usePresence, type PresenceState } from "@/lib/motion";
 export type ToastTone = "info" | "success" | "error";
 
 export interface ToastData {
-  /** Small mono label above the message — "Map updated" for re-plans, or what
+  /** Small label above the message — "Map updated" for re-plans, or what
    *  failed for an error. */
   kicker?: string;
   message: string;
@@ -76,13 +76,16 @@ function ToastBody({
       aria-live={error ? "assertive" : "polite"}
       style={{
         position: "absolute",
-        bottom: 26,
-        left: "50%",
-        // The centring transform lives on this wrapper so the keyframes below
-        // are free to use `transform` themselves.
-        transform: "translateX(-50%)",
+        // Laid across the whole width and centred within it: hung from
+        // `left: 50%` a toast can only ever grow to half the screen, which on
+        // a phone was a column of one-word lines.
+        left: 16,
+        right: 16,
+        bottom: "calc(24px + env(safe-area-inset-bottom))",
+        display: "flex",
+        justifyContent: "center",
+        pointerEvents: "none",
         zIndex: 40,
-        maxWidth: 520,
       }}
     >
       <div
@@ -90,17 +93,17 @@ function ToastBody({
           background: error ? color.dangerBg : color.ink,
           color: error ? color.dangerInk : color.accentInk,
           border: error ? `1px solid rgba(var(--danger-ink),.24)` : "none",
-          padding: "13px 20px",
-          borderRadius: 3,
-          fontSize: 14,
-          boxShadow: error
-            ? "0 12px 32px rgba(var(--danger-ink),.16)"
-            : "0 12px 32px rgba(var(--ink),.3)",
+          maxWidth: 520,
+          pointerEvents: "auto",
+          padding: showDismiss || toast.action ? "13px 14px 13px 20px" : "13px 20px 14px",
+          borderRadius: radius.card,
+          ...type.note,
+          fontSize: 15.5,
+          boxShadow: elevation.float,
           animation:
             state === "in"
               ? `fadeUp ${motion.duration.slow}ms ${motion.ease.enter} both`
               : `fadeDown ${EXIT_MS}ms ${motion.ease.exit} both`,
-          transition: transition("box-shadow"),
           display: "flex",
           alignItems: "center",
           gap: 16,
@@ -110,15 +113,9 @@ function ToastBody({
           {toast.kicker && (
             <div
               style={{
-                fontFamily: font.mono,
-                fontSize: small(9.5),
-                letterSpacing: "0.16em",
-                textTransform: "uppercase",
-                // On ink the kicker is the warm gold the design uses; on the
-                // danger ground it is the same ink at reading weight.
-                color: error ? color.dangerInk : color.stateFrontier,
-                opacity: error ? 0.72 : 1,
-                marginBottom: 5,
+                // The message's own ink, a step back from it.
+                ...kicker(11, "0.1em", error ? color.dangerInk : "rgba(var(--card),.66)"),
+                marginBottom: 2,
               }}
             >
               {toast.kicker}
@@ -133,16 +130,16 @@ function ToastBody({
             onClick={toast.action.onClick}
             style={{
               flexShrink: 0,
-              padding: "8px 13px",
-              borderRadius: 3,
+              padding: "8px 14px",
+              borderRadius: radius.control,
               border: error
                 ? `1px solid rgba(var(--danger-ink),.3)`
                 : `1px solid rgba(var(--card),.28)`,
               background: "transparent",
               color: error ? color.dangerInk : color.accentInk,
-              fontFamily: font.sans,
-              fontSize: 13,
-              fontWeight: 600,
+              fontFamily: font.caps,
+              fontSize: 14.5,
+              letterSpacing: "0.04em",
               cursor: "pointer",
             }}
           >
@@ -157,18 +154,18 @@ function ToastBody({
             aria-label={toast.dismissLabel ?? "Dismiss"}
             style={{
               flexShrink: 0,
-              width: 24,
-              height: 24,
+              width: 28,
+              height: 28,
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
               padding: 0,
               border: "none",
-              borderRadius: 2,
+              borderRadius: radius.control,
               background: "transparent",
               color: error ? color.dangerInk : color.accentInk,
-              opacity: 0.55,
-              fontSize: 15,
+              opacity: 0.7,
+              fontSize: 14,
               lineHeight: 1,
               cursor: "pointer",
             }}

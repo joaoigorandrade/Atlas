@@ -79,7 +79,7 @@ export function Voyage({ children }: { children: ReactNode }) {
             right: "clamp(-280px, 25vw - 400px, -210px)",
             width: ROSE,
             height: ROSE,
-            opacity: 0.8,
+            opacity: 0.6,
             animation: "voyageTurn 480s linear infinite",
           }}
         >
@@ -118,7 +118,7 @@ export function Voyage({ children }: { children: ReactNode }) {
             ...layer,
             left: 0,
             bottom: 0,
-            opacity: 0.85,
+            opacity: 0.6,
             animation: "voyageDrift 160s linear infinite",
           }}
         >

@@ -50,6 +50,24 @@ function png(w, h, channels, px) {
   ]);
 }
 
+/** `px` is one palette index per pixel; unfiltered, since indices aren't tones. */
+function pngIndexed(w, h, palette, px) {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 3;
+  const raw = Buffer.alloc((w + 1) * h);
+  for (let y = 0; y < h; y++) raw.set(px.subarray(y * w, (y + 1) * w), y * (w + 1) + 1);
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", ihdr),
+    chunk("PLTE", Buffer.from(palette.flat().map(Number))),
+    chunk("IDAT", deflateSync(raw, { level: 9 })),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
 // ---- deterministic randomness & tileable noise ----------------------------
 
 function rng(seed) {
@@ -83,6 +101,29 @@ function periodicNoise(period, seed) {
     const a = at(i, j) + (at(i + 1, j) - at(i, j)) * fx;
     const b = at(i, j + 1) + (at(i + 1, j + 1) - at(i, j + 1)) * fx;
     return a + (b - a) * fy;
+  };
+}
+
+/** Gradient (Perlin) noise on a wrapping lattice, about -0.7 to 0.7. Rounder
+ *  than `periodicNoise`, whose lattice shows as boxes once it is contoured. */
+function gradientNoise(period, seed) {
+  const r = rng(seed);
+  const turn = Array.from({ length: period * period }, () => r() * Math.PI * 2);
+  const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+  return (u, v) => {
+    const x = u * period;
+    const y = v * period;
+    const i = Math.floor(x);
+    const j = Math.floor(y);
+    const fx = x - i;
+    const fy = y - j;
+    const dot = (a, b) => {
+      const t = turn[((j + b) % period) * period + ((i + a) % period)];
+      return Math.cos(t) * (fx - a) + Math.sin(t) * (fy - b);
+    };
+    const top = dot(0, 0) + (dot(1, 0) - dot(0, 0)) * fade(fx);
+    const low = dot(0, 1) + (dot(1, 1) - dot(0, 1)) * fade(fx);
+    return top + (low - top) * fade(fy);
   };
 }
 
@@ -135,79 +176,89 @@ function paperGrain(INK = [43, 33, 24], weight = 1) {
   return png(N, N, 4, px);
 }
 
-// ---- marbled endpaper: stone marbling, seamless -----------------------------
+// ---- marbled endpaper: ink drawn out on water, seamless ---------------------
 //
-// Done the way a marbler does it, run backwards. Drops of ink land one after
-// another on the size, each pushing everything already there outward (area is
-// conserved: a point at distance d moves to sqrt(d² + r²)); then a comb is
-// drawn gently across. For each pixel we undo the comb, then undo the drops
-// newest-first until the point falls inside one — that drop's ink is the
-// colour. Distances wrap around the tile, so it has no seam.
+// The paper a binder would paste inside the cover of an atlas. Ink floated on
+// a still bath and pulled once by a stylus settles into long nested bands, the
+// way soundings nest round a coast. So: a slow field, folded through itself
+// twice, cut into many thin levels; each level takes an ink and a few carry a
+// thread of bone. Two close greens, an ink, a breath of oxblood: a page this
+// large only stays quiet if its inks do. Every lattice wraps, so no seam.
 
 function endpaper() {
-  // Drawn at 512 and shown smaller, so the veins stay crisp rather than
-  // stair-stepped by upscaling.
-  const N = 512;
-  const scale = N / 256;
+  const N = 1280; // shown at 900: crisp on a retina screen, and rarely repeats
   const INKS = [
-    [38, 50, 84], // indigo
-    [148, 60, 40], // red ochre
-    [228, 214, 182], // cream
-    [46, 84, 86], // deep teal
-    [176, 139, 62], // gilt
-    [112, 40, 34], // oxblood
-    [58, 70, 104], // slate indigo
+    [22, 33, 32], // the bath
+    [27, 42, 41],
+    [35, 54, 51], // deep verdigris
+    [41, 63, 58], // verdigris
   ];
-  const GROUND = [214, 196, 160];
-  const VEIN = [34, 26, 20];
-  const r = rng(41);
-  const drops = Array.from({ length: 150 }, (_, k) => ({
-    x: r() * N,
-    y: r() * N,
-    r: (7 + r() * r() * 30) * scale,
-    ink: k % INKS.length,
+  const OXBLOOD = [78, 42, 35];
+  const BONE = [168, 152, 118];
+  const noise = [2, 5, 3, 4, 9].map((p, i) => gradientNoise(p, 71 + i));
+  const field = (u, v) => {
+    const wrap = (t) => t - Math.floor(t);
+    const u1 = wrap(u + 0.22 * noise[0](u, v));
+    const v1 = wrap(v + 0.07 * noise[1](u, v));
+    // Mostly a slope down the page, so the bands run on across it for ever and
+    // only here and there close into an eddy.
+    return (
+      v + 0.26 * noise[2](u1, v1) + 0.085 * noise[3](v1, u1) + 0.018 * noise[4](u1, v1)
+    );
+  };
+  const LEVELS = 96; // round the tile: the last meets the first
+  const r = rng(23);
+  // What each level is: its ink, and whether bone or oxblood runs in it.
+  const level = Array.from({ length: LEVELS }, (_, k) => ({
+    ink: INKS[Math.floor(r() * INKS.length)],
+    thread: k % 3 === 0 ? BONE : k % 13 === 2 ? OXBLOOD : null,
+    // Ink pools: no two threads the same weight.
+    width: 0.7 + r() * 0.9,
+    strength: 0.35 + r() * 0.5,
   }));
-  const wrap = (d) => d - N * Math.round(d / N);
-  const TAU = Math.PI * 2;
-  const index = new Int16Array(N * N);
+  const f = new Float32Array(N * N);
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) f[y * N + x] = field(x / N, y / N) * LEVELS;
+  const at = (k) => level[((k % LEVELS) + LEVELS) % LEVELS];
+  // The slope drops a whole turn at the tile's edge; read steps across it.
+  const near = (d) => d - LEVELS * Math.round(d / LEVELS);
+  const step = (t) => Math.max(0, Math.min(1, t));
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const px = new Uint8Array(N * N);
+  const palette = new Map();
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++) {
-      // Undo the comb: a slow wave, an integer number per tile.
-      let qx = x;
-      let qy =
-        y - scale * (5 * Math.sin((TAU * 2 * x) / N) + 1.5 * Math.sin((TAU * 9 * x) / N));
-      let hit = -1;
-      for (let k = drops.length - 1; k >= 0; k--) {
-        const d = drops[k];
-        const dx = wrap(qx - d.x);
-        const dy = wrap(qy - d.y);
-        const dist2 = dx * dx + dy * dy;
-        if (dist2 < d.r * d.r) {
-          hit = d.ink;
-          break;
-        }
-        const f = Math.sqrt(1 - (d.r * d.r) / dist2);
-        qx = d.x + dx * f;
-        qy = d.y + dy * f;
+      const v = f[y * N + x];
+      const gx = near(f[y * N + ((x + 1) % N)] - f[y * N + ((x + N - 1) % N)]);
+      const gy = near(f[((y + 1) % N) * N + x] - f[((y + N - 1) % N) * N + x]);
+      // Levels per pixel: distances below are measured in real pixels, so a
+      // thread keeps its weight where the bands crowd and where they open.
+      const g = Math.max(0.004, Math.hypot(gx, gy) / 2);
+      const k = Math.floor(v);
+      const px0 = (v - k) / g; // from this level's shore
+      const { ink, thread, width, strength } = at(k);
+      const below = at(k - 1).ink;
+      let c = mix(below, ink, step(px0 / 1.4));
+      if (thread) {
+        const wide = thread === OXBLOOD ? width * 5 : width;
+        // Threads thin out and vanish where the bands crowd together.
+        c = mix(
+          c,
+          thread,
+          step(wide + 0.5 - Math.abs(px0 - wide)) * strength * step(1.5 - g * 7),
+        );
       }
-      index[y * N + x] = hit;
+      const q = c.map((n) => Math.round(n / 7) * 7);
+      const key = q.join();
+      if (!palette.has(key)) palette.set(key, palette.size);
+      px[y * N + x] = Math.min(255, palette.get(key));
     }
-  const px = new Uint8Array(N * N * 3);
-  const shade = periodicNoise(8, 43);
-  for (let y = 0; y < N; y++)
-    for (let x = 0; x < N; x++) {
-      const i = y * N + x;
-      const k = index[i];
-      // A dark vein where two inks meet, the way stone marbling holds its line.
-      const edge =
-        k !== index[y * N + ((x + 1) % N)] || k !== index[((y + 1) % N) * N + x];
-      const c = edge ? VEIN : k < 0 ? GROUND : INKS[k];
-      const s = 0.9 + 0.1 * shade(x / N, y / N);
-      px[i * 3] = Math.round(c[0] * s);
-      px[i * 3 + 1] = Math.round(c[1] * s);
-      px[i * 3 + 2] = Math.round(c[2] * s);
-    }
-  return png(N, N, 3, px);
+  return pngIndexed(
+    N,
+    N,
+    [...palette.keys()].slice(0, 256).map((k) => k.split(",")),
+    px,
+  );
 }
 
 // ---- deckle: the torn edge of hand-made paper, as a tiling SVG strip -------
