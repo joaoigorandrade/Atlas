@@ -78,7 +78,7 @@ ${
 
 ${listing}
 
-Reply with JSON: {"answers": [{"id": "<the id in brackets>", "pick": 0, "confidence": 0.9, "unstated": false${p.withMethod ? ', "method": "…"' : ""}}]}`),
+Reply with JSON, writing "why" before you pick: {"answers": [{"id": "<the id in brackets>", "why": "what decides it, under 15 words", "pick": 0, "confidence": 0.9, "unstated": false${p.withMethod ? ', "method": "…"' : ""}}]}`),
     (raw) => {
       const answers = arr(obj(raw, "payload").answers, "answers", 1, 40);
       const got: Record<string, Solved> = {};
@@ -255,9 +255,9 @@ export async function needsOwnMethod(p: {
       user(`Topic: "${p.topic}". A practice case written to exercise "${p.nodeLabel}":
 """${p.task}"""
 ${p.priorLabels?.length ? `Concepts the learner learned BEFORE this one: ${p.priorLabels.join(", ")}.\n` : ""}
-Work out how you would solve it. Then say whether solving it genuinely REQUIRES "${p.nodeLabel}" — or whether an earlier, lighter method (one of the concepts above, or plain arithmetic) already does the whole job.
+Work it out first, in "working". Then say whether solving it genuinely REQUIRES "${p.nodeLabel}" — or whether an earlier, lighter method (one of the concepts above, or plain arithmetic) already does the whole job.
 
-Reply with JSON: {"method": "the method you used, in a few words", "needsNode": true}`),
+Reply with JSON: {"working": "the solution, in 1-3 lines", "method": "the method it used, in a few words", "needsNode": true}`),
       (raw) => {
         const r = obj(raw, "payload");
         if (typeof r.needsNode !== "boolean") fail("needsNode must be a boolean");

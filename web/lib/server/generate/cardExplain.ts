@@ -65,11 +65,11 @@ ${answer}
 ${HOW[cardType] ?? HOW.recall}
 
 Rules:
-- Specific to THIS card: use its own numbers, names and wording. Never generic study advice ("think about what forces the answer", "trace an example").
+- Specific to THIS card: its own values, names and wording. "At 3 m/s for 4 s the distance is speed × time" explains a card; "Apply the formula carefully" explains none.
 - "gist": one sentence, the key idea or rule that the whole card turns on.
 - "steps": 2-4 short steps, each one sentence (under ~25 words), in the order you would think them. Plain text; **bold** at most one key term per step.
 - Short: the whole thing reads in under 30 seconds.
-- If the answer has a trap (a sign, a condition, a common wrong choice), the last step names it.
+- If there is a classic wrong answer to this question, the last step names it and what it gets wrong.
 
 Return JSON: {"gist": "…", "steps": ["…", "…"]}${languageNote(language)}`,
     ),

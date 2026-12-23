@@ -18,6 +18,7 @@ import type {
   ConsumeModelBeat,
   MapNode,
   RetainContent,
+  Spine,
 } from "@/lib/curriculum";
 import { LADDER, type NodeDifficulty, type NodeKind } from "@/lib/curriculum";
 import { FIXTURES } from "@/lib/fixtureMode";
@@ -38,6 +39,8 @@ interface Vars {
    *  content the reducer drops on the floor. */
   ids: string[];
   labels: string[];
+  /** Stamped on the request (`withSpine`): tags are written only then. */
+  spine?: Spine;
 }
 
 function vars(body: GenerateBody): Vars {
@@ -50,6 +53,7 @@ function vars(body: GenerateBody): Vars {
     topic: body.topic || "the topic",
     nodeId,
     nodeLabel,
+    ...(body.spine ? { spine: body.spine } : null),
     ids: [ids[0] ?? nodeId, ids[1] ?? ids[0] ?? nodeId],
     labels: [labels[0] ?? nodeLabel, labels[1] ?? labels[0] ?? nodeLabel],
   };
@@ -104,6 +108,15 @@ function mapNodes(): MapNode[] {
 const consumeChunks = (v: Vars): ConsumeChunk[] =>
   [0, 1, 2].map((i) => ({
     id: `c${i + 1}`,
+    ...(v.spine
+      ? {
+          covers: [
+            ["K1", "C1"],
+            ["K2", "C2"],
+            ["K3", "E1", "M1"],
+          ][i],
+        }
+      : null),
     kicker: `${i + 1} · ${["What it is", "How it works", "Where it breaks"][i]}`,
     terms: [{ t: v.nodeLabel, d: `The idea this section of ${v.topic} turns on.` }],
     body: [
@@ -153,6 +166,8 @@ const retainContent = (body: GenerateBody, v: Vars): RetainContent => ({
     {
       id: "r1",
       type: "recall",
+      format: "cloze",
+      ...(body.nodes?.[0]?.spine ? { spine: ["K1"] } : null),
       source: "Consume",
       node: v.ids[0],
       // As the model writes them: trimmed halves, LaTeX in the answer.
@@ -165,6 +180,10 @@ const retainContent = (body: GenerateBody, v: Vars): RetainContent => ({
     {
       id: "r2",
       type: "why",
+      format: "qa",
+      ...(body.nodes?.[Math.min(1, body.nodes.length - 1)]?.spine
+        ? { spine: ["E1"] }
+        : null),
       source: "Consume",
       node: v.ids[1],
       front: `Why does ${v.labels[1]} hold?`,

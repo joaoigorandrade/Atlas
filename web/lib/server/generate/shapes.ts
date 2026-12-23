@@ -12,6 +12,11 @@
 // `tests/stream.test.ts` pins that every field a validator requires is still
 // asked for.
 
+/** Asked for only when the concept has a spine to point into. Written second, so
+ *  the section is planned against the outline before a word of it exists. */
+const COVERS_LINE = `      "covers": ["K1", "C1"],                            // the spine ids this section teaches
+`;
+
 /**
  * Everything a section always has, in the order the model should WRITE it —
  * which is not the order the learner reads it.
@@ -26,14 +31,14 @@
  * The comments carry counts and limits only. The rules for each field live
  * once, in the prompt (`consumeContext`), rather than half here and half there.
  */
-export const CONSUME_SECTION_SHAPE = `{
+export const consumeSectionShape = (withSpine: boolean) => `{
       "kicker": "1 · What it is",                        // number · 2-4 words naming this section's job
-      "takeaway": "…",                                   // written FIRST; one precise sentence
+${withSpine ? COVERS_LINE : ""}      "takeaway": "…",                                   // written FIRST; one precise sentence
       "terms": [{"t": "…", "d": "…"}],                   // 0-3
       "body": ["…", "…"],                                // 2-5 paragraphs, 3-6 sentences each
       "example": {
         "title": "…",
-        "steps": ["**Label:** the actual work", "…"],    // 2-6 steps, each led by its bold purpose label
+        "steps": ["**…:** …", "…"],                      // 2-6 steps, each led by its bold purpose label
         "visual": "…"                                    // ONE section only, when its case is spatial (circuit, geometry); else omit
       },
       "diagram": "…",                                    // a one-line caption; OMIT together with "figure"
@@ -44,6 +49,7 @@ export const CONSUME_SECTION_SHAPE = `{
       "ask": "…",
       "check": {
         "q": "…",
+        "work": "…",                                     // your own solution of q, before any option
         "opts": [{"label": "…", "correct": false}, {"label": "…", "correct": true}, {"label": "…", "correct": false}],
         "right": "…",
         "wrong": "…"
@@ -60,26 +66,25 @@ export const CONSUME_SECTION_SHAPE = `{
  * every example here: copying its content would be obviously wrong.
  */
 export const CONSUME_SECTION_EXAMPLE = `Three fields of a filled-in section, from an unrelated concept (reading a 24-hour clock), to show the precision expected — copy their FORM, never their content:
+  a weak takeaway, true and useless: "The 24-hour clock is a precise way of telling the time."
   "takeaway": "On a 24-hour clock, an hour from 13 to 23 is afternoon or evening: subtract 12 from it to get the familiar time, and keep the minutes as they are."
   "steps": ["**Read the hour:** in 17:40 the hour is 17, which is past 12, so this is after noon.", "**Subtract 12:** 17 − 12 = 5, so the hour is 5.", "**Keep the minutes:** 40 stays 40, giving 5:40 in the afternoon."]
-  "check": {"q": "A train leaves at 19:15 on a 24-hour clock. What time is that on a 12-hour clock?", "opts": [{"label": "7:15 in the evening", "correct": true}, {"label": "9:15 in the evening", "correct": false}, {"label": "7:15 in the morning", "correct": false}], "right": "Yes — 19 is past 12, and 19 − 12 = 7, so it is 7:15 pm.", "wrong": "Subtracting 12 from 19 gives 7, not 9, and any hour past 12 is after noon — the second step settles it."}`;
+  "check": {"q": "A train leaves at 19:15 on a 24-hour clock. What time is that on a 12-hour clock?", "work": "19 is past 12; 19 − 12 = 7, minutes stay: 7:15 pm.", "opts": [{"label": "7:15 in the evening", "correct": true}, {"label": "9:15 in the evening", "correct": false}, {"label": "7:15 in the morning", "correct": false}], "right": "Yes — 19 is past 12, and 19 − 12 = 7, so it is 7:15 pm.", "wrong": "Subtracting 12 from 19 gives 7, not 9, and any hour past 12 is after noon."}`;
 
 /** One beat of a model view — the unit the four lens controls open. */
 export const MODEL_BEAT_SHAPE = `{
-      "label": "2-4 words naming this beat",
-      "text": "1-3 sentences: the beat itself, concrete and self-contained"
+      "label": "…",    // 2-4 words naming what this beat does
+      "text": "…"      // 1-3 sentences: the beat itself, on its own case or values
     }`;
 
 /**
  * A filled-in beat, on a deliberately unrelated everyday concept.
  *
  * The schema comments above describe the fields; they cannot demonstrate the
- * register. Without a worked example the model returns the description as the
- * value ("2-4 words naming this beat"), which is exactly what `rejectEcho`
- * spends its time catching. The example is off-topic on purpose: it teaches
+ * register. The example is off-topic on purpose: it teaches
  * form, and copying its content would be obviously wrong.
  */
-export const MODEL_BEAT_EXAMPLE = `Here is one filled-in beat, from an unrelated concept, to show the level of concreteness expected — copy its FORM, never its content:
+export const MODEL_BEAT_EXAMPLE = `One filled-in beat, from an unrelated concept — copy its FORM, never its content:
 {
       "label": "Gears trade speed",
       "text": "A low gear turns the wheel less per pedal stroke, so the same leg force moves you a shorter distance. You buy that easier stroke by pedalling more times to cover the same ground."

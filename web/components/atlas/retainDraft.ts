@@ -1,6 +1,6 @@
 // Turning a Retain draft into stored cards. Pure — the hook decides when.
 
-import { isFactoryCard, type RetainContent } from "@/lib/curriculum";
+import { isFactoryCard, traceOf, type RetainContent } from "@/lib/curriculum";
 import { newStoredCard, type StoredCard } from "@/lib/fsrs";
 
 /** How many further drafts one Review open runs behind the open queue. Each
@@ -39,6 +39,9 @@ export function seedDrafted(
           front: c.front,
           back: c.back,
           reExplain: c.reExplain,
+          // Its trace: what it asks and where that came from, so a lapse can
+          // name the idea and `spreadSiblings` can deal its twins apart.
+          ...traceOf(c),
         },
         now,
       ),

@@ -58,7 +58,7 @@ ${options.map((o, i) => `${i}. ${o}`).join("\n")}
 Which candidate does their answer ACTUALLY express — what they said, not what they should have said? Match on MEANING, not wording: the same quantity in another unit, prefix or number notation (1,6 V = 1.600 mV = 1600 mV; 0.5 = 1/2 = 50%) is the same answer, and a candidate that merely shares their digits or words while meaning something else is not.
 Return -1 when their answer expresses none of the candidates: it is empty, vague, evasive or off-topic; it hedges between candidates or asserts more than one; or it leaves out part of what the question explicitly asks for (a result AND its condition, a value AND its unit, two quantities) — it does not express the candidate that has all of it. Never round a non-answer up to the nearest candidate.
 
-First write "response": one sentence to the learner naming what their answer showed, quoting their words — and, on -1, the part that is missing or what it hedged between. Then the index it decides.
+First write "response": one sentence to the learner naming what their answer showed, quoting their words — and, on -1, the KIND of thing it lacks ("it gives no unit", "it holds two answers at once"). Never say whether it is right and never give away a candidate: they may be about to answer again. Then the index it decides.
 
 Return JSON: {"response": "...", "index": <a candidate's number, or -1>}${languageNote(language)}`,
     },

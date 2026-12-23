@@ -26,7 +26,17 @@ import {
 import type { Language } from "@/lib/i18n";
 import { generateJson, streamJsonObjects } from "@/lib/server/openrouter";
 import type { StreamFrame } from "@/lib/server/stream";
-import { arr, fail, interestNote, languageNote, obj, slug, str, user } from "./common";
+import {
+  GIVENS_NOTE,
+  arr,
+  fail,
+  filled,
+  keyStandsOut,
+  languageNote,
+  obj,
+  slug,
+  user,
+} from "./common";
 import { blindSolve, disputedIds } from "./verify";
 
 export interface ExamParams {
@@ -80,9 +90,9 @@ export function checkQuestion(
   const nodeId = slug(r.nodeId, `${at}.nodeId`);
   if (!ids.has(nodeId))
     fail(`${at}.nodeId "${nodeId}" is not one of the listed concepts`);
-  const q = str(r.q, `${at}.q`);
+  const q = filled(r.q, `${at}.q`);
   const opts = arr(r.opts, `${at}.opts`, EXAM_OPTIONS, EXAM_OPTIONS).map((o, j) =>
-    str(o, `${at}.opts[${j}]`),
+    filled(o, `${at}.opts[${j}]`),
   );
   if (new Set(opts.map((o) => o.toLowerCase())).size !== opts.length)
     fail(`${at}.opts must be four different answers`);
@@ -94,7 +104,9 @@ export function checkQuestion(
   const key = r.correctIndex;
   if (typeof key !== "number" || !Number.isInteger(key) || key < 0 || key >= EXAM_OPTIONS)
     fail(`${at}.correctIndex must be an integer 0-${EXAM_OPTIONS - 1}`);
-  const explain = str(r.explain, `${at}.explain`);
+  if (keyStandsOut(opts, key))
+    fail(`${at}.opts give the answer away by length — make all four equally specific`);
+  const explain = filled(r.explain, `${at}.explain`);
   if (/\b(option|opção|alternativa|letra) [A-D]\b/i.test(explain))
     fail(`${at}.explain names an option by its letter — the options are shuffled`);
   // The spine item it tests, kept only when it names one of this concept's own
@@ -249,7 +261,7 @@ function examPrompt(
   plan: Readonly<Record<string, number>>,
   opts: { streamed: boolean; asked: readonly string[] },
 ): string {
-  const { topic, interests, pool, difficulty, language = "en" } = params;
+  const { topic, pool, difficulty, language = "en" } = params;
   const count = Object.values(plan).reduce((s, n) => s + n, 0);
   const spines = params.spines ?? {};
   const tagged = pool.some((p) => plan[p.id] && spines[p.id]?.length);
@@ -268,7 +280,7 @@ function examPrompt(
     : "";
   // `work` comes first so the answer is computed before a key is committed
   // to; it is never shown. Keys written first got argued against by `explain`.
-  const shape = `{ "nodeId": "one of the ids above",${tagged ? ' "spine": "the item id it tests, e.g. K1",' : ""} "q": "the question", "work": "solve it yourself, step by step, before writing any option", "opts": ["…", "…", "…", "…"], "correctIndex": 0, "explain": "…" }`;
+  const shape = `{ "nodeId": "one of the ids above",${tagged ? ' "spine": "the item id it tests, e.g. K1",' : ""} "q": "…", "work": "…", "opts": ["…", "…", "…", "…"], "correctIndex": 0, "explain": "…" }`;
   const output = opts.streamed
     ? `Write each question as a SEPARATE top-level JSON object, one after another, in the order of the list above — NOT wrapped in an array or an object, no markdown fences, no commentary before/after/between them. Exactly ${count} objects, each with this shape:
 ${shape}`
@@ -280,7 +292,6 @@ ${shape}`
   ]
 }`;
   return `Write a MOCK EXAM on "${topic}" for a learner who has just finished studying every concept below. It is a rehearsal for being tested on the whole subject.
-${interestNote(interests)}
 
 Write exactly ${count} multiple-choice questions, each with exactly ${EXAM_OPTIONS} options and one correct answer. Tag each with the id of the concept it tests. How many questions each concept gets — exactly this many, no more, no fewer:
 ${lines}
@@ -288,12 +299,13 @@ ${asked}
 Difficulty — ${DIFFICULTY_NOTE[difficulty]}
 
 Rules:
-- Every question stands on its own: a learner reads only that question, never the others.
+- Every question stands on its own: a learner reads only that question, never the others. It is asked in their own words first, before the options appear, so it must be answerable without them: never "which of the following".
+- ${GIVENS_NOTE}
 - Never ask about a concept that is not listed, and never test trivia about the course itself ("which concept comes first").
-- Options are parallel in length and form; never "all of the above", "none of the above" or "both"; the right one must not be the longest or the most qualified by habit.
-- The options are shuffled after you write them: never refer to one by letter, number or position (in the question, in an option, or in \`explain\`), and no option may mention another.
+- Options are parallel in length, grammar and detail, so the right one is never the longest or the most qualified. Each wrong one is where ONE nameable mistake leads: a step skipped, a condition ignored, two ideas swapped — never filler nobody would pick.
+- The options are shuffled after you write them: never refer to one by letter, number or position (in the question, in an option, or in \`explain\`), no option may mention another, and never "all of the above", "none of the above" or "both".
 - Write \`work\` first: solve the question in full and check the arithmetic. Then write the options so exactly ONE matches your result, and set \`correctIndex\` to it. If your result matches no option, or more than one, rewrite the options — never ship a key your own working disagrees with.
-- \`explain\` agrees with \`correctIndex\` and says in 1-2 sentences why the right answer is right and what mistake the most tempting wrong one makes.
+- \`explain\` agrees with \`correctIndex\`: 1-2 sentences on why the right answer is right and which mistake leads to the most tempting wrong one, naming the idea to go back to.
 - Questions on the same concept test different things.${
     tagged
       ? `

@@ -1,19 +1,20 @@
 // ---- kind: consume ---------------------------------------------------------
 import { verifyChunkCheck } from "./verify";
-import type { Cell } from "@/lib/curriculum";
-import { type Boundary, arr, fail, filled, languageNote, obj, str, user } from "./common";
-import { consumeContext } from "./consumePrompt";
-import { CONSUME_SECTION_EXAMPLE, CONSUME_SECTION_SHAPE } from "./shapes";
+import { arr, fail, filled, obj, str, user } from "./common";
+import { type ConsumeParams, consumeContext } from "./consumePrompt";
+import { generateSalvaging } from "./salvage";
+import { knownIds, uncovered } from "./spineNote";
 import {
   CONSUME_SECTION_BOUNDS,
   ConsumeChunk,
   ConsumeFigure,
   ConsumePrediction,
+  type Spine,
+  spineIds,
 } from "@/lib/curriculum";
-import { Language } from "@/lib/i18n";
-import { generateJson, streamJsonObjectsProgressive } from "@/lib/server/openrouter";
+import { logWarning } from "@/lib/log";
+import { streamJsonObjectsProgressive } from "@/lib/server/openrouter";
 import { StreamFrame } from "@/lib/server/stream";
-import type { Domain, NodeKind } from "@/lib/curriculum";
 
 export function validateFigure(raw: unknown, name: string): ConsumeFigure {
   const f = obj(raw, name);
@@ -83,6 +84,17 @@ function validatePrediction(raw: unknown, name: string): ConsumePrediction {
 /** One section of the reading pass. Every lens a learner can open over it is
  *  its own on-demand generation (see "kind: model" below), so a section
  *  validates — and renders — the moment its own material is written. */
+const sectionReader = (spine?: Spine) => {
+  const known = new Set(spine ? spineIds(spine) : []);
+  return (raw: unknown, i: number): ConsumeChunk => {
+    // An id the spine does not have is dropped, never a reason to lose the
+    // section: it is a tag, and the prose under it is still the lesson.
+    const covers = knownIds((raw as { covers?: unknown } | null)?.covers, known);
+    const { id, ...section } = validateConsumeSection(raw, i);
+    return { id, ...(covers.length ? { covers } : null), ...section };
+  };
+};
+
 function validateConsumeSection(raw: unknown, i: number): ConsumeChunk {
   const c = obj(raw, `chunks[${i}]`);
   const ex = obj(c.example, `chunks[${i}].example`);
@@ -187,7 +199,9 @@ export const sectionKey = (kicker: string) => {
   return /^(\d+)\s*[·.:\-–]/.exec(k)?.[1] ?? k;
 };
 
-export function validateConsume(raw: unknown): ConsumeChunk[] {
+/** A pass every screen can render: the shape alone, with `covers` cut to ids
+ *  that exist. */
+function readConsume(raw: unknown, spine?: Spine): ConsumeChunk[] {
   const root = obj(raw, "payload");
   const chunks = arr(
     root.chunks,
@@ -195,39 +209,57 @@ export function validateConsume(raw: unknown): ConsumeChunk[] {
     CONSUME_SECTION_BOUNDS.min,
     CONSUME_SECTION_BOUNDS.max,
   )
-    .map(validateConsumeSection)
+    .map(sectionReader(spine))
     .map(oneVisual());
   const keys = chunks.map((c) => sectionKey(c.kicker));
   if (new Set(keys).size !== keys.length) fail("chunks repeat a section");
   return chunks;
 }
 
-export async function generateConsume(
-  params: Boundary & {
-    nodeKind?: NodeKind;
-    domain?: Domain;
-    /** The node's cell — `cellNote`; server-stamped, never from a client. */
-    cell?: Cell;
-    topic: string;
-    nodeLabel: string;
-    prereqLabels: string[];
-    interests: string;
-    language?: Language;
-  },
-): Promise<ConsumeChunk[]> {
-  const chunks = await generateJson(
-    user(
-      `${consumeContext(
-        params,
-        `Return JSON:
-{
-  "chunks": [${CONSUME_SECTION_SHAPE}, ...]   // as many sections as the concept earns
+/** What a pass owes its spine, as the correction to make — or null. */
+function coverageGap(chunks: ConsumeChunk[], raw: unknown, spine?: Spine): string | null {
+  if (!spine) return null;
+  const known = new Set(spineIds(spine));
+  const stray = ((raw as { chunks?: Array<{ covers?: unknown }> }).chunks ?? [])
+    .flatMap((c) => (Array.isArray(c?.covers) ? c.covers : []))
+    .filter((id) => knownIds([id], known).length === 0);
+  const missing = uncovered(
+    [...known],
+    chunks.map((c) => c.covers),
+    "K",
+  );
+  const problems = [
+    ...(missing.length
+      ? [
+          `no section covers ${missing
+            .map((id) => `${id} ("${spine.ideas.find((k) => k.id === id)?.text}")`)
+            .join(
+              ", ",
+            )} — teach it in the section where it belongs and add its id to that section's "covers"`,
+        ]
+      : []),
+    ...(stray.length
+      ? [
+          `"covers" names ${stray.slice(0, 4).join(", ")}, which the spine does not have — use only ${[...known].join(", ")}`,
+        ]
+      : []),
+  ];
+  return problems.length ? problems.join("; ") : null;
 }
 
-${CONSUME_SECTION_EXAMPLE}`,
-      )}${languageNote(params.language)}`,
-    ),
-    validateConsume,
+/** The whole pass, held to its spine: every K taught somewhere, no id made up. */
+export function validateConsume(raw: unknown, spine?: Spine): ConsumeChunk[] {
+  const chunks = readConsume(raw, spine);
+  const gap = coverageGap(chunks, raw, spine);
+  if (gap) fail(gap);
+  return chunks;
+}
+
+export async function generateConsume(params: ConsumeParams): Promise<ConsumeChunk[]> {
+  const chunks = await generateSalvaging(
+    user(consumeContext(params, false)),
+    (raw) => readConsume(raw, params.spine),
+    (pass, raw) => coverageGap(pass, raw, params.spine),
     { label: "consume" },
   );
   // Each section's check is blind-solved before it is cached (W2.1).
@@ -253,6 +285,10 @@ ${CONSUME_SECTION_EXAMPLE}`,
  * streamed out has no clean way to restart in place, so it just surfaces —
  * rare in practice since `generateConsume`'s single-shot path covers the
  * common failure mode (format non-compliance) upstream of this point.
+ *
+ * For the same reason a key idea no section covers is only logged here
+ * (`consume_uncovered`): the sections are already on screen and paid for, and
+ * the cards and the exam still ask the missing idea.
  */
 const withoutCheck = <T extends { check?: unknown }>(c: T): T => {
   const { check: _held, ...rest } = c;
@@ -260,35 +296,13 @@ const withoutCheck = <T extends { check?: unknown }>(c: T): T => {
 };
 
 export async function* generateConsumeStream(
-  params: Boundary & {
-    nodeKind?: NodeKind;
-    domain?: Domain;
-    /** The node's cell — `cellNote`; server-stamped, never from a client. */
-    cell?: Cell;
-    topic: string;
-    nodeLabel: string;
-    prereqLabels: string[];
-    interests: string;
-    language?: Language;
-  },
+  params: ConsumeParams,
 ): AsyncGenerator<StreamFrame> {
   let yielded = 0;
   try {
     const stream = streamJsonObjectsProgressive(
-      user(
-        `${consumeContext(
-          params,
-          `Write the sections as SEPARATE top-level JSON objects, one after another
-— NOT wrapped in an array or a {"chunks": [...]} object, no markdown fences,
-no numbering, no commentary before/after/between them. Stop after the last
-section: never start over or rewrite a section already written. Each object has
-this shape:
-${CONSUME_SECTION_SHAPE}
-
-${CONSUME_SECTION_EXAMPLE}`,
-        )}${languageNote(params.language)}`,
-      ),
-      validateConsumeSection,
+      user(consumeContext(params, true)),
+      sectionReader(params.spine),
       { label: "consume-stream", partial: draftConsumeSection },
     );
     // A section lands at once without its check; the check follows at the
@@ -297,6 +311,7 @@ ${CONSUME_SECTION_EXAMPLE}`,
     const pending: Promise<void>[] = [];
     const capVisual = oneVisual();
     const seen: string[] = [];
+    const covered: ConsumeChunk["covers"][] = [];
     for await (const chunk of stream) {
       while (checked.length) yield checked.shift()!;
       // Past the cap the payload fails its shape and is never cached, so every
@@ -316,6 +331,7 @@ ${CONSUME_SECTION_EXAMPLE}`,
       }
       const i = yielded++;
       seen.push(key);
+      covered.push(chunk.value.covers);
       chunk.value = capVisual(chunk.value);
       yield { p: "chunks", i, v: withoutCheck(chunk.value) };
       if (chunk.value.check)
@@ -325,6 +341,12 @@ ${CONSUME_SECTION_EXAMPLE}`,
           }),
         );
     }
+    const missed = params.spine && uncovered(spineIds(params.spine), covered, "K");
+    if (missed?.length)
+      logWarning("consume_uncovered", missed.join(", "), {
+        topic: params.topic,
+        node: params.nodeLabel,
+      });
     await Promise.all(pending);
     while (checked.length) yield checked.shift()!;
   } catch (err) {

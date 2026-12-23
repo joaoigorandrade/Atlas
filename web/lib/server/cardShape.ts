@@ -45,6 +45,12 @@ function plausibleExplain(v: unknown): boolean {
   );
 }
 
+/** A card's trace (`CardTrace`): short tags, and few of them. */
+const tags = (v: unknown) =>
+  v === undefined ||
+  v === null ||
+  (Array.isArray(v) && v.length <= 20 && v.every((t) => text(t, ID_MAX)));
+
 /** Why this card is refused, or null when it may be written. */
 export function cardProblem(card: unknown): string | null {
   if (!card || typeof card !== "object") return "card_shape";
@@ -65,6 +71,12 @@ export function cardProblem(card: unknown): string | null {
   )
     return "card_cloze";
   if (!c.front && !c.cloze) return "card_front";
+  if (
+    !tags(c.spine) ||
+    !tags(c.atoms) ||
+    ![c.section, c.format, c.siblingOf].every((v) => v == null || text(v, ID_MAX))
+  )
+    return "card_trace";
   if (!plausibleFsrs(c.fsrs)) return "card_fsrs";
   if (c.explain !== undefined && c.explain !== null && !plausibleExplain(c.explain))
     return "card_explain";

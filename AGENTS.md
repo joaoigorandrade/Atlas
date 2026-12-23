@@ -159,8 +159,14 @@ the per-concept-level ranked inventory of `docs/PLAN-FLOW.md` §2 — key ideas,
 commonest cases, edges, misconceptions, terms — with ids stamped server-side
 (`K1…`, `C1…`, `E1…`, `M1…`). Only the server makes it: when a Consume pass is
 recorded for a node (`recordContent`), `ensureSpine` (`lib/server/spineWarm.ts`)
-generates or files that node's spine behind the response. The exam reads it
-today; Consume, Explain and Perform reading it is WS3.
+generates or files that node's spine behind the response. Every phase's prompt
+reads it when the request carries one, and falls back to the lesson when it does
+not: `spineNote.ts` renders only the buckets a phase uses, at the END of the
+prompt with everything else about this concept (the rules before it are a prefix
+every concept shares), and every id the model writes back (`covers`, a step's or
+a card's `spine`) is cut to real ones by `knownIds`. A rule that would only make
+a pass better (an idea left uncovered, an untagged step) goes through
+`generateSalvaging`: it earns the corrective retry but never loses a usable pass.
 One kind is smaller than a phase: `summary` writes the single sentence the node
 rail says about a concept, and exists only as a backfill — a generated map
 writes every node's `summary` inline, but a run built before summaries (or a

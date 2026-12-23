@@ -9,11 +9,8 @@
 // which is the same paragraph under every concept in that state and says
 // nothing about the one just clicked. This backfills the missing sentence, one
 // node at a time, so the rail always answers "what IS this".
-import {} from "./verify";
 import { SUMMARY_RULE } from "./map";
-
-import { fail, languageNote, obj, str, user } from "./common";
-import {} from "@/lib/curriculum";
+import { fail, filled, languageNote, obj, user } from "./common";
 import { Language } from "@/lib/i18n";
 import { generateJson } from "@/lib/server/openrouter";
 
@@ -33,7 +30,7 @@ export interface SummaryParams {
 }
 
 export function validateSummary(raw: unknown): string {
-  const summary = str(obj(raw, "payload").summary, "summary");
+  const summary = filled(obj(raw, "payload").summary, "summary");
   if (summary.length > SUMMARY_MAX)
     fail(
       `summary must be ONE sentence of at most ~22 words (got ${summary.length} characters)`,
@@ -51,7 +48,7 @@ export async function generateSummary(params: SummaryParams): Promise<string> {
       `Write the one-sentence summary of the concept "${nodeLabel}", as it is taught inside the topic "${topic}".${after}
 
 Return JSON:
-{"summary": "one sentence on what this concept is"}
+{"summary": "…"}
 
 ${SUMMARY_RULE}${languageNote(language)}`,
     ),
