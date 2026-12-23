@@ -8,7 +8,8 @@
 import { patchProfile } from "@/lib/persistence";
 import { setCountry, useCountry } from "@/lib/topicAxesStore";
 import { useLanguage, useT } from "@/lib/i18n";
-import { color, font } from "@/lib/theme";
+import Select from "@/components/settings/Select";
+import { Setting } from "@/components/settings/Rows";
 import { logWarning } from "@/lib/log";
 
 /** The countries offered — where the app's learners are; the device's own
@@ -39,11 +40,11 @@ const COUNTRIES = [
 const STRINGS = {
   en: {
     label: "Country",
-    hint: "money, law and tax topics use its rules",
+    hint: "Money, law and tax topics follow its rules",
   },
   "pt-BR": {
     label: "País",
-    hint: "temas de finanças, direito e impostos usam as regras dele",
+    hint: "Temas de finanças, direito e impostos seguem as regras dele",
   },
 } as const;
 
@@ -60,12 +61,10 @@ export default function CountrySetting() {
   };
   const options = [...new Set([...(country ? [country] : []), ...COUNTRIES])];
   return (
-    <div style={{ marginBottom: 30 }}>
-      <div style={{ fontSize: 14, color: color.inkSoft, marginBottom: 12 }}>
-        {t.label} <span style={{ color: color.inkGhost }}>— {t.hint}</span>
-      </div>
-      <select
+    <Setting label={t.label} hint={t.hint}>
+      <Select
         data-testid="field-country"
+        aria-label={t.label}
         value={country ?? ""}
         onChange={(e) => {
           setCountry(e.target.value);
@@ -73,15 +72,7 @@ export default function CountrySetting() {
             logWarning("country_save_failed", err),
           );
         }}
-        style={{
-          padding: "9px 12px",
-          fontSize: 14,
-          fontFamily: font.sans,
-          color: color.ink,
-          background: color.card,
-          border: `1px solid ${color.hairlineStrong}`,
-          borderRadius: 3,
-        }}
+        style={{ flex: "0 0 auto", maxWidth: "100%", minWidth: 190 }}
       >
         {!country && <option value="" />}
         {options.map((code) => (
@@ -89,7 +80,7 @@ export default function CountrySetting() {
             {name(code)}
           </option>
         ))}
-      </select>
-    </div>
+      </Select>
+    </Setting>
   );
 }

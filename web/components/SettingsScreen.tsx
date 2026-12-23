@@ -1,94 +1,97 @@
 "use client";
 
-import type { CSSProperties } from "react";
-import {
-  DAILY_TARGETS,
-  reminderCopy,
-  STATE_COLOR,
-  type AdherenceState,
-  type OnboardingForm,
-} from "@/lib/curriculum";
+import { DAILY_TARGETS, reminderCopy } from "@/lib/curriculum";
+import type { AdherenceState, OnboardingForm } from "@/lib/curriculum";
 import { useVoicePrefs, useVoiceSupport } from "@/lib/speech";
-import { color, font, kicker } from "@/lib/theme";
+import { color, measure, type } from "@/lib/theme";
 import { useLanguage, useT } from "@/lib/i18n";
 import Sheet from "@/components/Sheet";
-import SwitchMark from "@/components/ui/SwitchMark";
+import Masthead from "@/components/ui/Masthead";
+import Segmented from "@/components/ui/Segmented";
+import { fieldStyle } from "@/components/ui/field";
 import CountrySetting from "@/components/settings/CountrySetting";
+import { Go, Group, Setting, Toggle } from "@/components/settings/Rows";
 
 const STRINGS = {
   en: {
     back: "← Back",
     settings: "Settings",
-    tuneTheRun: "Tune the run",
+    title: "Preferences",
+    learning: "Learning",
     dailyTarget: "Daily target",
-    dailyTargetHint: "streak unit & honest queue budget",
+    dailyTargetHint: "What keeps your streak, and how long a review runs",
     minutes: (min: number) => `${min} min`,
     interests: "Interests",
-    interestsHint: "analogies & examples draw from these",
-    interestsPlaceholder: "e.g. chess, investing, cooking",
+    interestsHint: "Analogies and examples are drawn from these",
+    interestsPlaceholder: "Chess, investing, cooking…",
     reminder: "Reminder",
+    region: "Language and region",
     language: "Language",
-    languageHint: "interface & AI-generated content",
+    languageHint: "The app, and everything written for you",
     english: "English",
     portuguese: "Português",
     voice: "Voice",
-    voiceHint: "speak instead of typing, listen instead of reading",
-    dictationOn: "Dictation on — a mic on every answer box",
-    dictationOff: "Dictation off — typing only",
-    readAloudOn: "Read aloud on — Consume sections can be spoken",
-    readAloudOff: "Read aloud off — the reading stays silent",
-    dictationUnsupported: "This browser can’t dictate — Chrome, Edge and Safari can.",
-    readAloudUnsupported:
-      "No voice is configured on this server, so nothing can be read aloud.",
+    dictation: "Dictation",
+    dictationHint: "A microphone on every answer box",
+    readAloud: "Read aloud",
+    readAloudHint: "Listen to a Consume section as you follow it",
+    dictationUnsupported: "This browser can’t dictate. Chrome, Edge and Safari can.",
+    readAloudUnsupported: "Not available on this server yet",
     yourData: "Your data",
-    yourDataHint: "it's yours — take it anywhere",
-    exportMap: "Export map · nodes, edges & mastery states (JSON)",
-    exportCardsJson: "Export cards · full deck with scheduling (JSON)",
-    exportCardsCsv: "Export cards · Anki-importable (CSV)",
+    exportMap: "Export the map",
+    exportMapHint: "Concepts, links and mastery\u00a0·\u00a0JSON",
+    exportCardsJson: "Export the cards",
+    exportCardsJsonHint: "The full deck with its schedule\u00a0·\u00a0JSON",
+    exportCardsCsv: "Export for Anki",
+    exportCardsCsvHint: "Fronts and backs, ready to import\u00a0·\u00a0CSV",
     account: "Account",
-    accountHint: "delete everything — no take-backs",
-    deleteAccount: "Delete account & all data",
-    privacyData: "Privacy & data",
+    deleteAccount: "Delete account and all data",
+    deleteAccountHint: "Every map, card and streak. This can’t be undone.",
+    privacyData: "Privacy and data",
+    privacyDataHint: "What Atlas keeps, and how to take it back",
   },
   "pt-BR": {
     back: "← Voltar",
     settings: "Configurações",
-    tuneTheRun: "Ajuste a jornada",
+    title: "Preferências",
+    learning: "Aprendizado",
     dailyTarget: "Meta diária",
-    dailyTargetHint: "unidade de sequência e orçamento honesto de fila",
+    dailyTargetHint: "O que mantém sua sequência e quanto dura uma revisão",
     minutes: (min: number) => `${min} min`,
     interests: "Interesses",
-    interestsHint: "de onde vêm as analogias e exemplos",
-    interestsPlaceholder: "ex.: xadrez, investimentos, culinária",
+    interestsHint: "As analogias e os exemplos saem daqui",
+    interestsPlaceholder: "Xadrez, investimentos, culinária…",
     reminder: "Lembrete",
+    region: "Idioma e região",
     language: "Idioma",
-    languageHint: "interface e conteúdo gerado por IA",
+    languageHint: "O app e tudo o que é escrito para você",
     english: "English",
     portuguese: "Português",
     voice: "Voz",
-    voiceHint: "fale em vez de digitar, ouça em vez de ler",
-    dictationOn: "Ditado ligado — microfone em toda caixa de resposta",
-    dictationOff: "Ditado desligado — só digitação",
-    readAloudOn: "Leitura em voz alta ligada — as seções do Consume podem ser ouvidas",
-    readAloudOff: "Leitura em voz alta desligada — a leitura fica em silêncio",
-    dictationUnsupported: "Este navegador não faz ditado — Chrome, Edge e Safari fazem.",
-    readAloudUnsupported:
-      "Nenhuma voz está configurada neste servidor, então nada pode ser lido em voz alta.",
+    dictation: "Ditado",
+    dictationHint: "Um microfone em toda caixa de resposta",
+    readAloud: "Leitura em voz alta",
+    readAloudHint: "Ouça uma seção do Consume enquanto acompanha o texto",
+    dictationUnsupported: "Este navegador não faz ditado. Chrome, Edge e Safari fazem.",
+    readAloudUnsupported: "Ainda não disponível neste servidor",
     yourData: "Seus dados",
-    yourDataHint: "são seus — leve para onde quiser",
-    exportMap: "Exportar mapa · nós, conexões e domínio (JSON)",
-    exportCardsJson: "Exportar cartões · baralho completo com cronograma (JSON)",
-    exportCardsCsv: "Exportar cartões · importável no Anki (CSV)",
+    exportMap: "Exportar o mapa",
+    exportMapHint: "Conceitos, conexões e domínio\u00a0·\u00a0JSON",
+    exportCardsJson: "Exportar os cartões",
+    exportCardsJsonHint: "O baralho completo com o cronograma\u00a0·\u00a0JSON",
+    exportCardsCsv: "Exportar para o Anki",
+    exportCardsCsvHint: "Frentes e versos, prontos para importar\u00a0·\u00a0CSV",
     account: "Conta",
-    accountHint: "excluir tudo — sem volta",
     deleteAccount: "Excluir conta e todos os dados",
+    deleteAccountHint: "Todos os mapas, cartões e a sequência. Não dá para desfazer.",
     privacyData: "Privacidade e dados",
+    privacyDataHint: "O que o Atlas guarda e como recuperar",
   },
 } as const;
 
 // Settings (§16, #32): the onboarding choices stay editable for the life of a
-// run — goal & exam date, daily target, interests, reminders — plus data
-// export (map JSON, cards JSON + Anki-importable CSV).
+// run — daily target, interests, reminder — with the device's language, region
+// and voice, plus data export (map JSON, cards JSON + Anki-importable CSV).
 
 interface SettingsScreenProps {
   form: OnboardingForm;
@@ -100,84 +103,6 @@ interface SettingsScreenProps {
   onExportCardsCsv: () => void;
   onDeleteAccount: () => void;
   onExit: () => void;
-}
-
-function optionStyle(active: boolean, grow: boolean): CSSProperties {
-  return {
-    flex: grow ? 1 : "0 0 auto",
-    padding: grow ? "12px 10px" : "11px 18px",
-    background: active ? color.accentBg : color.card,
-    border: `1px solid ${active ? color.accent : color.hairlineStrong}`,
-    borderRadius: 3,
-    fontSize: 14,
-    cursor: "pointer",
-    color: active ? color.accent : color.inkSoft,
-    fontWeight: active ? 600 : 400,
-  };
-}
-
-const exportStyle: CSSProperties = {
-  padding: "11px 15px",
-  background: color.card,
-  border: `1px solid ${color.hairlineStrong}`,
-  borderRadius: 3,
-  fontSize: 13.5,
-  color: color.ink,
-  cursor: "pointer",
-  textAlign: "left",
-};
-
-/** An on/off row: the option chrome every other setting uses, with the same
- *  switch the reminder row carries. */
-function ToggleRow({
-  on,
-  label,
-  disabled = false,
-  onToggle,
-}: {
-  on: boolean;
-  label: string;
-  disabled?: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <button
-      className="at-press"
-      onClick={onToggle}
-      disabled={disabled}
-      style={{
-        ...optionStyle(on && !disabled, true),
-        display: "flex",
-        alignItems: "center",
-        gap: 11,
-        textAlign: "left",
-        cursor: disabled ? "default" : "pointer",
-        opacity: disabled ? 0.55 : 1,
-      }}
-    >
-      <SwitchMark on={on && !disabled} />
-      {label}
-    </button>
-  );
-}
-
-function Section({
-  label,
-  hint,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div style={{ marginBottom: 30 }}>
-      <div style={{ fontSize: 14, color: color.inkSoft, marginBottom: 12 }}>
-        {label} {hint && <span style={{ color: color.inkGhost }}>— {hint}</span>}
-      </div>
-      {children}
-    </div>
-  );
 }
 
 export default function SettingsScreen({
@@ -196,192 +121,116 @@ export default function SettingsScreen({
   // Voice is a device-level preference, not part of the run — it's read
   // straight from `lib/speech` here, exactly as the language is.
   const voice = useVoicePrefs();
-  const voiceSupport = useVoiceSupport();
   // Two halves, two reasons, two sentences. Dictation is a browser capability;
-  // read-aloud is now a hosted engine, so its absence means this deploy has no
+  // read-aloud is a hosted engine, so its absence means this deploy has no
   // speech key — telling a learner to switch browsers would be a wrong
   // instruction they can act on and get nowhere with.
+  const support = useVoiceSupport();
   return (
-    <Sheet
-      data-testid="screen-settings"
-      aria-label={t.settings}
-      style={{
-        overflowY: "auto",
-        flexDirection: "row",
-        justifyContent: "center",
-      }}
-    >
-      <div
-        style={{
-          width: "100%",
-          maxWidth: 620,
-          padding: "56px 40px 90px",
-          animation: "fadeUp 0.4s both",
-        }}
-      >
-        <button
-          className="at-press"
-          onClick={onExit}
+    <Sheet data-testid="screen-settings" aria-label={t.settings}>
+      <Masthead back={t.back} onBack={onExit} kicker={t.settings} />
+      <div className="at-stagger-page" style={{ flex: 1, overflowY: "auto" }}>
+        <div
           style={{
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            fontSize: 13.5,
-            color: color.inkMuted,
-            padding: 0,
-            marginBottom: 26,
+            maxWidth: measure + 80,
+            margin: "0 auto",
+            padding: "clamp(28px, 6vh, 52px) clamp(16px, 5vw, 40px) 90px",
           }}
         >
-          {t.back}
-        </button>
-        <div style={{ ...kicker(11, "0.2em"), marginBottom: 14 }}>{t.settings}</div>
-        <h1
-          style={{
-            fontFamily: font.display,
-            fontWeight: 400,
-            fontSize: 34,
-            lineHeight: 1.1,
-            margin: "0 0 36px",
-          }}
-        >
-          {t.tuneTheRun}
-        </h1>
+          <h1 style={{ ...type.display, fontWeight: 400, margin: "0 0 30px" }}>
+            {t.title}
+          </h1>
 
-        <Section label={t.language} hint={t.languageHint}>
-          <div style={{ display: "flex", gap: 10 }}>
-            <button
-              className="at-press"
-              onClick={() => setLanguage("en")}
-              style={optionStyle(language === "en", true)}
-            >
-              {t.english}
-            </button>
-            <button
-              className="at-press"
-              onClick={() => setLanguage("pt-BR")}
-              style={optionStyle(language === "pt-BR", true)}
-            >
-              {t.portuguese}
-            </button>
-          </div>
-        </Section>
+          <Group title={t.learning}>
+            <Setting label={t.dailyTarget} hint={t.dailyTargetHint}>
+              <Segmented
+                label={t.dailyTarget}
+                value={form.target}
+                options={DAILY_TARGETS.map((m) => ({ value: m, label: t.minutes(m) }))}
+                onChange={(target) => onChange({ target })}
+              />
+            </Setting>
+            <Setting stacked label={t.interests} hint={t.interestsHint}>
+              <input
+                className="at-field"
+                aria-label={t.interests}
+                value={form.interests}
+                onChange={(e) => onChange({ interests: e.target.value })}
+                placeholder={t.interestsPlaceholder}
+                style={{ ...fieldStyle, padding: "11px 14px" }}
+              />
+            </Setting>
+            <Toggle
+              on={adherence.reminderOn}
+              label={t.reminder}
+              hint={reminderCopy(adherence, language)}
+              onToggle={onToggleReminder}
+            />
+          </Group>
 
-        <CountrySetting />
+          <Group title={t.region}>
+            <Setting label={t.language} hint={t.languageHint}>
+              <Segmented
+                label={t.language}
+                value={language}
+                options={[
+                  { value: "en", label: t.english },
+                  { value: "pt-BR", label: t.portuguese },
+                ]}
+                onChange={setLanguage}
+              />
+            </Setting>
+            <CountrySetting />
+          </Group>
 
-        <Section label={t.voice} hint={t.voiceHint}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <ToggleRow
+          <Group title={t.voice}>
+            <Toggle
               on={voice.dictation}
-              disabled={!voiceSupport.dictation}
-              label={voice.dictation ? t.dictationOn : t.dictationOff}
+              disabled={!support.dictation}
+              label={t.dictation}
+              hint={support.dictation ? t.dictationHint : t.dictationUnsupported}
               onToggle={() => voice.setDictation(!voice.dictation)}
             />
-            <ToggleRow
+            <Toggle
               on={voice.readAloud}
-              disabled={!voiceSupport.readAloud}
-              label={voice.readAloud ? t.readAloudOn : t.readAloudOff}
+              disabled={!support.readAloud}
+              label={t.readAloud}
+              hint={support.readAloud ? t.readAloudHint : t.readAloudUnsupported}
               onToggle={() => voice.setReadAloud(!voice.readAloud)}
             />
-          </div>
-          {(!voiceSupport.dictation || !voiceSupport.readAloud) && (
-            <div
-              style={{
-                marginTop: 10,
-                fontSize: 12.5,
-                color: color.inkGhost,
-                display: "flex",
-                flexDirection: "column",
-                gap: 4,
-              }}
-            >
-              {!voiceSupport.dictation && <span>{t.dictationUnsupported}</span>}
-              {!voiceSupport.readAloud && <span>{t.readAloudUnsupported}</span>}
-            </div>
-          )}
-        </Section>
+          </Group>
 
-        <Section label={t.dailyTarget} hint={t.dailyTargetHint}>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-            {DAILY_TARGETS.map((minutes) => (
-              <button
-                className="at-press"
-                key={minutes}
-                onClick={() => onChange({ target: minutes })}
-                style={optionStyle(form.target === minutes, false)}
-              >
-                {t.minutes(minutes)}
-              </button>
-            ))}
-          </div>
-        </Section>
+          <Group title={t.yourData}>
+            <Go
+              mark="↓"
+              label={t.exportMap}
+              hint={t.exportMapHint}
+              onPress={onExportMap}
+            />
+            <Go
+              mark="↓"
+              label={t.exportCardsJson}
+              hint={t.exportCardsJsonHint}
+              onPress={onExportCardsJson}
+            />
+            <Go
+              mark="↓"
+              label={t.exportCardsCsv}
+              hint={t.exportCardsCsvHint}
+              onPress={onExportCardsCsv}
+            />
+          </Group>
 
-        <Section label={t.interests} hint={t.interestsHint}>
-          <input
-            value={form.interests}
-            onChange={(e) => onChange({ interests: e.target.value })}
-            placeholder={t.interestsPlaceholder}
-            style={{
-              width: "100%",
-              background: color.card,
-              border: `1px solid ${color.hairlineStrong}`,
-              borderRadius: 3,
-              padding: "13px 16px",
-              fontSize: 15,
-              color: color.ink,
-            }}
-          />
-        </Section>
-
-        <Section label={t.reminder}>
-          <button
-            className="at-press"
-            onClick={onToggleReminder}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              width: "100%",
-              ...exportStyle,
-            }}
-          >
-            <SwitchMark on={adherence.reminderOn} />
-            {reminderCopy(adherence, language)}
-          </button>
-        </Section>
-
-        <Section label={t.yourData} hint={t.yourDataHint}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <button className="at-press" onClick={onExportMap} style={exportStyle}>
-              {t.exportMap}
-            </button>
-            <button className="at-press" onClick={onExportCardsJson} style={exportStyle}>
-              {t.exportCardsJson}
-            </button>
-            <button className="at-press" onClick={onExportCardsCsv} style={exportStyle}>
-              {t.exportCardsCsv}
-            </button>
-          </div>
-        </Section>
-
-        <Section label={t.account} hint={t.accountHint}>
-          <button
-            className="at-press"
-            onClick={onDeleteAccount}
-            style={{
-              ...exportStyle,
-              width: "100%",
-              color: STATE_COLOR.gap,
-              border: `1px solid ${STATE_COLOR.gap}`,
-            }}
-          >
-            {t.deleteAccount}
-          </button>
-          <div style={{ marginTop: 16, fontSize: 12.5, color: color.inkGhost }}>
-            <a href="/privacy" style={{ color: color.inkMuted }}>
-              {t.privacyData}
-            </a>
-          </div>
-        </Section>
+          <Group title={t.account}>
+            <Go label={t.privacyData} hint={t.privacyDataHint} href="/privacy" />
+            <Go
+              label={t.deleteAccount}
+              hint={t.deleteAccountHint}
+              ink={color.dangerInk}
+              onPress={onDeleteAccount}
+            />
+          </Group>
+        </div>
       </div>
     </Sheet>
   );

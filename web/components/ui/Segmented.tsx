@@ -1,6 +1,6 @@
 "use client";
 
-import { color, elevation, font, radius, small } from "@/lib/theme";
+import { color, elevation, figures, font, radius, small } from "@/lib/theme";
 
 /**
  * A choice between two to five short options: a slot cut in the page with the
@@ -55,10 +55,15 @@ export default function Segmented<T extends string | number>({
               borderRadius: radius.control - 1,
               border: "none",
               cursor: on ? "default" : "pointer",
-              fontFamily: font.caps,
-              fontSize: small(full ? 15 : 12.5),
-              letterSpacing: "0.04em",
-              fontVariantNumeric: "lining-nums",
+              // The caps face has only old-style figures, which vanish at this
+              // size: an amount ("15 min") is set in the text face instead.
+              ...(/^\d/.test(o.label)
+                ? { ...figures, fontSize: small(full ? 16 : 14.5) }
+                : {
+                    fontFamily: font.caps,
+                    fontSize: small(full ? 15 : 13.5),
+                    letterSpacing: "0.04em",
+                  }),
               whiteSpace: "nowrap",
               background: on ? color.card : "transparent",
               color: on ? color.ink : color.inkMuted,

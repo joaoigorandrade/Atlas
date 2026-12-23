@@ -57,12 +57,12 @@ textarea {
    14px section jump). On touch screens every control gets an invisible 44px
    hit area centred on it, so the drawing can stay delicate. `:where` keeps
    the rule at zero specificity — any class or inline `position` still wins —
-   and the two classes that already draw with `::before` are left alone. */
+   and the class that already draws with `::before` is left alone. */
 @media (pointer: coarse) {
   :where(button, [role="button"], summary) {
     position: relative;
   }
-  :where(button, [role="button"], summary):not(.at-scrap, .at-deckle)::before {
+  :where(button, [role="button"], summary):not(.at-deckle)::before {
     content: "";
     position: absolute;
     left: 50%;
@@ -115,42 +115,27 @@ textarea {
     var(--at-paper);
 }
 
-/* A clearing in the voyage: what must be read sits on bare paper, the
-   engraving behind fading out at its edge instead of running through it. */
-.at-solid {
-  background: var(--at-paper);
-  box-shadow: 0 0 14px 12px var(--at-paper);
-}
-
-/* Today's review as a deck (ReviewDeck): card backs fanned out behind the
-   face by --x/--y/--r, dealt in, breathing while idle, fanned on hover. */
+/* Today's review as a deck (ReviewDeck): card backs squared up behind the face
+   by --x/--y/--r, dealt in, fanned on hover. */
 .at-deck-back {
   position: absolute;
   inset: 0;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--at-accent) 55%, transparent);
-  background:
-    repeating-linear-gradient(
-      45deg,
-      color-mix(in srgb, var(--at-accent) 14%, transparent) 0 2px,
-      transparent 2px 7px
-    ),
-    var(--at-card-alt);
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--at-accent) 34%, var(--at-card));
+  background: color-mix(in srgb, var(--at-accent) 9%, var(--at-card-alt));
   transform: translate(var(--x), var(--y)) rotate(var(--r));
   transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-  animation:
-    deckDeal 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards,
-    deckBreathe 4.8s ease-in-out infinite;
+  animation: deckDeal 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 .at-deck:hover .at-deck-back {
-  transform: translate(calc(var(--x) * 1.6), calc(var(--y) * 0.9))
-    rotate(calc(var(--r) * 2.4));
+  transform: translate(calc(var(--x) * 1.5), calc(var(--y) * 0.9))
+    rotate(calc(var(--r) * 2.2));
 }
 .at-deck-face {
-  transition: transform 0.25s ease;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .at-deck:hover .at-deck-face {
-  transform: translateY(-3px) rotate(-0.6deg);
+  transform: translateY(-2px);
 }
 @keyframes deckDeal {
   from {
@@ -158,175 +143,9 @@ textarea {
     opacity: 0;
   }
 }
-@keyframes deckBreathe {
-  50% {
-    translate: 1.5px 2px;
-  }
-}
 
-/* Your frontier as a scrap torn from the atlas (HeroCard): pinned at the top,
-   dropped in, stirring on its pin. The tear is a static clip-path and the
-   shadow is a second clipped layer, never an animated filter (Safari). */
-.at-scrap {
-  --tear: polygon(
-    5px 11px,
-    calc(3.5% + 4.7px) 11.4px,
-    calc(7.7% + 4.2px) 9.6px,
-    calc(14.1% + 3.6px) 8.9px,
-    calc(22.6% + 2.7px) 6.9px,
-    calc(27% + 2.3px) 6.9px,
-    calc(31.3% + 1.9px) 5.4px,
-    calc(36.4% + 1.4px) 5.7px,
-    calc(45.5% + 0.5px) 2.8px,
-    50% 2px,
-    calc(53.4% - 2.3px) 2.4px,
-    calc(63.2% - 9px) 1.5px,
-    calc(69.3% - 13.1px) 2.1px,
-    calc(73.9% - 16.3px) 1px,
-    calc(79.5% - 20.1px) 2px,
-    calc(85.3% - 24px) 0.6px,
-    calc(95.3% - 30.8px) 0.7px,
-    calc(100% - 34px) 0px,
-    calc(100% - 26px) 9.6px,
-    calc(100% - 14.2px) 17.4px,
-    calc(100% - 11.2px) 21px,
-    calc(100% - 2px) 28px,
-    calc(100% - 4.8px) calc(5.2% + 25.6px),
-    calc(100% - 3.2px) calc(10.1% + 23.3px),
-    calc(100% - 4.4px) calc(12.8% + 22px),
-    calc(100% - 4px) calc(17.3% + 19.9px),
-    calc(100% - 6px) calc(20.1% + 18.6px),
-    calc(100% - 4.6px) calc(22.2% + 17.6px),
-    calc(100% - 5.7px) calc(25.5% + 16.1px),
-    calc(100% - 5.4px) calc(28.7% + 14.6px),
-    calc(100% - 8.2px) calc(32.3% + 12.9px),
-    calc(100% - 6.3px) calc(36.8% + 10.8px),
-    calc(100% - 8.9px) calc(42.2% + 8.3px),
-    calc(100% - 7.6px) calc(48.1% + 5.6px),
-    calc(100% - 9.6px) calc(54% + 2.8px),
-    calc(100% - 9px) 60%,
-    calc(100% - 10.2px) calc(65.2% - 0.9px),
-    calc(100% - 9.9px) calc(69.4% - 1.7px),
-    calc(100% - 11.3px) calc(75% - 2.6px),
-    calc(100% - 10.7px) calc(77.5% - 3.1px),
-    calc(100% - 12.3px) calc(80.9% - 3.7px),
-    calc(100% - 11.6px) calc(85.7% - 4.5px),
-    calc(100% - 14.2px) calc(89.2% - 5.1px),
-    calc(100% - 12.4px) calc(93.9% - 5.9px),
-    calc(100% - 14.3px) calc(97.8% - 6.6px),
-    calc(100% - 13px) calc(100% - 7px),
-    calc(91.7% - 11.2px) calc(100% - 7.9px),
-    calc(86.7% - 10.1px) calc(100% - 5.7px),
-    calc(81.2% - 8.9px) calc(100% - 5.8px),
-    calc(74% - 7.4px) calc(100% - 4.4px),
-    calc(66.7% - 5.8px) calc(100% - 5.4px),
-    calc(63.4% - 5.1px) calc(100% - 3.3px),
-    calc(59.6% - 4.2px) calc(100% - 3.3px),
-    calc(55.6% - 3.4px) calc(100% - 2.6px),
-    calc(47.7% - 1.7px) calc(100% - 2.5px),
-    40% calc(100% - 1px),
-    calc(35.2% + 1.1px) calc(100% - 2px),
-    calc(31.4% + 1.9px) calc(100% - 1.6px),
-    calc(27% + 2.9px) calc(100% - 2.8px),
-    calc(17% + 5.2px) calc(100% - 2.7px),
-    calc(13.1% + 6px) calc(100% - 4px),
-    calc(5% + 7.9px) calc(100% - 3.6px),
-    9px calc(100% - 4px),
-    8.3px calc(94.3% - 3.5px),
-    6.5px calc(86.8% - 2.9px),
-    6.5px calc(81.8% - 2.5px),
-    4.5px calc(76.2% - 2px),
-    4.3px calc(69.4% - 1.4px),
-    2.3px calc(64.1% - 1px),
-    1.7px calc(57.3% - 0.4px),
-    0px 52%,
-    1.3px calc(47% + 1.1px),
-    1.5px calc(36.5% + 3.3px),
-    2.4px calc(31.8% + 4.3px),
-    2.6px calc(24.8% + 5.8px),
-    3.9px calc(20% + 6.8px),
-    3.7px calc(13.2% + 8.2px),
-    4.6px calc(7.1% + 9.5px)
-  );
-  position: relative;
-  isolation: isolate;
-  cursor: pointer;
-  transform-origin: 50% 0;
-  rotate: -1.6deg;
-  transition: transform 0.25s ease;
-  animation:
-    scrapIn 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards,
-    scrapSway 6s ease-in-out 0.7s infinite;
-}
-.at-scrap::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  clip-path: var(--tear);
-  background: rgba(var(--shade), 0.2);
-  translate: 1px 3px;
-  transition: translate 0.25s ease;
-}
-/* The torn fibres: a paler copy of the tear, nudged up and right, so it
-   shows as a ragged rim along the edges that were ripped. */
-.at-scrap::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  clip-path: var(--tear);
-  background: color-mix(in srgb, var(--at-card) 62%, #fff7e6);
-  translate: 1.5px -1.5px;
-}
-.at-scrap:hover {
-  transform: translateY(-3px);
-}
-.at-scrap:hover::before {
-  translate: 3px 8px;
-}
-.at-scrap:active {
-  transform: none;
-}
-.at-scrap-sheet {
-  position: relative;
-  height: 100%;
-  clip-path: var(--tear);
-  background: var(--at-card);
-}
-.at-scrap-pin {
-  position: absolute;
-  top: 5px;
-  left: 50%;
-  width: 9px;
-  height: 9px;
-  margin-left: -4.5px;
-  border-radius: 50%;
-  z-index: 1;
-}
-@keyframes scrapIn {
-  0% {
-    opacity: 0;
-    transform: translateY(-28px);
-    rotate: -7deg;
-  }
-  60% {
-    opacity: 1;
-    rotate: 1.2deg;
-  }
-}
-/* A continent's scrap on the dashboard (`ContinentPlate`): each leans its own
-   way — on a wrapper, since `scrapIn`/`scrapSway` own the scrap's `rotate` —
-   and stands up straight when you reach for it. */
-.at-pinned {
-  transform: rotate(var(--tilt, 0deg));
-  transition: transform 0.25s ease;
-}
-.at-pinned:hover {
-  transform: none;
-}
-/* Its chart is printed in left to right once the pin lands, and drifts a
-   little closer while hovered. */
+/* A continent's plate on the dashboard (`ContinentPlate`): its chart is printed
+   in left to right, and drifts a little closer while hovered. */
 .at-chart-ink {
   animation: chartInk 0.9s cubic-bezier(0.4, 0, 0.2, 1) var(--ink-delay, 0s) backwards;
 }
@@ -341,8 +160,8 @@ textarea {
 .at-chart-mini {
   transition: transform 0.6s ease;
 }
-.at-scrap:hover .at-chart-mini {
-  transform: scale(1.04);
+.at-lift:hover .at-chart-mini {
+  transform: scale(1.03);
 }
 .at-bar-grow {
   transform-origin: left;
@@ -353,19 +172,18 @@ textarea {
     transform: scaleX(0);
   }
 }
-@keyframes scrapSway {
-  50% {
-    rotate: 0.5deg;
-  }
-}
 
-/* The marbled endpaper inside an atlas's cover. */
+/* The marbled endpaper inside an atlas's cover, lit where the leaf lies on it
+   and falling into shadow at the board's edges. */
 .at-endpaper {
   background:
-    radial-gradient(ellipse at 50% 40%, transparent 30%, rgba(20, 14, 10, 0.55) 100%),
-    linear-gradient(rgba(30, 22, 16, 0.32), rgba(30, 22, 16, 0.32)),
-    url(/endpaper.png) 0 0 / 400px,
-    #2a2a3a;
+    radial-gradient(
+      ellipse at 50% 42%,
+      rgba(12, 18, 17, 0.12) 20%,
+      rgba(8, 11, 11, 0.62) 100%
+    ),
+    url(/endpaper.png) 50% 0 / 900px,
+    #1c2928;
 }
 
 /* A leaf of hand-made paper: its top and bottom edges are torn, not cut.
@@ -1352,7 +1170,7 @@ math {
     left: 16px !important;
     right: 16px;
     bottom: 10px !important;
-    font-size: 12.5px !important;
+    font-size: 14px !important;
   }
   .at-continent-side {
     width: auto !important;

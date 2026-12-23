@@ -17,7 +17,7 @@ import { useBox, type Territory } from "@/components/map/useMapPointer";
 import type { Continents } from "@/components/atlas/useContinents";
 import ContinentBoard from "@/components/ContinentBoard";
 import { ReviewDeck } from "@/components/dashboard/ReviewDeck";
-import { color, font, kicker } from "@/lib/theme";
+import { color, font, kicker, type } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 
 const STRINGS = {
@@ -243,8 +243,10 @@ export default function ContinentScreen({
               left: 24,
               bottom: 20,
               fontStyle: "italic",
-              fontSize: 13.5,
+              fontSize: 15,
               color: color.inkMuted,
+              // Clear of the coast it is set over.
+              textShadow: `0 0 3px ${color.paper}, 0 0 3px ${color.paper}, 0 0 6px ${color.paper}`,
               pointerEvents: "none",
             }}
           >
@@ -255,14 +257,14 @@ export default function ContinentScreen({
         <aside
           className="at-continent-side"
           style={{
-            width: 320,
+            width: 348,
             flex: "0 0 auto",
             overflowY: "auto",
-            padding: "22px 20px",
+            padding: "24px 24px 28px",
             borderLeft: `1px solid ${color.hairlineStrong}`,
             display: "flex",
             flexDirection: "column",
-            gap: 22,
+            gap: 26,
           }}
         >
           {/* The phone's masthead drops its title, so the name leads the panel. */}
@@ -271,17 +273,15 @@ export default function ContinentScreen({
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div
                   style={{
-                    ...kicker(10.5, "0.12em"),
+                    ...kicker(11.5, "0.12em"),
                     color: color.gilt,
                     marginBottom: 6,
                   }}
                 >
                   {t.kicker} · {t.maps_n(c.members.length)}
                 </div>
-                <div style={{ fontFamily: font.display, fontSize: 26, lineHeight: 1.1 }}>
-                  {c.name}
-                </div>
-                <div style={{ fontSize: 13, color: color.inkMuted, marginTop: 4 }}>
+                <div style={type.title}>{c.name}</div>
+                <div style={{ ...type.note, color: color.inkMuted, marginTop: 4 }}>
                   {t.mastered(mean)}
                 </div>
               </div>
@@ -319,17 +319,15 @@ export default function ContinentScreen({
                   cursor: "pointer",
                 }}
               >
-                <div style={{ ...kicker(10.5, "0.12em"), color: color.accent }}>
-                  {t.review}
-                </div>
-                <div style={{ fontSize: 13, color: color.inkMuted, margin: "4px 0 6px" }}>
+                <div style={kicker(11.5, "0.12em", color.accent)}>{t.review}</div>
+                <div style={{ ...type.note, color: color.inkMuted, margin: "2px 0 6px" }}>
                   {t.reviewAll(c.members.length)}
                 </div>
                 <div
                   style={{
-                    fontFamily: font.serif,
-                    fontSize: 13.5,
-                    fontWeight: 600,
+                    fontFamily: font.caps,
+                    fontSize: 14.5,
+                    letterSpacing: "0.05em",
                     color: color.accent,
                   }}
                 >
@@ -339,14 +337,14 @@ export default function ContinentScreen({
             </div>
           )}
 
-          {/* A pinboard of scraps: one per map, one per uncharted scope, and
-              the slot to add another — two across on a phone. */}
+          {/* The legend: its maps, the land not charted yet, and the way to
+              add another. */}
           <ContinentBoard c={c} continents={continents} t={t} />
 
           <div style={{ marginTop: "auto" }}>
             {dissolving ? (
               <div style={{ animation: "softIn .18s both" }}>
-                <div style={{ fontSize: 13.5, color: color.inkMuted, marginBottom: 10 }}>
+                <div style={{ ...type.note, color: color.inkMuted, marginBottom: 10 }}>
                   {t.dissolveAsk}
                 </div>
                 <div style={{ display: "flex", gap: 8 }}>

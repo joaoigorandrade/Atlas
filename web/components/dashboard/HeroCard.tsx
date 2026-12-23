@@ -1,87 +1,108 @@
 "use client";
 
-// One of the dashboard's two hero cards — today's review, and your frontier.
-// They were the same card written out twice.
+// The dashboard's one thing to do: the concept to open next, the map it is on
+// and how far that map has come. The page's only raised plate and only primary
+// button.
 
-import type { CSSProperties, ReactNode } from "react";
-import { pressable } from "@/components/ui/Button";
-import { color, font, kicker } from "@/lib/theme";
+import type { ReactNode } from "react";
+import Button from "@/components/ui/Button";
+import Meter from "@/components/ui/Meter";
+import { plateStyle } from "@/components/ui/Plate";
 import { clampLines } from "@/components/dashboard/MapCard";
+import Vignette from "@/components/dashboard/Vignette";
+import { color, elevation, figures, kicker, type } from "@/lib/theme";
 
 export function HeroCard({
   onOpen,
-  ink,
-  dot,
   label,
   title,
   body,
   cta,
+  progress,
+  chart,
   compact = false,
 }: {
   onOpen: () => void;
-  /** The kicker's and the call to action's colour. */
-  ink: string;
-  dot: CSSProperties;
   label: ReactNode;
   title: ReactNode;
   body: ReactNode;
   cta: ReactNode;
-  /** The phone folio: tighter, and the body held to two lines. */
+  /** The open map's mastery, 0–100, and the words for it. */
+  progress: { pct: number; label: string } | null;
+  chart: { subject: string; concepts: number } | null;
+  /** The phone folio: tighter, no chart, and the body held to two lines. */
   compact?: boolean;
 }) {
-  // Set in the body face even inside the kicker row.
-  const ctaStyle = {
-    fontFamily: font.serif,
-    fontSize: 13.5,
-    letterSpacing: 0,
-    textTransform: "none",
-    color: ink,
-    fontWeight: 600,
-  } as const;
   return (
-    // A scrap torn from the atlas, pinned at the top (globals.css `.at-scrap`).
-    <div className="at-scrap" {...pressable(onOpen)}>
-      <span className="at-scrap-pin" style={dot} />
-      <div
-        className="at-scrap-sheet"
-        style={{ padding: compact ? "20px 24px 16px 18px" : "24px 30px 20px 22px" }}
-      >
-        <div
+    // The whole plate answers a click; the button inside is what a keyboard
+    // and a screen reader meet, and its press bubbles here.
+    <div
+      onClick={onOpen}
+      style={{
+        ...plateStyle,
+        boxShadow: elevation.raised,
+        cursor: "pointer",
+        display: "flex",
+        alignItems: "center",
+        gap: 8,
+        padding: compact ? "18px 20px 20px" : "28px 20px 28px 32px",
+      }}
+    >
+      <div style={{ flex: "1 1 0", minWidth: 0 }}>
+        <div style={{ ...kicker(11.5, "0.12em"), color: color.gilt }}>{label}</div>
+        <h2
           style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            ...kicker(10.5, "0.12em"),
-            color: ink,
-            marginBottom: compact ? 6 : 10,
-          }}
-        >
-          <span style={{ width: 7, height: 7, borderRadius: "50%", ...dot }} />
-          {label}
-        </div>
-        <div
-          style={{
-            fontFamily: font.serif,
-            fontSize: compact ? 19 : 23,
-            lineHeight: 1.1,
-            marginBottom: 6,
+            ...type.title,
+            fontWeight: 400,
+            margin: compact ? "4px 0 4px" : "8px 0 6px",
+            overflowWrap: "anywhere",
+            ...clampLines(compact ? 2 : 3),
           }}
         >
           {title}
-        </div>
+        </h2>
         <div
           style={{
-            fontSize: 13.5,
+            ...type.note,
+            fontSize: 15.5,
             color: color.inkMuted,
-            lineHeight: 1.5,
-            marginBottom: 8,
-            ...(compact && clampLines(2)),
+            ...clampLines(2),
           }}
         >
           {body}
         </div>
-        <div style={ctaStyle}>{cta}</div>
+        {progress && (
+          <div
+            data-testid="dashboard-progress"
+            style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 16 }}
+          >
+            <Meter
+              value={progress.pct / 100}
+              label={progress.label}
+              style={{ flex: 1, maxWidth: 210 }}
+            />
+            <span
+              aria-hidden
+              style={{ ...figures, fontSize: 14.5, color: color.inkMuted }}
+            >
+              {progress.label}
+            </span>
+          </div>
+        )}
+        <Button full={compact} style={{ marginTop: compact ? 16 : 22 }}>
+          {cta}
+        </Button>
       </div>
+      {!compact && chart && (
+        <div className="at-hero-chart" style={{ flex: "0 0 46%", minWidth: 0 }}>
+          <Vignette
+            subject={chart.subject}
+            concepts={chart.concepts}
+            masteryPct={progress?.pct ?? 0}
+            height={176}
+          />
+        </div>
+      )}
     </div>
   );
 }

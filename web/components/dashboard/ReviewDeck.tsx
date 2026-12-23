@@ -1,29 +1,27 @@
 "use client";
 
-// Today's review, drawn as the deck itself: a standing card beside the
-// frontier — the label, the count large in the middle, what it counts, and
-// the call to action. One card back peeks out behind it for each card due
-// (up to MAX), dealt in when the count rises. The backs breathe while idle
-// and fan on hover (`.at-deck*` in globals.css). Nothing due → a lone card.
+// Today's review, drawn as the deck itself: a standing card with the count
+// large in the middle, what it counts, and the call to action. One card back
+// shows behind it for each card due (up to MAX), dealt in when the count rises
+// and fanned on hover (`.at-deck*` in globals.css). Nothing due → a lone card.
+// `mini` is the count alone on a small card; `row` lays that beside its words.
 
 import type { CSSProperties, ReactNode } from "react";
 import { pressable } from "@/components/ui/Button";
-import { alpha, color, font, kicker, small } from "@/lib/theme";
+import { plateStyle } from "@/components/ui/Plate";
+import { color, elevation, figures, font, kicker, radius, type } from "@/lib/theme";
 
 /** Past this many backs the pile stops growing; the count says the rest. */
-const MAX = 6;
-const STEP = 4;
+const MAX = 4;
 
-export function ReviewDeck({
-  cards,
-  fresh = 0,
-  onOpen,
-  label,
-  caption,
-  cta,
-  compact = false,
-  mini = false,
-}: {
+const callStyle = {
+  fontFamily: font.caps,
+  fontSize: 14.5,
+  letterSpacing: "0.05em",
+  color: color.accent,
+} as const;
+
+interface Props {
   cards: number;
   /** Concepts learned and awaiting their first review: work waiting, so the
    *  face counts them rather than wearing a "done" tick. */
@@ -33,20 +31,63 @@ export function ReviewDeck({
   /** Under the count: what it counts, or why there is none. */
   caption: ReactNode;
   cta: ReactNode;
-  compact?: boolean;
+}
+
+export function ReviewDeck({
+  row = false,
+  ...deck
+}: Props & {
   /** Just the count on a small card (the continent screen): no label or call. */
   mini?: boolean;
+  /** The phone's: the small card, its words beside it, one plate. */
+  row?: boolean;
 }) {
+  if (!row) return <Deck {...deck} />;
+  const { onOpen, label, caption, cta } = deck;
+  return (
+    <div
+      {...pressable(onOpen)}
+      style={{
+        ...plateStyle,
+        display: "flex",
+        alignItems: "center",
+        gap: 16,
+        padding: "14px 18px 14px 16px",
+        cursor: "pointer",
+      }}
+    >
+      <Deck {...deck} mini onOpen={undefined} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={kicker(11.5, "0.1em", color.accent)}>{label}</div>
+        <div style={{ ...type.note, color: color.inkMuted, margin: "2px 0 4px" }}>
+          {caption}
+        </div>
+        <div style={callStyle}>{cta}</div>
+      </div>
+    </div>
+  );
+}
+
+function Deck({
+  cards,
+  fresh = 0,
+  onOpen,
+  label,
+  caption,
+  cta,
+  mini = false,
+}: Omit<Props, "onOpen"> & { onOpen?: () => void; mini?: boolean }) {
   const backs = Math.min(cards, MAX);
-  const step = mini ? 3 : STEP;
+  const step = mini ? 2.5 : 4;
   return (
     <div
       className="at-deck"
-      {...pressable(onOpen)}
+      {...(onOpen && pressable(onOpen))}
       style={{
         flex: "0 0 auto",
-        width: (mini ? 58 : compact ? 112 : 150) + backs * step,
+        width: (mini ? 50 : 188) + backs * step,
         cursor: "pointer",
+        borderRadius: radius.card,
         paddingRight: backs * step,
         paddingBottom: backs * step,
       }}
@@ -63,8 +104,8 @@ export function ReviewDeck({
                 {
                   "--x": `${d * step}px`,
                   "--y": `${d * step}px`,
-                  "--r": `${(d % 2 ? 1 : -1) * d * 0.6}deg`,
-                  animationDelay: `${i * 70}ms, ${i * 400}ms`,
+                  "--r": `${(d % 2 ? 1 : -1) * d * 0.35}deg`,
+                  animationDelay: `${i * 70}ms`,
                   zIndex: -1 - d,
                 } as CSSProperties
               }
@@ -76,7 +117,7 @@ export function ReviewDeck({
           style={{
             position: "relative",
             height: "100%",
-            minHeight: mini ? 80 : compact ? 150 : 180,
+            minHeight: mini ? 66 : 190,
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -84,42 +125,39 @@ export function ReviewDeck({
             gap: 6,
             textAlign: "center",
             background: color.card,
-            border: `1px solid ${alpha(color.accent, 60)}`,
-            borderRadius: mini ? 7 : 10,
-            boxShadow: "0 6px 18px rgba(0,0,0,.28)",
-            padding: mini ? "6px" : compact ? "10px 8px" : "14px 12px",
+            border: `1px solid ${color.hairlineStrong}`,
+            borderRadius: radius.card,
+            boxShadow: elevation.rest,
+            padding: mini ? 6 : "24px 18px 22px",
           }}
         >
-          {!mini && (
-            <div style={{ ...kicker(11, "0.1em"), color: color.accent }}>{label}</div>
-          )}
-          <div style={{ color: color.accent, lineHeight: 1 }}>
-            <div
-              style={{
-                fontFamily: font.display,
-                fontSize: mini ? 28 : compact ? 40 : 52,
-              }}
-            >
-              {cards > 0 ? (cards > 99 ? "99+" : cards) : fresh > 0 ? fresh : "✓"}
-            </div>
-            <div style={{ fontSize: small(10), marginTop: 4 }}>✦</div>
+          {!mini && <div style={kicker(11.5, "0.12em", color.accent)}>{label}</div>}
+          <div
+            style={{
+              ...figures,
+              fontSize: mini ? 28 : 60,
+              lineHeight: 1,
+              letterSpacing: "-0.02em",
+              color: color.ink,
+            }}
+          >
+            {cards > 0 ? (cards > 99 ? "99+" : cards) : fresh > 0 ? fresh : "✓"}
           </div>
           {!mini && (
-            <>
-              <div style={{ fontSize: 12.5, lineHeight: 1.25, color: color.inkMuted }}>
-                {caption}
-              </div>
+            <div>
               <div
                 style={{
-                  fontFamily: font.serif,
-                  fontSize: 13,
-                  fontWeight: 600,
-                  color: color.accent,
+                  ...type.note,
+                  lineHeight: 1.3,
+                  color: color.inkMuted,
+                  textWrap: "balance",
+                  marginBottom: 10,
                 }}
               >
-                {cta}
+                {caption}
               </div>
-            </>
+              <div style={callStyle}>{cta}</div>
+            </div>
           )}
         </div>
       </div>

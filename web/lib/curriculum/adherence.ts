@@ -226,12 +226,16 @@ export function toggleReminder(state: AdherenceState): AdherenceState {
  */
 export function streakStatus(state: AdherenceState, lang: Language = "en"): string {
   if (lang === "pt-BR") {
+    if (state.metToday && !state.usualTime)
+      return `Hoje já contou — a sequência de ${state.streak} dias se mantém. Até amanhã.`;
     if (state.metToday)
       return `Hoje já contou — a sequência de ${state.streak} dias se mantém. Até logo, por volta das ${state.usualTime}.`;
     if (state.freezes > 0)
       return `Perca hoje e um congelamento absorve — a sequência de ${state.streak} dias sobrevive, sem reiniciar.`;
     return `Nenhum congelamento disponível — limpe a fila de hoje para manter viva a sequência de ${state.streak} dias.`;
   }
+  if (state.metToday && !state.usualTime)
+    return `Today's in — the ${state.streak}-day streak holds. See you tomorrow.`;
   if (state.metToday)
     return `Today's in — the ${state.streak}-day streak holds. See you around ${state.usualTime}.`;
   if (state.freezes > 0)
@@ -241,12 +245,23 @@ export function streakStatus(state: AdherenceState, lang: Language = "en"): stri
 
 /** The reminder nudge copy — tuned to when the learner actually shows up, not dumped at midnight. */
 export function reminderCopy(state: AdherenceState, lang: Language = "en"): string {
+  const { reminderOn: on, usualTime: at } = state;
+  // A profile has no usual time until the learner has shown up a few times:
+  // without this the sentence went out with a hole in it.
   if (lang === "pt-BR") {
-    return state.reminderOn
-      ? `Lembrete marcado para ~${state.usualTime} — quando você costuma aparecer, não à meia-noite.`
-      : `Lembretes desativados — avisaríamos por volta das ${state.usualTime}, seu horário de costume.`;
+    if (!at)
+      return on
+        ? "Lembrete ligado — no horário em que você costuma aparecer, não à meia-noite."
+        : "Um lembrete por dia, no horário em que você costuma aparecer.";
+    return on
+      ? `Lembrete marcado para ~${at} — quando você costuma aparecer, não à meia-noite.`
+      : `Lembretes desativados — avisaríamos por volta das ${at}, seu horário de costume.`;
   }
-  return state.reminderOn
-    ? `Nudge set for ~${state.usualTime} — when you usually show up, not midnight.`
-    : `Reminders off — we'd nudge around ${state.usualTime}, your usual time.`;
+  if (!at)
+    return on
+      ? "Nudge on — around when you usually show up, not midnight."
+      : "One nudge a day, around when you usually show up.";
+  return on
+    ? `Nudge set for ~${at} — when you usually show up, not midnight.`
+    : `Reminders off — we'd nudge around ${at}, your usual time.`;
 }

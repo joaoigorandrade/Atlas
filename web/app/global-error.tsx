@@ -53,68 +53,36 @@ export default function GlobalError({
 
   return (
     <html lang={lang}>
-      <body
-        style={{
-          margin: 0,
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "#efe6d2",
-          color: "#2b2118",
-          fontFamily: "system-ui, -apple-system, sans-serif",
-          padding: 40,
-        }}
-      >
-        <div style={{ maxWidth: 420 }}>
-          <div
-            style={{
-              fontSize: 10.5,
-              letterSpacing: "0.18em",
-              textTransform: "uppercase",
-              color: "#983224",
-              marginBottom: 14,
-            }}
-          >
-            {t.kicker}
-          </div>
-          <h1
-            style={{
-              fontSize: 26,
-              fontWeight: 500,
-              lineHeight: 1.25,
-              margin: "0 0 12px",
-            }}
-          >
-            {t.title}
-          </h1>
-          <p
-            style={{
-              fontSize: 14.5,
-              lineHeight: 1.55,
-              color: "#6a5a47",
-              margin: "0 0 22px",
-            }}
-          >
-            {t.body}
-          </p>
-          <button
-            onClick={reset}
-            style={{
-              padding: "11px 18px",
-              borderRadius: 11,
-              border: "none",
-              background: "#3a6a55",
-              color: "#f6efdf",
-              fontSize: 14.5,
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            {t.reload}
-          </button>
-        </div>
+      <body>
+        {/* A stylesheet of its own, because a dark scheme cannot be set inline. */}
+        <style>{CSS}</style>
+        <main>
+          <div className="k">{t.kicker}</div>
+          <h1>{t.title}</h1>
+          <p>{t.body}</p>
+          <button onClick={reset}>{t.reload}</button>
+        </main>
       </body>
     </html>
   );
 }
+
+const CSS = `
+body { margin: 0; min-height: 100vh; display: flex; align-items: center;
+  justify-content: center; padding: 40px 28px; box-sizing: border-box;
+  background: #efe6d2; color: #2b2118; text-align: center;
+  font-family: Georgia, "Times New Roman", serif; }
+main { max-width: 420px; }
+.k { font-size: 12px; letter-spacing: .18em; text-transform: uppercase;
+  color: #983224; margin-bottom: 14px; }
+h1 { font-size: 27px; font-weight: 400; line-height: 1.25; margin: 0 0 12px; }
+p { font-size: 16px; line-height: 1.55; color: #6a5a47; margin: 0 0 26px; }
+button { padding: 12px 22px; border: 0; border-radius: 5px; cursor: pointer;
+  background: #3a6a55; color: #f6efdf; font: inherit; font-size: 16px; }
+button:focus-visible { outline: 2px solid #3a6a55; outline-offset: 3px; }
+@media (prefers-color-scheme: dark) {
+  body { background: #12100c; color: #efe6d2; }
+  .k { color: #d98a78; }
+  p { color: #a89a83; }
+}
+`;

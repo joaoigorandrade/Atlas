@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ChartingMark } from "@/components/Engravings";
-import { color, font, kicker } from "@/lib/theme";
+import { color, figures, kicker, type } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 
 const STRINGS = {
@@ -50,7 +50,7 @@ export default function BuildingOverlay({ note }: { note?: string | null }) {
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "flex-end",
-        paddingBottom: 64,
+        padding: "0 20px clamp(56px, 9vh, 96px)",
         pointerEvents: "none",
       }}
     >
@@ -59,10 +59,9 @@ export default function BuildingOverlay({ note }: { note?: string | null }) {
         <div
           key={line}
           style={{
-            fontFamily: font.serif,
-            fontSize: 26,
+            ...type.title,
             color: color.ink,
-            marginBottom: 22,
+            marginBottom: 24,
             animation: "softIn .4s both",
           }}
         >
@@ -74,9 +73,8 @@ export default function BuildingOverlay({ note }: { note?: string | null }) {
             role="status"
             style={{
               marginTop: 14,
-              fontFamily: font.mono,
-              fontSize: 13,
-              letterSpacing: "0.08em",
+              ...type.note,
+              ...figures,
               color: color.inkMuted,
               animation: "softIn .3s both",
             }}

@@ -12,10 +12,20 @@ import {
   calibVerdictLabel,
   type CalibItem,
 } from "@/lib/curriculum";
-import { color, font, kicker, alpha } from "@/lib/theme";
+import {
+  asText,
+  color,
+  elevation,
+  figures,
+  font,
+  kicker,
+  radius,
+  type,
+} from "@/lib/theme";
 import { useLanguage, useT } from "@/lib/i18n";
 import Sheet from "@/components/Sheet";
 import Masthead from "@/components/ui/Masthead";
+import Meter from "@/components/ui/Meter";
 
 const STRINGS = {
   en: {
@@ -33,21 +43,20 @@ const STRINGS = {
     legendUnderconfident: "Underconfident",
     yourTendency: "Your tendency",
     feelingToLearn: "The feeling to learn",
-    perNodeBreakdown:
-      "Per-node breakdown · tap an overconfident node to close the real gap",
+    perNodeBreakdown: "Concept by concept",
     otherDirection: "The other direction",
     noUnderconfident:
       "Nothing underconfident right now — no readings where you deliver more than you expect.",
-    captured: "Captured · cheap hooks everywhere",
-    hookCrucible: "Confidence tap before every Crucible problem",
+    captured: "Where the readings come from",
+    hookCrucible: "A confidence tap before every problem",
     hookReview: "Confidence tap before flipping each review card",
     hookConsume: "Predictions made during the Consume phase",
-    closeTheGap: "Close the gap → Crucible",
+    closeTheGap: "Open the concept",
     betterThanFeels: "Better than it feels",
     feelingMatches: "Feeling matches result",
     felt: "Felt",
     real: "Real",
-    noReadings: "No readings yet — rate your confidence before a Crucible or a card.",
+    noReadings: "No readings yet — rate your confidence before a problem or a card.",
   },
   "pt-BR": {
     backToMap: "← Mapa",
@@ -64,22 +73,21 @@ const STRINGS = {
     legendUnderconfident: "Subestimado",
     yourTendency: "Sua tendência",
     feelingToLearn: "A sensação a aprender",
-    perNodeBreakdown:
-      "Detalhamento por nó · toque em um nó superestimado para fechar a lacuna real",
+    perNodeBreakdown: "Conceito a conceito",
     otherDirection: "A outra direção",
     noUnderconfident:
       "Nada subestimado no momento — nenhuma leitura em que você entrega mais do que espera.",
-    captured: "Capturado · ganchos baratos em todo lugar",
-    hookCrucible: "Toque de confiança antes de cada problema do Crucible",
+    captured: "De onde vêm as leituras",
+    hookCrucible: "Um toque de confiança antes de cada problema",
     hookReview: "Toque de confiança antes de virar cada cartão de revisão",
     hookConsume: "Previsões feitas durante a fase Consume",
-    closeTheGap: "Fechar a lacuna → Crucible",
+    closeTheGap: "Abrir o conceito",
     betterThanFeels: "Melhor do que parece",
     feelingMatches: "A sensação bate com o resultado",
     felt: "Sentiu",
     real: "Real",
     noReadings:
-      "Nenhuma leitura ainda — indique sua confiança antes de um Crucible ou cartão.",
+      "Nenhuma leitura ainda — indique sua confiança antes de um problema ou de um cartão.",
   },
 } as const;
 
@@ -97,11 +105,14 @@ const H = YB - YT;
 const px = (c: number) => X0 + (c / 100) * W;
 const py = (a: number) => YB - (a / 100) * H;
 
+/** How the plot's own words are set. */
+const figure = { fontFamily: font.serif, fontSize: 13, style: figures } as const;
+
 interface CalibrationViewProps {
   /** Every confidence-vs-performance reading, resolved with verdict + label. */
   items: CalibItem[];
   onExit: () => void;
-  /** Tapping an overconfident node jumps to its Crucible to close the real gap. */
+  /** Tapping an overconfident node opens it on the map to close the real gap. */
   onCloseGap: (nodeId: string) => void;
 }
 
@@ -119,7 +130,7 @@ export default function CalibrationView({
         kicker={t.analyticsCalibration}
         accent={OVER}
       >
-        <div style={{ fontSize: 13, color: color.inkFaint }}>{t.headerTagline}</div>
+        <div style={{ ...type.note, color: color.inkFaint }}>{t.headerTagline}</div>
       </Masthead>
 
       {/* Body — scrolls; curve on the left, readout on the right */}
@@ -128,7 +139,7 @@ export default function CalibrationView({
           style={{
             maxWidth: 1160,
             margin: "0 auto",
-            padding: "34px 32px 120px",
+            padding: "34px clamp(16px, 3vw, 32px) 100px",
             display: "grid",
             // Two columns only when both fit (at 768–1000px the readout got ~160px).
             gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 460px), 1fr))",
@@ -173,17 +184,17 @@ function CurveCard({ items }: { items: CalibItem[] }) {
       style={{
         background: color.card,
         border: `1px solid ${color.hairline}`,
-        borderRadius: 3,
+        borderRadius: radius.card,
         padding: "26px 26px 22px",
-        boxShadow: "0 4px 18px rgba(var(--shade),.05)",
+        boxShadow: elevation.rest,
       }}
     >
-      <div style={{ ...kicker(10, "0.14em"), marginBottom: 4 }}>{t.calibrationCurve}</div>
+      <div style={{ ...kicker(11.5, "0.1em"), marginBottom: 4 }}>
+        {t.calibrationCurve}
+      </div>
       <div
         style={{
-          fontFamily: font.serif,
-          fontSize: 21,
-          lineHeight: 1.25,
+          ...type.heading,
           marginBottom: 16,
         }}
       >
@@ -227,20 +238,20 @@ function CurveCard({ items }: { items: CalibItem[] }) {
         <text
           x={126}
           y={70}
-          fontFamily={font.mono}
-          fontSize={9.5}
+          fontFamily={font.serif}
+          fontSize={12}
           fill={STATE_COLOR.learning}
-          letterSpacing="0.06em"
+          fontStyle="italic"
         >
           {t.underconfident}
         </text>
         <text
           x={300}
           y={386}
-          fontFamily={font.mono}
-          fontSize={9.5}
+          fontFamily={font.serif}
+          fontSize={12}
           fill={OVER}
-          letterSpacing="0.06em"
+          fontStyle="italic"
         >
           {t.overconfident}
         </text>
@@ -276,10 +287,13 @@ function CurveCard({ items }: { items: CalibItem[] }) {
               />
               {Math.abs(d.diff) >= 20 && (
                 <text
-                  x={cx + 11}
+                  // Past the middle a label reads back from its dot, or it
+                  // runs off the plot.
+                  x={d.felt > 55 ? cx - 11 : cx + 11}
                   y={cy + 4}
-                  fontFamily={font.mono}
-                  fontSize={10}
+                  textAnchor={d.felt > 55 ? "end" : "start"}
+                  fontFamily={font.serif}
+                  fontSize={12}
                   fill={color.inkMuted}
                 >
                   {d.label}
@@ -289,81 +303,32 @@ function CurveCard({ items }: { items: CalibItem[] }) {
           );
         })}
         {/* Axes */}
-        <line
-          x1={60}
-          y1={26}
-          x2={60}
-          y2={400}
+        <path
+          d={`M${X0} ${YT}V${YB}H${X1}`}
+          fill="none"
           stroke="rgba(var(--ink),.28)"
           strokeWidth={1.5}
         />
-        <line
-          x1={60}
-          y1={400}
-          x2={438}
-          y2={400}
-          stroke="rgba(var(--ink),.28)"
-          strokeWidth={1.5}
-        />
-        <text
-          x={60}
-          y={418}
-          fontFamily={font.mono}
-          fontSize={10}
-          fill={color.inkGhost}
-          textAnchor="middle"
-        >
-          0
-        </text>
-        <text
-          x={438}
-          y={418}
-          fontFamily={font.mono}
-          fontSize={10}
-          fill={color.inkGhost}
-          textAnchor="middle"
-        >
-          100
-        </text>
-        <text
-          x={249}
-          y={432}
-          fontFamily={font.mono}
-          fontSize={10.5}
-          fill={color.inkMuted}
-          textAnchor="middle"
-        >
-          {t.predictedConfidence}
-        </text>
-        <text
-          x={48}
-          y={400}
-          fontFamily={font.mono}
-          fontSize={10}
-          fill={color.inkGhost}
-          textAnchor="end"
-        >
-          0
-        </text>
-        <text
-          x={48}
-          y={30}
-          fontFamily={font.mono}
-          fontSize={10}
-          fill={color.inkGhost}
-          textAnchor="end"
-        >
-          100
-        </text>
-        <text
-          transform="translate(20,213) rotate(-90)"
-          fontFamily={font.mono}
-          fontSize={10.5}
-          fill={color.inkMuted}
-          textAnchor="middle"
-        >
-          {t.actualPerformance}
-        </text>
+        <g {...figure} fill={color.inkFaint}>
+          <text x={X0} y={418} textAnchor="middle">
+            0
+          </text>
+          <text x={X1} y={418} textAnchor="middle">
+            100
+          </text>
+          <text x={48} y={YB} textAnchor="end">
+            0
+          </text>
+          <text x={48} y={30} textAnchor="end">
+            100
+          </text>
+        </g>
+        <g {...figure} fill={color.inkMuted} textAnchor="middle">
+          <text x={249} y={432}>
+            {t.predictedConfidence}
+          </text>
+          <text transform="translate(24,213) rotate(-90)">{t.actualPerformance}</text>
+        </g>
       </svg>
 
       {/* Legend */}
@@ -375,7 +340,7 @@ function CurveCard({ items }: { items: CalibItem[] }) {
           marginTop: 6,
           paddingTop: 14,
           borderTop: `1px solid ${color.hairline}`,
-          fontSize: 12,
+          ...type.note,
           color: color.inkMuted,
         }}
       >
@@ -427,33 +392,30 @@ function Readout({
         style={{
           background: color.card,
           border: `1px solid rgba(var(--state-shaky),.28)`,
-          borderLeft: `3px solid ${OVER}`,
-          borderRadius: 3,
+          borderRadius: radius.card,
           padding: "20px 22px",
         }}
       >
-        <div style={{ ...kicker(10, "0.12em"), color: OVER, marginBottom: 10 }}>
+        <div style={{ ...kicker(11.5, "0.1em"), color: OVER, marginBottom: 10 }}>
           {t.feelingToLearn}
         </div>
         <div
           style={{
-            fontFamily: font.serif,
-            fontSize: 20,
-            lineHeight: 1.4,
+            ...type.lead,
             color: color.ink,
             marginBottom: 14,
           }}
         >
           {items.length ? calibCoach(items, language) : t.noReadings}
         </div>
-        <div style={{ fontSize: 13.5, color: color.inkMuted, lineHeight: 1.58 }}>
+        <div style={{ ...type.note, color: color.inkMuted }}>
           {items.length > 0 && calibTopicLine(items, language)}
         </div>
       </div>
 
       {/* Per-node breakdown */}
       <div>
-        <div style={{ ...kicker(10, "0.14em"), marginBottom: 12 }}>
+        <div style={{ ...kicker(11.5, "0.1em"), marginBottom: 12 }}>
           {t.perNodeBreakdown}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
@@ -464,26 +426,31 @@ function Readout({
       </div>
 
       {/* The other direction + where it's captured */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+          gap: 16,
+        }}
+      >
         <div
           style={{
             background: color.cardAlt,
             border: `1px solid rgba(var(--state-learning),.22)`,
-            borderRadius: 3,
+            borderRadius: radius.card,
             padding: "17px 19px",
           }}
         >
           <div
             style={{
-              ...kicker(9.5, "0.1em"),
+              ...kicker(11, "0.1em"),
               color: STATE_COLOR.learning,
               marginBottom: 8,
             }}
           >
             {t.otherDirection}
           </div>
-          <div style={{ fontSize: 13.5, color: color.inkSoft, lineHeight: 1.55 }}>
-            {/* TODO(i18n): swap in curriculum.ts's language-aware calibUnderLine(items, language) once merged */}
+          <div style={{ ...type.note, color: color.inkSoft }}>
             {under || t.noUnderconfident}
           </div>
         </div>
@@ -491,19 +458,18 @@ function Readout({
           style={{
             background: color.cardAlt,
             border: `1px solid ${color.hairline}`,
-            borderRadius: 3,
+            borderRadius: radius.card,
             padding: "17px 19px",
           }}
         >
-          <div style={{ ...kicker(9.5, "0.1em"), marginBottom: 10 }}>{t.captured}</div>
+          <div style={{ ...kicker(11, "0.1em"), marginBottom: 10 }}>{t.captured}</div>
           <div
             style={{
               display: "flex",
               flexDirection: "column",
               gap: 7,
-              fontSize: 12.5,
+              ...type.note,
               color: color.inkMuted,
-              lineHeight: 1.4,
             }}
           >
             <CaptureHook color={color.phaseCrucible} text={t.hookCrucible} />
@@ -526,7 +492,7 @@ function CaptureHook({ color: dot, text }: { color: string; text: string }) {
 }
 
 /** One node's row: its felt vs. real bars, verdict badge, and — when
- *  overconfident — a tap target into its Crucible. */
+ *  overconfident — a tap target to its place on the map. */
 function CalibRow({
   item,
   onCloseGap,
@@ -547,30 +513,23 @@ function CalibRow({
       {...(over ? pressable(() => onCloseGap(item.id)) : null)}
       style={{
         display: "grid",
-        gridTemplateColumns: "148px 1fr auto",
-        gap: 15,
+        gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+        gap: "10px 18px",
         alignItems: "center",
         padding: "13px 16px",
         background: color.card,
         border: `1px solid ${color.hairline}`,
-        borderRadius: 3,
+        borderRadius: radius.card,
         cursor: over ? "pointer" : "default",
       }}
     >
       <div>
-        <div style={{ fontSize: 14, color: color.ink, marginBottom: 5 }}>
+        <div style={{ fontSize: 16.5, lineHeight: 1.3, marginBottom: 3 }}>
           {item.label}
         </div>
         <span
           style={{
-            fontFamily: font.mono,
-            fontSize: 9.5,
-            letterSpacing: "0.08em",
-            textTransform: "uppercase",
-            color: CALIB_COLOR[item.verdict],
-            border: `1px solid ${alpha(CALIB_COLOR[item.verdict], 33)}`,
-            borderRadius: 2,
-            padding: "3px 8px",
+            ...kicker(11, "0.08em", asText(CALIB_COLOR[item.verdict])),
             whiteSpace: "nowrap",
           }}
         >
@@ -586,15 +545,17 @@ function CalibRow({
           display: "flex",
           alignItems: "center",
           gap: 6,
-          fontSize: 12,
+          ...type.note,
           color: color.inkFaint,
           whiteSpace: "nowrap",
         }}
       >
         {over && (
           <>
-            <span style={{ color: OVER, fontWeight: 600 }}>{cta}</span>
-            <span style={{ color: OVER }}>→</span>
+            <span style={{ color: color.accent, fontFamily: font.caps }}>{cta}</span>
+            <span aria-hidden style={{ color: color.accent }}>
+              →
+            </span>
           </>
         )}
         {!over && <span>{cta}</span>}
@@ -608,33 +569,19 @@ function Bar({ label, pct, fill }: { label: string; pct: number; fill: string })
     <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
       <span
         style={{
-          fontFamily: font.mono,
-          fontSize: 9,
-          letterSpacing: "0.06em",
-          textTransform: "uppercase",
-          color: color.inkGhost,
-          width: 34,
+          ...type.note,
+          fontSize: 14,
+          color: color.inkMuted,
+          width: 40,
         }}
       >
         {label}
       </span>
-      <div
-        style={{
-          flex: 1,
-          height: 7,
-          background: "rgba(var(--ink),.08)",
-          borderRadius: 3,
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{ width: `${pct}%`, height: "100%", background: fill, borderRadius: 3 }}
-        />
-      </div>
+      <Meter value={pct / 100} height={5} ink={fill} label={label} style={{ flex: 1 }} />
       <span
         style={{
-          fontFamily: font.mono,
-          fontSize: 11,
+          ...figures,
+          fontSize: 14,
           color: color.inkMuted,
           width: 34,
           textAlign: "right",

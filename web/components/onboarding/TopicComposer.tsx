@@ -8,7 +8,7 @@
 import { useRef, useState, type CSSProperties } from "react";
 import type { OutlineUpload } from "@/components/atlas/outlineUpload";
 import { InkDots } from "@/components/Pending";
-import { color, font, kicker, alpha } from "@/lib/theme";
+import { color, font, kicker, alpha, elevation, radius } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 
 const STRINGS = {
@@ -42,25 +42,31 @@ const STRINGS = {
   },
 } as const;
 
+/** A quiet control in the field's footer, in the engraved capitals every other
+ *  control is set in. */
 const attachButton: CSSProperties = {
   background: "none",
-  border: `1px solid ${color.hairlineStrong}`,
-  borderRadius: 3,
-  padding: "4px 10px",
+  border: "none",
+  borderRadius: radius.control,
+  padding: "5px 8px",
+  margin: "0 -8px",
   cursor: "pointer",
-  fontFamily: font.sans,
-  fontSize: 12.5,
-  color: color.inkSoft,
+  fontFamily: font.caps,
+  fontSize: 14.5,
+  letterSpacing: "0.04em",
+  color: color.accent,
 };
 
-const chip: CSSProperties = {
-  background: color.chipBg,
-  border: "none",
-  borderRadius: 999,
-  padding: "5px 12px",
+const idea: CSSProperties = {
+  background: "transparent",
+  border: `1px solid ${color.hairlineStrong}`,
+  borderRadius: radius.pill,
+  padding: "5px 13px 6px",
   cursor: "pointer",
   fontFamily: font.serif,
-  fontSize: 14,
+  fontSize: 14.5,
+  fontSizeAdjust: "inherit",
+  lineHeight: 1.25,
   color: color.inkSoft,
 };
 
@@ -85,6 +91,7 @@ export default function TopicComposer({
   return (
     <>
       <div
+        className="at-composer"
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -98,13 +105,14 @@ export default function TopicComposer({
         }}
         style={{
           position: "relative",
-          background: color.card,
+          background: color.field,
           border: `1px ${dragging ? "dashed" : "solid"} ${dragging ? color.accent : color.hairlineStrong}`,
-          borderRadius: 3,
-          boxShadow: "0 4px 18px rgba(var(--shade),.06)",
+          borderRadius: radius.control + 1,
+          boxShadow: elevation.well,
         }}
       >
         <textarea
+          className="at-field"
           data-testid="field-topic"
           aria-label={label}
           autoFocus
@@ -135,20 +143,20 @@ export default function TopicComposer({
             outline: "none",
             fontFamily: font.serif,
             fontSize: "clamp(18px, 5vw, 22px)",
-            lineHeight: 1.35,
+            lineHeight: 1.4,
             color: color.ink,
-            padding: "16px 18px 10px",
+            padding: "17px 20px 8px",
           }}
         />
         <div
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 10,
+            columnGap: 18,
             flexWrap: "wrap",
-            padding: "9px 14px",
+            padding: "7px 20px 9px",
             borderTop: `1px solid ${color.hairline}`,
-            fontSize: 13,
+            fontSize: 14,
             color: color.inkFaint,
           }}
         >
@@ -159,7 +167,7 @@ export default function TopicComposer({
                 style={{
                   color: color.accent,
                   background: color.accentBg,
-                  borderRadius: 3,
+                  borderRadius: radius.control - 1,
                   padding: "3px 9px",
                   animation: busy ? "breathe 2s ease-in-out infinite" : undefined,
                 }}
@@ -173,7 +181,7 @@ export default function TopicComposer({
                   type="button"
                   className="at-press"
                   onClick={browse}
-                  style={{ ...attachButton, border: "none", textDecoration: "underline" }}
+                  style={attachButton}
                 >
                   {t.replace}
                 </button>
@@ -234,17 +242,17 @@ export default function TopicComposer({
             flexWrap: "wrap",
             alignItems: "center",
             gap: 8,
-            marginTop: 14,
+            marginTop: 16,
           }}
         >
-          <span style={{ ...kicker(11, "0.16em"), marginRight: 2 }}>{t.try}</span>
+          <span style={{ ...kicker(11, "0.16em"), marginRight: 4 }}>{t.try}</span>
           {t.examples.map((example) => (
             <button
               key={example}
               type="button"
-              className="at-press"
+              className="at-press at-idea"
               onClick={() => onTopic(example)}
-              style={chip}
+              style={idea}
             >
               {example}
             </button>

@@ -51,9 +51,9 @@ export function Folios({ pages }: { pages: Folio[] }) {
               border: "none",
               borderBottom: `2px solid ${i === at ? color.ink : "transparent"}`,
               fontFamily: font.caps,
-              fontSize: 14,
+              fontSize: 14.5,
               letterSpacing: "0.04em",
-              color: i === at ? color.ink : color.inkFaint,
+              color: i === at ? color.ink : color.inkMuted,
               cursor: "pointer",
             }}
           >

@@ -12,7 +12,6 @@ import { ErrorState } from "@/components/ErrorState";
 import { ERROR_STRINGS } from "@/lib/errorCopy";
 import { logError } from "@/lib/log";
 import { useT } from "@/lib/i18n";
-import { color } from "@/lib/theme";
 
 export default function Error({
   error,
@@ -29,12 +28,8 @@ export default function Error({
 
   return (
     <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        overflowY: "auto",
-        background: color.paper,
-      }}
+      className="at-paper"
+      style={{ position: "absolute", inset: 0, overflowY: "auto" }}
     >
       <ErrorState
         kicker={t.context.crash}

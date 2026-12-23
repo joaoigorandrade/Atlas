@@ -11,23 +11,32 @@
 import { ErrorState } from "@/components/ErrorState";
 import { ERROR_STRINGS } from "@/lib/errorCopy";
 import { useT } from "@/lib/i18n";
-import { color } from "@/lib/theme";
+
+// Its own words, not the `upstream` code's: that one speaks of the model, and
+// what did not answer here is the account service.
+const STRINGS = {
+  en: {
+    title: "We can't reach your account right now",
+    body: "You're still signed in, and your maps are safe. This usually passes in a minute.",
+  },
+  "pt-BR": {
+    title: "Não conseguimos acessar sua conta agora",
+    body: "Você continua conectado, e seus mapas estão a salvo. Costuma passar em um minuto.",
+  },
+} as const;
 
 export default function AuthUnavailable() {
   const t = useT(ERROR_STRINGS);
+  const own = useT(STRINGS);
   return (
     <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        overflowY: "auto",
-        background: color.paper,
-      }}
+      className="at-paper"
+      style={{ position: "absolute", inset: 0, overflowY: "auto" }}
     >
       <ErrorState
         kicker={t.context.load}
-        message={t.code.upstream}
-        body={t.crashBody}
+        message={own.title}
+        body={own.body}
         retryLabel={t.retry}
         onRetry={() => window.location.reload()}
       />
