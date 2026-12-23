@@ -120,6 +120,7 @@ async function chatOnce(
   key: string,
   role: ModelRole,
   maxTokens?: number,
+  think = true,
 ): Promise<ChatResult> {
   const res = await fetch(`${BASE_URL}/chat/completions`, {
     method: "POST",
@@ -133,6 +134,7 @@ async function chatOnce(
       // system prompt. `usage` returns the billed price the admin cost page sums.
       response_format: role === "search" ? undefined : { type: "json_object" },
       ...(maxTokens ? { max_tokens: maxTokens } : null),
+      ...(think ? null : { reasoning: { enabled: false } }),
       usage: { include: true },
     }),
   });
@@ -174,13 +176,14 @@ async function chat(
   messages: ChatMessage[],
   role: ModelRole,
   maxTokens?: number,
+  think?: boolean,
 ): Promise<ChatResult> {
   const key = apiKey();
   let last: unknown;
   for (const model of modelChain(role)) {
     for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
       try {
-        return await chatOnce(model, messages, key, role, maxTokens);
+        return await chatOnce(model, messages, key, role, maxTokens, think);
       } catch (err) {
         const status = err instanceof OpenRouterError ? err.status : 0;
         // Key/billing problems: no retry, no fallback, no friendly mask.
@@ -191,15 +194,11 @@ async function chat(
           );
         last = err;
         logWarning("openrouter_retry", err, { model, attempt, status });
-        // A timeout costs a full REQUEST_MS to learn and a retry on the same
-        // model almost never fixes it — a provider that sent nothing in 90s
-        // sends nothing in the next 90 either. Three in a row spent the whole
-        // route budget without ever reaching the second model in the chain,
-        // which is what the chain is for: move on rather than repeat.
-        // A 4xx that isn't rate limiting is the *request* being wrong — a bad
-        // model slug, a `response_format` this model won't take. Sending the
-        // identical bytes again cannot fix it; move to the next model instead
-        // of spending 5s of backoff on three guaranteed failures.
+        // A timeout costs a full REQUEST_MS to learn, and a retry on the same
+        // model almost never fixes it: three in a row spent the whole route
+        // budget without reaching the second model in the chain. A 4xx that
+        // isn't rate limiting is the *request* being wrong (a bad model slug, a
+        // `response_format` it won't take). Move to the next model for both.
         const dead = status >= 400 && status < 500 && status !== 429 && status !== 408;
         if (isTimeout(err) || dead) break;
         if (attempt < RETRY_DELAYS_MS.length) await sleep(RETRY_DELAYS_MS[attempt]);
@@ -239,9 +238,10 @@ function extractJson(text: string): unknown {
 export async function generateJson<T>(
   messages: ChatMessage[],
   validate: (raw: unknown) => T,
-  opts: { label?: string; role?: ModelRole } = {},
+  /** `think: false` skips the model's reasoning, for a call others wait on. */
+  opts: { label?: string; role?: ModelRole; think?: boolean } = {},
 ): Promise<T> {
-  const { label = "unlabeled", role = "content" } = opts;
+  const { label = "unlabeled", role = "content", think } = opts;
   const started = Date.now();
   let lastError: unknown;
   let lastResult: ChatResult | null = null;
@@ -270,7 +270,7 @@ export async function generateJson<T>(
           ];
     let text: ChatResult;
     try {
-      text = await chat(withFeedback, role);
+      text = await chat(withFeedback, role, undefined, think);
       // A cut-off reply is not a mistake to correct: ask again with room.
       if (text.truncated) {
         logEvent("generation_truncated", {
@@ -278,7 +278,7 @@ export async function generateJson<T>(
           model: text.model,
           completion_tokens: text.usage?.completion_tokens ?? null,
         });
-        text = await chat(withFeedback, role, raisedCap(text));
+        text = await chat(withFeedback, role, raisedCap(text), think);
       }
     } catch (err) {
       logGeneration(label, lastResult, attempt, started, "upstream-error");

@@ -174,6 +174,9 @@ export async function generateSpine(params: SpineParams): Promise<Spine> {
   const { topic, nodeLabel, nodeId, level = 1 } = params;
   const written = await generateJson(user(spinePrompt(params)), validateCandidates, {
     label: "spine",
+    // Every phase of the concept waits on this, and reasoning was two thirds of
+    // its 33–52s in production. The order is Jev's to decide, not the writer's.
+    think: false,
   });
   return stampSpine(nodeId, level, await rankSpine({ topic, nodeLabel, level }, written));
 }

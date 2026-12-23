@@ -45,7 +45,7 @@ export function HeroCard({
         display: "flex",
         alignItems: "center",
         gap: 8,
-        padding: compact ? "18px 20px 20px" : "28px 20px 28px 32px",
+        padding: compact ? "16px 20px 16px" : "28px 20px 28px 32px",
       }}
     >
       <div style={{ flex: "1 1 0", minWidth: 0 }}>
@@ -74,7 +74,12 @@ export function HeroCard({
         {progress && (
           <div
             data-testid="dashboard-progress"
-            style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 16 }}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+              marginTop: compact ? 12 : 16,
+            }}
           >
             <Meter
               value={progress.pct / 100}
@@ -89,7 +94,7 @@ export function HeroCard({
             </span>
           </div>
         )}
-        <Button full={compact} style={{ marginTop: compact ? 16 : 22 }}>
+        <Button full={compact} style={{ marginTop: compact ? 13 : 22 }}>
           {cta}
         </Button>
       </div>

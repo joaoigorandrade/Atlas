@@ -124,7 +124,7 @@ export default function DashboardScreen({
             display: "flex",
             flexDirection: phone ? "column" : "row",
             gap: phone ? 12 : 18,
-            marginBottom: phone ? 18 : 48,
+            marginBottom: phone ? 14 : 48,
           }}
         >
           <div style={{ flex: 1, minWidth: 0, display: "grid" }}>

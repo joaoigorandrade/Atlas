@@ -91,7 +91,7 @@ export function Folios({ pages }: { pages: Folio[] }) {
               // ponytail: vertical overflow is the fallback for >8 maps or a
               // very short screen; split Mapas into more folios if that's common.
               overflowY: "auto",
-              padding: "18px 20px 24px",
+              padding: "16px 20px 12px",
             }}
           >
             {p.body}

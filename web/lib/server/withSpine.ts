@@ -39,8 +39,9 @@ export const DIGEST_CAPS = { ancestors: 8, siblings: 12 } as const;
 
 /** A node opened before its first save reaches the server (see `mapWith`). */
 const ROW_WAIT_MS = 4_000;
-/** The longest a phase waits for spines before it is written without them. */
-const SPINE_WAIT_MS = 60_000;
+/** The longest a phase waits for spines before it is written without them: less
+ *  when a learner is looking at the page than when it is warmed ahead of them. */
+const SPINE_WAIT_MS = { warm: 60_000, watched: 20_000 } as const;
 
 interface TopicReads {
   map: Promise<TopicMap | null>;
@@ -122,7 +123,7 @@ export async function withSpine(
       const all = nodes.map((n) => stored[n.id]);
       if (all.every(Boolean)) return all;
       if (!generate) return null;
-      const late = tooLate();
+      const late = tooLate(bare.prefetch ? SPINE_WAIT_MS.warm : SPINE_WAIT_MS.watched);
       return Promise.all(
         nodes.map(
           (n, i) => all[i] ?? Promise.race([makeSpine(scope, n, given(n)), late.over]),
@@ -184,13 +185,13 @@ export async function withSpine(
 
 /** Null, once a phase has waited long enough. What it gave up on is still made
  *  and filed for the next one. */
-function tooLate(): { over: Promise<null>; cancel: () => void } {
+function tooLate(ms: number): { over: Promise<null>; cancel: () => void } {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const over = new Promise<null>((resolve) => {
     timer = setTimeout(() => {
-      logEvent("spine_wait_over", {});
+      logEvent("spine_wait_over", { ms });
       resolve(null);
-    }, SPINE_WAIT_MS);
+    }, ms);
   });
   return { over, cancel: () => clearTimeout(timer) };
 }
