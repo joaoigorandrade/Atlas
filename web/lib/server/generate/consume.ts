@@ -349,6 +349,10 @@ export async function* generateConsumeStream(
       });
     await Promise.all(pending);
     while (checked.length) yield checked.shift()!;
+    // Too short to be a reading: said out loud, so the learner is offered the
+    // rest instead of being told they finished it.
+    if (yielded < CONSUME_SECTION_BOUNDS.min)
+      throw new Error(`the reading stopped after ${yielded} section(s)`);
   } catch (err) {
     if (yielded > 0) throw err;
     console.error(

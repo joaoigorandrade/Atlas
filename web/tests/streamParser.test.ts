@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   closePartialJson,
   extractCompleteObjects,
+  objectReader,
   slots,
 } from "@/lib/server/streamingJson";
 
@@ -208,5 +209,39 @@ describe("slots", () => {
 
   it("skips a raw that is not JSON at all rather than throwing", () => {
     expect([...slots(["not json"], 0, "x", (raw) => raw)]).toEqual([]);
+  });
+});
+
+describe("objectReader", () => {
+  type Section = { kicker: string; example: { title: string }; check: { q: string } };
+  const section = (raw: unknown): Section => {
+    const s = raw as Section;
+    if (!s.kicker || !s.example?.title || !s.check?.q) throw new Error("not a section");
+    return s;
+  };
+  const whole = (n: number) =>
+    `{"kicker":"${n}","body":["a } b"],"example":{"title":"t${n}"},"check":{"q":"q${n}"}}`;
+  /** The brace the model put after the prose, before the rest of the section. */
+  const early = (n: number, gap = ", ") =>
+    `{"kicker":"${n}","body":["a"]}${gap}"example":{"title":"t${n}"},"check":{"q":"q${n}"}}`;
+  const read = (text: string, size: number) => {
+    const reader = objectReader("consume-stream", section);
+    const out: Section[] = [];
+    for (let i = 0; i < text.length; i += size)
+      out.push(...reader.push(text.slice(i, i + size)));
+    return out.map((s) => [s.kicker, s.example.title, s.check.q]);
+  };
+  const want = [1, 2, 3].map((n) => [String(n), `t${n}`, `q${n}`]);
+
+  // Seen in prod: one section of four survived, and the reading was "finished".
+  it.each([1, 3, 17, 10_000])("mends a section closed too soon, %i at a time", (size) => {
+    expect(read(whole(1) + "\n" + early(2) + "\n" + early(3, " ,\n "), size)).toEqual(
+      want,
+    );
+    expect(read(`{"chunks":[${whole(1)},${early(2)},${whole(3)}]}`, size)).toEqual(want);
+  });
+
+  it("still drops an object that is simply bad", () => {
+    expect(read(`${whole(1)},{"nonsense":1},${whole(2)}\n${whole(3)}`, 4)).toEqual(want);
   });
 });

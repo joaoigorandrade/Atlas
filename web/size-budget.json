@@ -9,7 +9,7 @@
     "components/map/NodeDetail.tsx": 409,
     "lib/api.ts": 545,
     "lib/server/job.ts": 413,
-    "lib/server/openrouter.ts": 528,
+    "lib/server/openrouter.ts": 526,
     "lib/speech.ts": 720
   }
 }

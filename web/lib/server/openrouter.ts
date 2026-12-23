@@ -459,10 +459,10 @@ export async function* streamJsonObjectsProgressive<T>(
   const started = Date.now();
   let firstTokenMs: number | null = null;
   let firstObjectMs: number | null = null;
-  let buf = "";
   let index = 0;
   let lastPartialAt = 0;
   let usage: Usage | undefined;
+  const reader = json.objectReader(label, validate);
   // `finally` rather than `catch`, so exactly one line is emitted however the
   // stream ends — cleanly, on a throw, or because the consumer walked away
   // mid-iteration (which calls the generator's `return`).
@@ -476,13 +476,11 @@ export async function* streamJsonObjectsProgressive<T>(
       () => (firstTokenMs = Date.now() - started),
       (u) => (usage = { ...usage, ...u }),
     )) {
-      buf += delta;
-      const { objects, rest } = json.extractCompleteObjects(buf);
-      buf = rest;
-      for (const value of json.slots(objects, index, label, validate)) {
+      for (const value of reader.push(delta)) {
         firstObjectMs ??= Date.now() - started;
         yield { value, index: index++, partial: false };
       }
+      const buf = reader.rest();
       if (!opts.partial || !buf.trim()) continue;
       const now = Date.now();
       if (now - lastPartialAt < PARTIAL_MS) continue;

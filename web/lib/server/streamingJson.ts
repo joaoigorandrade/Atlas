@@ -83,6 +83,36 @@ export function extractCompleteObjects(buf: string): {
 }
 
 /**
+ * Undo a brace the model closed too soon.
+ *
+ * Without reasoning a model writes `{"kicker": …, "body": […]}, "example": {…},
+ * "check": {…}}` now and then: one stray brace, and the section, its example
+ * and its check are read as three objects that each fail. In production that
+ * cost a reading three of its four sections. So an object that failed is kept,
+ * and when what follows it is another field rather than another object, its last
+ * brace comes off and it goes on.
+ */
+function reopener(label: string) {
+  let held: string | undefined;
+  const reopen = (buf: string): string => {
+    if (!held || !/^\s*,\s*"[^"]*"\s*:/.test(buf)) {
+      // Anything but the start of such a field: it was simply a bad object.
+      if (held && !/^\s*(,\s*("[^"]*("\s*)?)?)?$/.test(buf)) held = undefined;
+      return buf;
+    }
+    const whole = held.slice(0, -1) + buf;
+    held = undefined;
+    console.warn(JSON.stringify({ evt: "stream_object_reopened", kind: label }));
+    return whole;
+  };
+  /** The object that just completed and validated as nothing, if one did. */
+  reopen.dropped = (raw: string | undefined) => {
+    if (raw) held = raw;
+  };
+  return reopen;
+}
+
+/**
  * Close an in-progress JSON object so half a decoded object can be shown while
  * the rest is still being written — the token-by-token layer under
  * `streamJsonObjectsProgressive`.
@@ -256,4 +286,33 @@ export function* slots<T>(
       index += 1;
     }
   }
+}
+
+/** Everything between raw deltas and validated items: `push` a delta, get what
+ *  it completed; `rest` is the object still being written. */
+export function objectReader<T>(
+  label: string,
+  validate: (value: unknown, index: number) => T,
+) {
+  const reopen = reopener(label);
+  let buf = "";
+  let index = 0;
+  return {
+    rest: () => buf,
+    *push(delta: string): Generator<T> {
+      // Cut after each brace, so an object closed too soon is seen before the
+      // fields that were meant for it are read as objects of their own.
+      for (const part of delta.split(/(?<=\})/)) {
+        buf = reopen(buf + part);
+        const { objects, rest } = extractCompleteObjects(buf);
+        buf = rest;
+        const before = index;
+        for (const value of slots(objects, index, label, validate)) {
+          index += 1;
+          yield value;
+        }
+        reopen.dropped(index === before ? objects.at(-1) : undefined);
+      }
+    },
+  };
 }

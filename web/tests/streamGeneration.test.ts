@@ -117,6 +117,8 @@ let tooBroad = false;
 /** The model writing its last section twice over (seen in prod). */
 let repeatSection = false;
 let splitDeltas = false;
+/** The model stopping after its first section. */
+let oneSection = false;
 
 const isJudge = (prompt: string) => prompt.includes("You judge a learner's answer");
 const isPassage = (prompt: string) => prompt.includes("They highlighted a passage");
@@ -166,8 +168,8 @@ function objectsFor(prompt: string): unknown[] {
   if (isJudge(prompt))
     return [{ quality: "near" }, { quality: "near", response: "the streamed critique" }];
   if (isPassage(prompt)) return passageObjs;
-  if (isConsume(prompt))
-    return repeatSection ? [...consumeObjs, consumeObjs[1]] : consumeObjs;
+  if (isConsume(prompt)) if (oneSection) return consumeObjs.slice(0, 1);
+  return repeatSection ? [...consumeObjs, consumeObjs[1]] : consumeObjs;
   return [{}];
 }
 
@@ -316,6 +318,29 @@ describe("the reading pass", () => {
       );
     } finally {
       splitDeltas = false;
+    }
+  });
+});
+
+describe("a reading that stops after one section", () => {
+  it("says so instead of passing for a finished one", async () => {
+    const { generateConsumeStream } = await import("@/lib/server/generate");
+    oneSection = true;
+    try {
+      const seen: number[] = [];
+      const run = async () => {
+        for await (const f of generateConsumeStream({
+          topic: "Rust",
+          nodeLabel: "Ownership",
+          prereqLabels: [],
+          interests: "",
+        }))
+          if (!f.partial) seen.push((f as { i: number }).i);
+      };
+      await expect(run()).rejects.toThrow("stopped after 1 section");
+      expect(seen).toContain(0);
+    } finally {
+      oneSection = false;
     }
   });
 });
