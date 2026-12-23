@@ -1,24 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { answerCheck, FIRST_NODE, openPhase, openRun, placeBet } from "./helpers";
 
-/**
- * The fixture reading names no spine items, so each section is told here which
- * one it covers, on every road a reading arrives by.
- */
-async function coverSections(page: Page): Promise<void> {
-  await page.route(
-    /\/api\/(generate|content|v1\/topics\/[^/]+\/content)(\?|$)/,
-    async (route) => {
-      const res = await route.fetch();
-      const body = (await res.text()).replace(
-        /"kicker":"([1-3]) ·/g,
-        (all, n: string) => `"covers":["K${n}"],${all}`,
-      );
-      await route.fulfill({ response: res, body });
-    },
-  );
-}
-
 async function guess(page: Page, option: number): Promise<void> {
   const sheet = page.getByTestId("phase-consume");
   await sheet.getByTestId("action-mode-choices").last().click();
@@ -32,7 +14,6 @@ async function guess(page: Page, option: number): Promise<void> {
 test("spine: the field card keeps what a concept holds, and what was shown of it", async ({
   page,
 }) => {
-  await coverSections(page);
   await openRun(page, { [FIRST_NODE]: "frontier" });
 
   // Before the reading: how much there is, and nothing its questions ask.
@@ -71,7 +52,7 @@ test("spine: the field card keeps what a concept holds, and what was shown of it
       "missed",
     );
     await expect(panel.getByTestId("spine-K3")).toHaveAttribute("data-standing", "held");
-    await expect(panel.getByTestId("spine-M1")).toHaveAttribute(
+    await expect(panel.getByTestId("spine-E2")).toHaveAttribute(
       "data-standing",
       "untested",
     );
@@ -88,9 +69,9 @@ test("spine: the field card keeps what a concept holds, and what was shown of it
     return rows.find((r) => r.phase === "consume")?.detail.signals;
   };
   await expect.poll(logged, { timeout: 30_000 }).toEqual([
-    { phase: "consume", spine: ["K1"], passed: true },
-    { phase: "consume", spine: ["K2"], passed: false },
-    { phase: "consume", spine: ["K3"], passed: true },
+    { phase: "consume", spine: ["K1", "C1"], passed: true },
+    { phase: "consume", spine: ["K2", "C2"], passed: false },
+    { phase: "consume", spine: ["K3", "E1", "M1"], passed: true },
   ]);
 
   // …and it is still there tomorrow.
