@@ -3,19 +3,22 @@
 // The ground the map is drawn on, as SVG layers inside the canvas's transformed
 // layer — so all of it pans and zooms with the concepts on it.
 //
-// - `Terrain`: the graticule and one meridian per depth stage.
+// - `Terrain`: the graticule.
 // - `Land`: the concepts as a hand-coloured war map — each one a territory,
-//   grouped into countries named in spaced capitals, washed in as the learner
-//   wins them (`atlasTerrain.ts`).
+//   washed in as the learner wins it (`atlasTerrain.ts`). The colour is a soft
+//   bitmap; the coast, the borders and the water lining are vector paths over
+//   it, so every line is drawn at the screen's own resolution. Stage names are
+//   set at sea, north of the coast the bake found there.
 // - `Fog`: a paper veil over whatever hasn't been reached. Holes open around
 //   every lit concept, and — transiently — around whatever the learner is
 //   looking at: the hovered chain, the locked path, the search matches.
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { color, font, map, raw } from "@/lib/theme";
+import { color, font, map, motion, raw } from "@/lib/theme";
 import { useScheme } from "@/components/atlas/useScheme";
 import { useT } from "@/lib/i18n";
-import { type AtlasInput, type Spot } from "@/components/map/atlasTerrain";
+import type { AtlasInput } from "@/components/map/atlasTerrain";
+import type { AtlasBake, AtlasJob } from "@/components/map/atlas.worker";
 import { type Bounds, type Pt } from "@/components/map/mapGeometry";
 import type { Territory } from "@/components/map/useMapPointer";
 
@@ -26,7 +29,8 @@ const STRINGS = {
 
 /** How far past the outermost concepts the ground and the fog extend. */
 const MARGIN = 2400;
-/** Bitmap pixels per map unit for the atlas — soft ground needs few. */
+/** Cells per map unit the ground is surveyed at. The wash is soft and the lines
+ *  are traced between cells, so half is plenty. */
 const LAND_RES = 0.5;
 
 const region = (b: Bounds, m: number) => ({
@@ -91,6 +95,8 @@ function Baked({
           top: box.y,
           width: box.width,
           height: box.height,
+          // Ground ahead is paler, not gone: its coast is still worth reading.
+          opacity: 0.62,
           pointerEvents: "none",
         }}
       />
@@ -98,14 +104,8 @@ function Baked({
   );
 }
 
-/** The graticule and one meridian per depth stage — plain strokes, drawn live. */
-export function Terrain({
-  bounds,
-  stages,
-}: {
-  bounds: Bounds;
-  stages: { g: number; x: number }[];
-}) {
+/** The graticule — plain strokes, drawn live. */
+export function Terrain({ bounds }: { bounds: Bounds }) {
   return (
     <>
       <defs>
@@ -121,46 +121,45 @@ export function Terrain({
       </defs>
 
       <rect {...region(bounds, MARGIN)} fill="url(#atlas-graticule)" />
-
-      {stages.map((s) => (
-        <line
-          key={s.g}
-          x1={s.x}
-          x2={s.x}
-          y1={bounds.minY - 96}
-          y2={bounds.maxY + 110}
-          stroke={map.meridian}
-          strokeWidth={1}
-          strokeDasharray="2 7"
-        />
-      ))}
     </>
   );
 }
 
+/** An SVG laid in map units over the canvas's own origin. */
+const sheet = {
+  position: "absolute",
+  left: 0,
+  top: 0,
+  overflow: "visible",
+  pointerEvents: "none",
+} as const;
+
 /**
- * The concepts' territories as a generated atlas (`atlasTerrain.ts`), baked
- * in a worker into a canvas — repainted only when its inputs change and never
- * mid-drag, the same bargain as `Baked`, without an SVG filter. Each country's
- * name is set where the bake found open country for it; `territory` is kept
- * pointed at the last bake, so a click resolves to the territory drawn.
+ * The concepts' territories as a generated atlas, baked in a worker —
+ * repainted only when its inputs change and never mid-drag, the same bargain as
+ * `Baked`, without an SVG filter. A continent's country names are set where the
+ * bake found open country for them; `territory` is kept pointed at the last
+ * bake, so a click resolves to the territory drawn.
  */
 export function Land({
   frozen,
   bounds,
   territory,
+  stageLabels,
   ...input
 }: AtlasInput & {
   bounds: Bounds;
   frozen: boolean;
   territory: React.RefObject<Territory | null>;
+  /** What the stages at `input.stages` are called ("I", "II"). */
+  stageLabels?: string[];
 }) {
   const { names } = input;
   const r = region(bounds, 600);
   const out = useRef<HTMLCanvasElement>(null);
   const worker = useRef<Worker>(null);
   const sent = useRef("");
-  const [spots, setSpots] = useState<Record<string, Spot>>({});
+  const [drawn, setDrawn] = useState<AtlasBake | null>(null);
   const w = Math.round(r.width * LAND_RES);
   const h = Math.round(r.height * LAND_RES);
   const scheme = useScheme();
@@ -180,51 +179,83 @@ export function Land({
       input.display,
       input.edges,
       input.region,
+      input.stages,
       names,
       scheme,
     ]);
     if (key === sent.current) return;
     sent.current = key;
     worker.current ??= new Worker(new URL("./atlas.worker.ts", import.meta.url));
-    worker.current.onmessage = ({ data }) => {
+    worker.current.onmessage = ({ data }: MessageEvent<AtlasBake>) => {
       const ctx = out.current?.getContext("2d");
       if (!ctx || data.key !== sent.current) return; // a newer bake is on its way
       ctx.putImageData(data.img, 0, 0);
-      setSpots(data.spots);
-      const { prov, lit } = data as { prov: Int16Array; lit: string[] };
+      setDrawn(data);
+      const { prov, lit } = data;
       territory.current = (p) => {
         const i = Math.floor((p.x - r.x) * LAND_RES);
         const j = Math.floor((p.y - r.y) * LAND_RES);
         return i < 0 || j < 0 || i >= w || j >= h ? undefined : lit[prov[j * w + i]];
       };
     };
-    worker.current.postMessage({
-      key,
-      input,
-      x0: r.x,
-      y0: r.y,
-      w,
-      h,
-      res: LAND_RES,
-      scheme,
-    });
+    const frame = { x0: r.x, y0: r.y, w, h, res: LAND_RES };
+    worker.current.postMessage({ key, input, frame, scheme } satisfies AtlasJob);
   });
+  const lines = drawn?.lines;
   return (
-    <>
+    <div
+      style={{
+        opacity: drawn ? 1 : 0,
+        transition: `opacity ${motion.duration.slow}ms ${motion.ease.standard}`,
+      }}
+    >
+      {lines && (
+        <svg style={sheet} width={1} height={1} aria-hidden>
+          <path d={lines.coast} fill={map.land} />
+        </svg>
+      )}
       <canvas
         ref={out}
         width={w}
         height={h}
         style={{
           position: "absolute",
-          left: r.x,
-          top: r.y,
+          // A cell's value is at its corner; a pixel's colour is at its middle.
+          left: r.x - 0.5 / LAND_RES,
+          top: r.y - 0.5 / LAND_RES,
           width: r.width,
           height: r.height,
           pointerEvents: "none",
         }}
       />
-      {Object.entries(spots).map(([k, p]) => (
+      {lines && (
+        <svg style={sheet} width={1} height={1} fill="none" aria-hidden>
+          {lines.water.map((d, n) => (
+            <path
+              key={n}
+              d={d}
+              stroke={map.water}
+              strokeWidth={1.1 - n * 0.08}
+              strokeOpacity={0.52 * 0.68 ** n}
+            />
+          ))}
+          <path d={drawn.hachure} stroke={map.hachure} strokeWidth={0.8} />
+          <path d={lines.borders} stroke={map.border} strokeWidth={1} />
+          <path
+            d={lines.marches}
+            stroke={map.march}
+            strokeWidth={1.3}
+            strokeDasharray="9 3 1.5 3"
+          />
+          <path
+            d={lines.coast}
+            stroke={map.coast}
+            strokeWidth={1.9}
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
+      {Object.entries(drawn?.spots ?? {}).map(([k, p]) => (
         // Set like a country on an engraved atlas (laid out by `labelFor`).
         <div
           key={k}
@@ -246,7 +277,10 @@ export function Land({
           {names[k]}
         </div>
       ))}
-    </>
+      {drawn && stageLabels && input.stages && (
+        <StageLabels xs={input.stages} labels={stageLabels} tops={drawn.tops} />
+      )}
+    </div>
   );
 }
 
@@ -290,33 +324,39 @@ export function Fog({
   );
 }
 
-export function StageLabels({
-  bounds,
-  stages,
+/** Each stage's name, at sea off the northern coast, clear of the first water
+ *  lines and of every city. */
+function StageLabels({
+  xs,
+  labels,
+  tops,
 }: {
-  bounds: Bounds;
-  stages: { g: number; x: number; label: string }[];
+  xs: number[];
+  labels: string[];
+  tops: number[];
 }) {
   const t = useT(STRINGS);
-  return (
-    <>
-      {stages.map((s) => (
-        <text
-          key={s.g}
-          x={s.x}
-          y={bounds.minY - 108}
-          textAnchor="middle"
-          style={{
-            fontFamily: font.mono,
-            fontSize: 11,
-            letterSpacing: "0.22em",
-            textTransform: "uppercase",
-            fill: color.inkGhost,
-          }}
-        >
-          {t.stage(s.label)}
-        </text>
-      ))}
-    </>
-  );
+  return xs.map((x, i) => (
+    <div
+      key={i}
+      style={{
+        position: "absolute",
+        left: x,
+        top: tops[i] - 30,
+        transform: "translate(-50%, -100%) scale(var(--k, 1))",
+        transformOrigin: "50% 100%",
+        whiteSpace: "nowrap",
+        pointerEvents: "none",
+        fontFamily: font.caps,
+        fontSize: 13,
+        letterSpacing: "0.2em",
+        // The tracking hangs off the last letter; pull it back to true centre.
+        marginLeft: "0.1em",
+        color: color.inkFaint,
+        textShadow: `0 0 3px ${color.paper}, 0 0 8px ${color.paper}`,
+      }}
+    >
+      {t.stage(labels[i])}
+    </div>
+  ));
 }

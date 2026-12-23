@@ -5,21 +5,21 @@
 // same button twice in `AtlasApp`, down to the shadow; the only differences
 // are the side they hang off and what they say.
 
-import { color } from "@/lib/theme";
+import { color, elevation, font, layout, radius } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 
 const STRINGS = {
   en: {
-    hidePlan: "⟨ Hide plan",
-    showPlan: "Plan ⟩",
-    hideNode: "Hide node ⟩",
-    showNode: "⟨ Node",
+    hidePlan: "Hide plan",
+    showPlan: "Plan",
+    hideNode: "Hide concept",
+    showNode: "Concept",
   },
   "pt-BR": {
-    hidePlan: "⟨ Ocultar plano",
-    showPlan: "Plano ⟩",
-    hideNode: "Ocultar nó ⟩",
-    showNode: "⟨ Nó",
+    hidePlan: "Ocultar plano",
+    showPlan: "Plano",
+    hideNode: "Ocultar conceito",
+    showNode: "Conceito",
   },
 } as const;
 
@@ -38,22 +38,46 @@ export default function RailToggle({
   return (
     <button
       className={`at-press at-rail-toggle at-rail-toggle-${side}`}
+      aria-expanded={open}
       onClick={onToggle}
       style={{
         position: "absolute",
-        top: 70,
-        ...(plan ? { left: open ? 274 : 12 } : { right: open ? 368 : 12 }),
+        top: layout.topBar + 12,
+        ...(plan
+          ? { left: open ? layout.leftRail + 12 : 12 }
+          : { right: open ? layout.nodePanel + 12 : 12 }),
         zIndex: 16,
-        padding: "8px 11px",
+        display: "flex",
+        flexDirection: plan ? "row" : "row-reverse",
+        alignItems: "center",
+        gap: 9,
+        padding: "8px 13px 9px",
         background: color.card,
         border: `1px solid ${color.hairlineStrong}`,
-        borderRadius: 3,
-        fontSize: 12.5,
-        color: color.inkMuted,
+        borderRadius: radius.control,
+        boxShadow: elevation.rest,
+        fontFamily: font.serif,
+        fontSize: 15,
+        lineHeight: 1.2,
+        color: color.inkSoft,
         cursor: "pointer",
-        boxShadow: "0 4px 14px rgba(var(--shade),.08)",
       }}
     >
+      {/* It points the way the panel will go. */}
+      <svg
+        width={7}
+        height={11}
+        viewBox="0 0 7 11"
+        fill="none"
+        stroke={color.inkFaint}
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+        style={{ transform: plan === open ? "scaleX(-1)" : undefined }}
+      >
+        <path d="M1.2 1.2 L5.6 5.5 L1.2 9.8" />
+      </svg>
       {plan ? (open ? t.hidePlan : t.showPlan) : open ? t.hideNode : t.showNode}
     </button>
   );

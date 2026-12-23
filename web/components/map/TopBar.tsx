@@ -3,8 +3,10 @@
 import { memoLatest } from "@/components/ui/memoLatest";
 import { pressable } from "@/components/ui/Button";
 import type { AdherenceState, DailyQueue } from "@/lib/curriculum";
-import { color, font } from "@/lib/theme";
+import { alpha, color, figures, font, radius } from "@/lib/theme";
 import { mastheadBar } from "@/components/ui/Masthead";
+import Segmented from "@/components/ui/Segmented";
+import { fieldStyle } from "@/components/ui/field";
 import { CompassRose } from "@/components/ui/Ornaments";
 import StreakFlame from "@/components/map/StreakFlame";
 import HoverHint from "@/components/HoverHint";
@@ -14,6 +16,7 @@ export type Surface = "map" | "session" | "review";
 
 const STRINGS = {
   en: {
+    surfacesLabel: "Where to go",
     surfaces: { map: "Map", session: "Session", review: "Review" },
     searchPlaceholder: "Search concepts…",
     queueClear: "Today's queue is clear",
@@ -33,6 +36,7 @@ const STRINGS = {
     home: "Home",
   },
   "pt-BR": {
+    surfacesLabel: "Para onde ir",
     surfaces: { map: "Mapa", session: "Sessão", review: "Revisão" },
     searchPlaceholder: "Buscar conceitos…",
     queueClear: "A fila de hoje está limpa",
@@ -87,6 +91,7 @@ export default memoLatest(function TopBar({
   onProfile,
 }: TopBarProps) {
   const t = useT(STRINGS);
+  const waiting = Boolean(queue.cards || queue.fresh);
   return (
     <div
       className="at-top"
@@ -119,90 +124,43 @@ export default memoLatest(function TopBar({
           <span className="at-top-word">Atlas</span>
         </div>
       </HoverHint>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 2,
-          background: color.chipBg,
-          border: `1px solid ${color.hairlineStrong}`,
-          borderRadius: 3,
-          padding: 3,
-          marginLeft: 6,
-        }}
-      >
-        {SURFACE_KEYS.map((key) => {
-          const active = key === "map";
-          return (
-            <button
-              className="at-press at-top-tab"
-              key={key}
-              onClick={() => onSurface(key)}
-              style={{
-                padding: "5px 15px",
-                borderRadius: 2,
-                border: "none",
-                fontFamily: font.caps,
-                fontSize: 15,
-                letterSpacing: "0.04em",
-                cursor: "pointer",
-                background: active ? color.card : "transparent",
-                color: active ? color.ink : color.inkFaint,
-                boxShadow: active ? `inset 0 0 0 1px ${color.hairlineStrong}` : "none",
-              }}
-            >
-              {t.surfaces[key]}
-            </button>
-          );
-        })}
-      </div>
+      <Segmented
+        value="map"
+        options={SURFACE_KEYS.map((key) => ({ value: key, label: t.surfaces[key] }))}
+        onChange={onSurface}
+        label={t.surfacesLabel}
+      />
       <div
         className="at-top-search"
-        style={{
-          flex: 1,
-          maxWidth: 300,
-          // Shrinks first: at 800px it was the avatar that got pushed off.
-          minWidth: 0,
-          marginLeft: 8,
-          display: "flex",
-          alignItems: "center",
-          gap: 9,
-          background: color.card,
-          border: `1px solid ${color.hairlineStrong}`,
-          borderRadius: 3,
-          padding: "7px 12px",
-        }}
+        // Shrinks first: at 800px it was the avatar that got pushed off.
+        style={{ position: "relative", flex: "20 1 0", maxWidth: 280, minWidth: 0 }}
       >
-        <svg width={14} height={14} viewBox="0 0 14 14" aria-hidden>
-          <circle
-            cx={6}
-            cy={6}
-            r={4.3}
-            fill="none"
-            stroke={color.inkFaint}
-            strokeWidth={1.4}
-          />
-          <path
-            d="M9.2 9.2 L12.6 12.6"
-            stroke={color.inkFaint}
-            strokeWidth={1.4}
-            strokeLinecap="round"
-          />
+        <svg
+          width={14}
+          height={14}
+          viewBox="0 0 14 14"
+          aria-hidden
+          fill="none"
+          stroke={color.inkFaint}
+          strokeWidth={1.4}
+          strokeLinecap="round"
+          style={{ position: "absolute", left: 12, top: "50%", marginTop: -7 }}
+        >
+          <circle cx={6} cy={6} r={4.3} />
+          <path d="M9.2 9.2 L12.6 12.6" />
         </svg>
         <input
+          className="at-field"
           value={query}
           onChange={(e) => onQuery(e.target.value)}
           placeholder={t.searchPlaceholder}
           aria-label={t.searchPlaceholder}
           style={{
-            flex: 1,
-            minWidth: 0,
-            border: "none",
-            background: "transparent",
-            fontFamily: font.serif,
-            fontStyle: "italic",
+            ...fieldStyle,
+            height: 36,
+            padding: "0 12px 1px 34px",
             fontSize: 15.5,
-            color: color.ink,
+            textOverflow: "ellipsis",
           }}
         />
       </div>
@@ -226,29 +184,23 @@ export default memoLatest(function TopBar({
         <button
           className="at-press at-top-review"
           onClick={() => onSurface("review")}
+          // Loud only when there is something in it: a clear queue is a line of
+          // text, a waiting one a plate.
           style={{
+            ...figures,
             display: "flex",
             alignItems: "center",
-            gap: 7,
-            background: color.accentBg,
-            border: "1px solid rgba(var(--accent),.22)",
-            borderRadius: 20,
-            padding: "6px 13px",
-            fontSize: 13,
-            color: color.accent,
+            background: waiting ? color.accentBg : "none",
+            border: `1px solid ${waiting ? alpha(color.accent, 28) : "transparent"}`,
+            borderRadius: radius.pill,
+            padding: waiting ? "6px 13px" : "6px 4px",
+            fontSize: 14.5,
+            color: waiting ? color.accent : color.inkMuted,
             cursor: "pointer",
             whiteSpace: "nowrap",
             flexShrink: 0,
           }}
         >
-          <span
-            style={{
-              width: 6,
-              height: 6,
-              borderRadius: "50%",
-              background: color.accent,
-            }}
-          />
           {!queue.cards
             ? queue.fresh
               ? t.reviewFresh(queue.fresh)
@@ -265,8 +217,8 @@ export default memoLatest(function TopBar({
           aria-label={userEmail ? t.profileWith(userEmail) : t.profile}
           style={{
             flexShrink: 0,
-            width: 32,
-            height: 32,
+            width: 34,
+            height: 34,
             borderRadius: "50%",
             background: color.ink,
             color: color.accentInk,
@@ -277,7 +229,6 @@ export default memoLatest(function TopBar({
             fontFamily: font.display,
             fontSize: 16,
             cursor: "pointer",
-            boxShadow: `0 0 0 2px ${color.card}, 0 0 0 3px ${color.ink}`,
           }}
         >
           {(userEmail[0] ?? "A").toUpperCase()}

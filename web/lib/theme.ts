@@ -140,43 +140,47 @@ export const layout = {
  * Mastery colours stay `STATE_COLOR`; these are the cartography around them.
  */
 export const map = {
-  road: "rgba(var(--ink),.38)",
-  track: "rgba(var(--ink),.16)",
+  road: "rgba(var(--ink),.55)",
+  track: "rgba(var(--ink),.34)",
   trail: "var(--at-gilt)",
   gapInk: "var(--at-state-gap)",
   /** Baked into a bitmap, so it can't take a `var()`: read `raw(scheme).fog`. */
   fog: "var(--at-fog)",
-  graticule: "rgba(var(--ink),.08)",
-  meridian: "rgba(var(--ink),.1)",
+  graticule: "rgba(var(--ink),.055)",
   countryInk: "rgba(var(--ink),.62)",
-  /** The generated atlas (`atlasTerrain.ts`) paints pixels, so these are RGB,
+  /** The engraved lines, heaviest to lightest: the coast, a border between
+   *  countries, one between territories, the water lining, terra incognita. */
+  coast: "rgba(var(--ink),.82)",
+  march: "rgba(var(--ink),.55)",
+  border: "rgba(var(--ink),.34)",
+  water: "rgba(var(--ink),.62)",
+  hachure: "rgba(var(--ink),.22)",
+  /** Bare land, a shade off the sea's paper. */
+  land: "var(--at-card)",
+  /** The washes are painted as pixels (`atlasTerrain.ts`), so these are RGB,
    *  one set per scheme. */
   atlas: {
     light: {
-      paper: [239, 230, 210],
-      ink: [52, 40, 29],
       // The colourist's box: rose madder, sap green, gamboge, a Prussian wash,
       // lilac and ochre.
       regions: [
-        [214, 150, 146],
-        [158, 184, 132],
-        [222, 196, 120],
-        [148, 170, 196],
-        [190, 160, 190],
-        [220, 168, 120],
+        [204, 128, 118],
+        [134, 164, 112],
+        [214, 178, 92],
+        [122, 150, 178],
+        [172, 138, 172],
+        [212, 148, 96],
       ],
     },
     // The same box by lamplight: the washes sunk toward the dark ground.
     dark: {
-      paper: [21, 19, 15],
-      ink: [214, 205, 188],
       regions: [
-        [92, 58, 56],
-        [62, 80, 52],
-        [96, 82, 46],
-        [52, 66, 86],
-        [78, 62, 80],
-        [96, 70, 46],
+        [124, 72, 66],
+        [80, 106, 68],
+        [124, 102, 54],
+        [66, 88, 116],
+        [100, 78, 102],
+        [124, 86, 54],
       ],
     },
   },

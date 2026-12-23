@@ -5,38 +5,41 @@ import { memoLatest } from "@/components/ui/memoLatest";
 import {
   STATE_COLOR,
   goalOrderCaption,
-  stateConfidence,
-  stateLabel,
+  minutesLeft,
   type GoalKind,
   type NodeState,
   type PlanEntry,
 } from "@/lib/curriculum";
 import {
-  alpha,
+  asText,
   color,
+  elevation,
   figures,
   font,
   kicker,
   layout,
   small,
-  transition,
+  type,
 } from "@/lib/theme";
 import { useLanguage, useT } from "@/lib/i18n";
 import { useCountUp } from "@/lib/motion";
 import HoverHint from "@/components/HoverHint";
-import Button from "@/components/ui/Button";
-import NodeSeal from "@/components/map/NodeSeal";
-import { SettlementLegend } from "@/components/map/Relief";
+import Meter from "@/components/ui/Meter";
+import { cartoucheStyle, plateStyle } from "@/components/ui/Plate";
+import StateMark from "@/components/map/StateMark";
+import MapKey, { RailIcon } from "@/components/map/MapKey";
 
 const STRINGS = {
   en: {
-    subject: "Subject",
     nextUp: "Next up",
-    territoryMastered: "Territory mastered",
+    mastered: (n: number, of: number) => `${n} of ${of} mastered`,
+    underWay: (n: number) => `${n} in progress`,
+    ready: (n: number) => `${n} ready`,
+    ahead: (n: number) => `${n} locked`,
+    opens: (n: number) => `Opens ${n}`,
     jumpToFrontier: "Jump to frontier",
     calibration: "Confidence check",
     over: (n: number) => `${n} over`,
-    states: "Map key",
     stopReplay: "Stop replay",
     momentumReplay: "Momentum replay",
     placementDiagnostic: "Placement diagnostic",
@@ -50,13 +53,15 @@ const STRINGS = {
       `${label} — on your frontier. Nothing is waiting on it; it stands on its own.`,
   },
   "pt-BR": {
-    subject: "Assunto",
     nextUp: "A seguir",
-    territoryMastered: "Território dominado",
+    mastered: (n: number, of: number) => `${n} de ${of} dominados`,
+    underWay: (n: number) => `${n} em andamento`,
+    ready: (n: number) => (n === 1 ? "1 pronto" : `${n} prontos`),
+    ahead: (n: number) => (n === 1 ? "1 bloqueado" : `${n} bloqueados`),
+    opens: (n: number) => `Abre ${n}`,
     jumpToFrontier: "Ir para a fronteira",
     calibration: "Checagem de confiança",
     over: (n: number) => `${n} acima`,
-    states: "Legenda do mapa",
     stopReplay: "Parar replay",
     momentumReplay: "Replay do progresso",
     placementDiagnostic: "Diagnóstico de nivelamento",
@@ -70,37 +75,6 @@ const STRINGS = {
       `${label} — na sua fronteira. Nada depende dele; ele se sustenta sozinho.`,
   },
 } as const;
-
-const RAIL_BUTTON = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  padding: "12px 15px",
-  background: color.card,
-  border: `1px solid ${color.rule}`,
-  borderRadius: 2,
-  fontSize: 15,
-  color: color.ink,
-  cursor: "pointer",
-} as const;
-
-const TERRITORY_ORDER: NodeState[] = [
-  "mastered",
-  "learning",
-  "shaky",
-  "frontier",
-  "gap",
-  "unknown",
-];
-
-const LEGEND_ORDER: NodeState[] = [
-  "frontier",
-  "learning",
-  "shaky",
-  "mastered",
-  "gap",
-  "unknown",
-];
 
 interface LeftRailProps {
   subject: string;
@@ -116,7 +90,7 @@ interface LeftRailProps {
   onCalibration: () => void;
   onToggleMomentum: () => void;
   onPickNode: (id: string) => void;
-  /** Display state per node — the legend counts it, the territory bar splits by it. */
+  /** Display state per node — the progress line and the legend count it. */
   display: Record<string, NodeState>;
 }
 
@@ -144,9 +118,18 @@ function LeftRail({
   const shownPct = useCountUp(masteryPct);
   const states = Object.values(display);
   const count = (s: NodeState) => states.filter((d) => d === s).length;
-  const total = states.length || 1;
-  const before = (i: number) =>
-    TERRITORY_ORDER.slice(0, i).reduce((n, s) => n + count(s), 0);
+  const working = count("learning") + count("shaky") + count("gap");
+  // Why the meter is where it is, in words: only mastered ground fills it, and a
+  // concept that is merely ready to start used to colour a quarter of the bar.
+  const standing = [
+    working > 0 && t.underWay(working),
+    count("frontier") > 0 && t.ready(count("frontier")),
+    count("unknown") > 0 && t.ahead(count("unknown")),
+  ].filter(Boolean);
+  const [lead, ...rest] = nextUp;
+  const hintFor = ({ node, unlocks }: PlanEntry) =>
+    unlocks > 0 ? t.nextUpHint(node.label, unlocks) : t.nextUpHintLeaf(node.label);
+
   return (
     <div
       className="at-plan-rail at-stagger"
@@ -157,8 +140,9 @@ function LeftRail({
         left: 0,
         width: layout.leftRail,
         background: `url(/paper-grain.png) 0 0 / 256px, ${color.card}`,
-        borderRight: `3px double ${color.rule}`,
-        padding: "26px 22px",
+        borderRight: `1px solid ${color.hairlineStrong}`,
+        boxShadow: elevation.rest,
+        padding: "24px 20px",
         zIndex: 15,
         display: "flex",
         flexDirection: "column",
@@ -166,232 +150,185 @@ function LeftRail({
         overflowY: "auto",
       }}
     >
+      {/* The map's title block — the one ornamental frame on this screen. */}
       <div
         style={{
-          padding: "14px 15px 15px",
+          ...cartoucheStyle,
+          padding: "15px 14px 16px",
           textAlign: "center",
-          border: `3px double ${color.rule}`,
-          borderRadius: 2,
-          // A cartouche: a printed map's title block, double-ruled, hairline inside.
-          boxShadow: `inset 0 0 0 3px ${color.paper}, inset 0 0 0 4px ${color.hairlineStrong}`,
           background: color.paper,
         }}
       >
-        <div style={{ ...kicker(11), marginBottom: 6 }}>❦ {t.subject} ❦</div>
-        <div style={{ fontFamily: font.display, fontSize: 25, lineHeight: 1.1 }}>
+        <div
+          style={{
+            fontFamily: font.display,
+            fontSize: subject.length > 34 ? 20 : 24,
+            lineHeight: 1.16,
+            textWrap: "balance",
+          }}
+        >
           {subject}
         </div>
         <TopicAxesLine />
       </div>
 
-      {nextUp.length > 0 && (
-        <div>
-          <div style={{ ...kicker(10), marginBottom: 5 }}>{t.nextUp}</div>
-          <div style={{ fontSize: small(11.5), color: color.inkGhost, marginBottom: 10 }}>
-            {goalOrderCaption(goal, language)}
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {nextUp.map(({ node, unlocks }) => (
-              // What "+3" means, said in words — the count alone is a number
-              // nobody has been told how to read.
-              <HoverHint
-                key={node.id}
-                block
-                place="right"
-                hint={
-                  unlocks > 0
-                    ? t.nextUpHint(node.label, unlocks)
-                    : t.nextUpHintLeaf(node.label)
-                }
-              >
-                <button
-                  className="at-press"
-                  onClick={() => onPickNode(node.id)}
-                  style={{
-                    width: "100%",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 9,
-                    padding: "8px 11px",
-                    background: color.card,
-                    border: `1px solid ${color.hairlineStrong}`,
-                    borderRadius: 3,
-                    fontSize: 13.5,
-                    color: color.ink,
-                    cursor: "pointer",
-                    textAlign: "left",
-                  }}
-                >
-                  <NodeSeal node={node} state="frontier" size={20} />
-                  <span
-                    style={{
-                      flex: 1,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      fontFamily: font.serif,
-                    }}
-                  >
-                    {node.label}
-                  </span>
-                  <span
-                    style={{
-                      fontFamily: font.mono,
-                      fontSize: small(10),
-                      color: color.inkFaint,
-                      flex: "0 0 auto",
-                    }}
-                  >
-                    +{unlocks}
-                  </span>
-                </button>
-              </HoverHint>
-            ))}
-          </div>
-        </div>
-      )}
-
       <div>
         <div
           style={{
+            ...figures,
             display: "flex",
             justifyContent: "space-between",
             alignItems: "baseline",
             marginBottom: 8,
           }}
         >
-          <span style={{ fontSize: 13, color: color.inkMuted }}>
-            {t.territoryMastered}
+          <span style={{ fontSize: 15.5, color: color.ink }}>
+            {t.mastered(count("mastered"), states.length)}
           </span>
-          <span
-            style={{
-              fontFamily: font.serif,
-              fontSize: 22,
-              color: color.accent,
-            }}
-          >
-            {/* Travels with the bar beside it rather than snapping ahead of it. */}
+          {/* Travels with the meter beside it rather than snapping ahead of it. */}
+          <span style={{ fontSize: 14.5, color: color.inkMuted }}>
             {Math.round(shownPct)}%
           </span>
         </div>
-        {/* The whole territory, split the way the map colours it — mastered
-            ground first, uncharted last. */}
-        {/* Each band is the full bar scaled down to its share and slid to its
-            start — on the compositor, where `flex-grow` re-laid-out the rail. */}
-        <div
-          style={{
-            position: "relative",
-            height: 8,
-            border: `1px solid ${color.rule}`,
-            background: "rgba(var(--ink),.05)",
-            overflow: "hidden",
-          }}
-        >
-          {TERRITORY_ORDER.map((s, i) => (
-            <div
-              key={s}
-              style={{
-                position: "absolute",
-                inset: 0,
-                transformOrigin: "0 50%",
-                transform: `translateX(${(100 * before(i)) / total}%) scaleX(${count(s) / total})`,
-                background: STATE_COLOR[s],
-                opacity: s === "unknown" ? 0.28 : 1,
-                transition: transition("transform", "deliberate", "enter"),
-              }}
-            />
-          ))}
-        </div>
+        <Meter
+          value={masteryPct / 100}
+          ink={color.stateMastered}
+          label={t.mastered(count("mastered"), states.length)}
+        />
+        {standing.length > 0 && (
+          <div
+            style={{ ...type.note, fontSize: 13.5, color: color.inkFaint, marginTop: 7 }}
+          >
+            {standing.join(" · ")}
+          </div>
+        )}
       </div>
 
-      <button className="at-press" onClick={onJumpFrontier} style={RAIL_BUTTON}>
-        <span>{t.jumpToFrontier}</span>
-        <span style={{ color: STATE_COLOR.frontier }}>→</span>
-      </button>
-
-      <button className="at-press" onClick={onCalibration} style={RAIL_BUTTON}>
-        <span style={{ display: "flex", alignItems: "center", gap: 9 }}>
-          <NodeSeal node={{}} state="shaky" size={10} ring={false} />
-          {t.calibration}
-        </span>
-        {calibOver > 0 ? (
-          <span
-            style={{
-              fontFamily: font.mono,
-              fontSize: small(10.5),
-              color: STATE_COLOR.shaky,
-              border: `1px solid ${alpha(STATE_COLOR.shaky, 40)}`,
-              borderRadius: 2,
-              padding: "2px 7px",
-            }}
-          >
-            {t.over(calibOver)}
-          </span>
-        ) : (
-          <span style={{ color: color.inkGhost }}>→</span>
-        )}
-      </button>
-
-      {/* Reference, not a task: folded, and only the states this map has. */}
-      <details>
-        <summary style={{ ...kicker(12), cursor: "pointer", padding: "12px 0" }}>
-          {t.states}
-        </summary>
-        <div style={{ display: "flex", flexDirection: "column", gap: 9, marginTop: 8 }}>
-          {LEGEND_ORDER.filter((state) => count(state) > 0).map((state) => (
-            // The legend named the six states without ever saying what any of
-            // them means. Hovering one explains the state itself — which is
-            // this legend's job, and the reason that copy no longer leads the
-            // node rail: there it stood in for the concept.
-            <HoverHint
-              key={state}
-              block
-              place="right"
-              hint={stateConfidence(state, language)}
+      {lead && (
+        <div>
+          <div style={{ ...kicker(11), marginBottom: 8 }}>{t.nextUp}</div>
+          <HoverHint block place="right" hint={hintFor(lead)}>
+            <button
+              className="at-press at-next-up"
+              onClick={() => onPickNode(lead.node.id)}
+              style={{ ...plateStyle, boxShadow: elevation.raised }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                  fontSize: 13,
-                  color: color.inkSoft,
-                  cursor: "default",
-                }}
-              >
-                <NodeSeal node={{}} state={state} size={12} ring={false} />
-                <span style={{ flex: 1 }}>{stateLabel(state, language)}</span>
-                <span style={{ ...figures, fontSize: small(11), color: color.inkFaint }}>
-                  {count(state)}
+              <StateMark state="frontier" size={18} importance={lead.node.importance} />
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span
+                  style={{
+                    display: "block",
+                    fontFamily: font.display,
+                    fontSize: 18,
+                    lineHeight: 1.2,
+                    color: color.ink,
+                  }}
+                >
+                  {lead.node.label}
                 </span>
+                <span
+                  style={{
+                    ...figures,
+                    display: "block",
+                    marginTop: 2,
+                    fontSize: 13.5,
+                    color: color.inkMuted,
+                  }}
+                >
+                  {[
+                    minutesLeft(lead.node) > 0 && `~${minutesLeft(lead.node)} min`,
+                    lead.unlocks > 0 && t.opens(lead.unlocks),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
+              <span aria-hidden style={{ color: color.accent, fontSize: 16 }}>
+                →
+              </span>
+            </button>
+          </HoverHint>
+          {rest.length > 0 && (
+            <>
+              <div style={{ marginTop: 6 }}>
+                {rest.map((entry) => (
+                  <HoverHint
+                    key={entry.node.id}
+                    block
+                    place="right"
+                    hint={hintFor(entry)}
+                  >
+                    <button
+                      className="at-press at-rail-row"
+                      onClick={() => onPickNode(entry.node.id)}
+                    >
+                      <StateMark
+                        state="frontier"
+                        size={14}
+                        importance={entry.node.importance}
+                      />
+                      <span className="at-rail-name">{entry.node.label}</span>
+                    </button>
+                  </HoverHint>
+                ))}
               </div>
-            </HoverHint>
-          ))}
+              <div style={{ ...type.note, fontSize: 13, color: color.inkFaint }}>
+                {goalOrderCaption(goal, language)}
+              </div>
+            </>
+          )}
         </div>
-        <SettlementLegend lang={language} />
-      </details>
+      )}
 
-      <div style={{ marginTop: "auto" }}>
-        <Button
-          variant={momentumPlaying ? "primary" : "secondary"}
+      {/* Everything else the map can do, in one quiet voice: none of these is
+          the next step, so none of them is a box. */}
+      <div style={{ borderTop: `1px solid ${color.hairline}`, paddingTop: 8 }}>
+        <button className="at-press at-rail-row" onClick={onJumpFrontier}>
+          <RailIcon d="M8 1.5 L10 8 L8 14.5 L6 8 Z M1.5 8 H4 M12 8 H14.5" />
+          <span className="at-rail-name">{t.jumpToFrontier}</span>
+        </button>
+        <button className="at-press at-rail-row" onClick={onCalibration}>
+          <RailIcon d="M8 2 V14 M4.5 14 H11.5 M2.5 4 H13.5 M1 9 L2.8 4 L4.6 9 A1.9 1.9 0 0 1 1 9 M11.4 9 L13.2 4 L15 9 A1.9 1.9 0 0 1 11.4 9" />
+          <span className="at-rail-name">{t.calibration}</span>
+          {calibOver > 0 && (
+            <span
+              style={{
+                ...figures,
+                fontSize: small(12.5),
+                color: asText(STATE_COLOR.shaky),
+              }}
+            >
+              {t.over(calibOver)}
+            </span>
+          )}
+        </button>
+        <button
+          className="at-press at-rail-row"
           onClick={onToggleMomentum}
+          aria-pressed={momentumPlaying}
         >
-          {momentumPlaying ? t.stopReplay : t.momentumReplay}
-        </Button>
+          <RailIcon
+            d={
+              momentumPlaying
+                ? "M4 4 H12 V12 H4 Z"
+                : "M3 8 A5 5 0 1 0 4.8 4.2 M4.6 1.6 V4.6 H7.6"
+            }
+          />
+          <span className="at-rail-name">
+            {momentumPlaying ? t.stopReplay : t.momentumReplay}
+          </span>
+        </button>
         {momentumPlaying && (
           <div
-            style={{
-              marginTop: 10,
-              fontFamily: font.mono,
-              fontSize: small(11),
-              color: color.inkFaint,
-              textAlign: "center",
-            }}
+            aria-live="polite"
+            style={{ ...type.note, color: color.inkMuted, padding: "2px 8px 8px 34px" }}
           >
             {momentumWeek === 0 ? t.placementDiagnostic : t.week(momentumWeek)}
             {t.watchLightUp}
           </div>
         )}
+
+        <MapKey count={count} />
       </div>
     </div>
   );

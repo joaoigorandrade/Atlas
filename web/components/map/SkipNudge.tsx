@@ -4,7 +4,8 @@
 // first — do the owed one, or jump anyway. Lifted out of NodeDetail to keep
 // that file under its size ceiling.
 
-import { color, font } from "@/lib/theme";
+import Button from "@/components/ui/Button";
+import { alpha, color, radius, type } from "@/lib/theme";
 
 export function SkipNudge({
   nudge,
@@ -24,59 +25,42 @@ export function SkipNudge({
     <div
       style={{
         background: color.amberBg,
-        border: "1px solid rgba(var(--amber-ink),.25)",
-        borderRadius: 3,
-        padding: "13px 15px",
+        border: `1px solid ${alpha(color.amberInk, 25)}`,
+        borderRadius: radius.card,
+        padding: "13px 15px 12px",
         marginTop: -8,
         marginBottom: 18,
         animation: "fadeUp 0.25s both",
       }}
     >
-      <div
-        style={{
-          fontSize: 13.5,
-          lineHeight: 1.5,
-          color: color.amberInk,
-          marginBottom: 11,
-        }}
-      >
+      <div style={{ ...type.note, fontSize: 15.5, color: color.ink, marginBottom: 10 }}>
         {nudge}
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <button
-          className="at-press"
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: "4px 14px",
+        }}
+      >
+        <Button
+          variant="secondary"
+          full={false}
           data-testid="action-skip-cancel"
           onClick={onDoFirst}
-          style={{
-            padding: "8px 13px",
-            background: color.accent,
-            color: color.accentInk,
-            border: "none",
-            borderRadius: 3,
-            fontSize: 13,
-            fontFamily: font.caps,
-            letterSpacing: "0.06em",
-            cursor: "pointer",
-          }}
+          style={{ padding: "8px 14px", fontSize: 14 }}
         >
           {doFirst}
-        </button>
-        <button
-          className="at-press"
+        </Button>
+        <Button
+          variant="quiet"
           data-testid="action-skip-confirm"
           onClick={onSkip}
-          style={{
-            padding: "8px 4px",
-            background: "none",
-            border: "none",
-            fontSize: 13,
-            color: color.amberInk,
-            cursor: "pointer",
-            textDecoration: "underline",
-          }}
+          style={{ fontSize: 15 }}
         >
           {skipTo}
-        </button>
+        </Button>
       </div>
     </div>
   );

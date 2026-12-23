@@ -12,7 +12,7 @@ import { patchTopic } from "@/lib/persistence";
 import { generationTopic } from "@/lib/generationTopic";
 import { setTopicAxes, useTopicAxes } from "@/lib/topicAxesStore";
 import { useLanguage, useT } from "@/lib/i18n";
-import { color, font, kicker } from "@/lib/theme";
+import { color, elevation, font, kicker, radius } from "@/lib/theme";
 import { logWarning } from "@/lib/log";
 
 /** The variants offered per language — the ones a learner plausibly means. */
@@ -59,19 +59,20 @@ export default function TopicAxesLine() {
     }
   };
   const tag = axes.targetLanguage;
+  if (!tag && !axes.verified && axes.lenses.length !== 2) return null;
   const variants = tag ? (VARIANTS[tag.split("-")[0]] ?? [tag]) : [];
   return (
-    <div style={{ marginTop: 8, fontSize: 12.5, color: color.inkMuted }}>
+    <div style={{ marginTop: 9, fontSize: 13.5, color: color.inkMuted }}>
       {axes.verified && <div data-testid="topic-verified">{t.verified}</div>}
       {tag && (
         <label style={{ display: "block" }}>
-          <span style={{ ...kicker(9.5) }}>{t.speaking} </span>
+          <span style={{ ...kicker(10.5) }}>{t.speaking} </span>
           <select
             data-testid="field-target-language"
             value={tag}
             onChange={(e) => save({ targetLanguage: e.target.value })}
             style={{
-              font: `13px ${font.serif}`,
+              font: `14px ${font.serif}`,
               color: color.ink,
               background: "transparent",
               border: "none",
@@ -88,7 +89,7 @@ export default function TopicAxesLine() {
       )}
       {axes.lenses.length === 2 && (
         <div data-testid="topic-lens" style={{ marginTop: 6 }}>
-          <span style={{ ...kicker(9.5) }}>
+          <span style={{ ...kicker(10.5) }}>
             {axes.lens ? t.readThrough : t.pickLens}{" "}
           </span>
           {axes.lenses.map((lens) => (
@@ -100,13 +101,16 @@ export default function TopicAxesLine() {
               onClick={() => save({ lens })}
               style={{
                 margin: "4px 4px 0 0",
-                padding: "3px 8px",
-                borderRadius: 2,
-                fontSize: 12,
+                padding: "4px 9px 5px",
+                borderRadius: radius.control,
+                fontFamily: font.serif,
+                fontSize: 13.5,
+                lineHeight: 1.25,
                 cursor: "pointer",
-                border: `1px solid ${axes.lens === lens ? color.ink : color.hairlineStrong}`,
-                background: axes.lens === lens ? color.chipBg : "transparent",
-                color: color.ink,
+                border: `1px solid ${axes.lens === lens ? color.inkMuted : color.hairline}`,
+                background: axes.lens === lens ? color.card : "transparent",
+                boxShadow: axes.lens === lens ? elevation.rest : "none",
+                color: axes.lens === lens ? color.ink : color.inkMuted,
               }}
             >
               {lens}

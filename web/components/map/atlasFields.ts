@@ -1,5 +1,5 @@
-// The numeric fields under the atlas: seeded value noise for the coast and
-// the borders, and a distance transform for the washes and the water lines.
+// The numeric fields under the atlas: seeded value noise for the coast and the
+// borders, and a sub-cell distance to the coast for the washes and water lines.
 
 export const seedOf = (ids: string[]) => {
   let h = 2166136261;
@@ -38,36 +38,65 @@ export function fbm(x: number, y: number, s: number) {
 }
 
 /**
- * Chamfer distance (in pixels) from every pixel to the nearest `seed` pixel —
- * two raster passes, so the washes and the water lines cost O(pixels).
+ * Exact squared distance along one line (Felzenszwalb & Huttenlocher): the lower
+ * envelope of the parabolas rooted at `f`, written back over it.
  */
-export function distanceTo(seed: Uint8Array, w: number, h: number) {
-  const d = new Float32Array(w * h);
-  for (let k = 0; k < d.length; k++) d[k] = seed[k] ? 0 : 1e9;
-  const relax = (k: number, n: number, c: number) => {
-    if (d[n] + c < d[k]) d[k] = d[n] + c;
-  };
-  for (let j = 0; j < h; j++)
-    for (let i = 0; i < w; i++) {
-      const k = j * w + i;
-      if (i > 0) relax(k, k - 1, 1);
-      if (j > 0) {
-        relax(k, k - w, 1);
-        if (i > 0) relax(k, k - w - 1, 1.414);
-        if (i + 1 < w) relax(k, k - w + 1, 1.414);
-      }
-    }
-  for (let j = h - 1; j >= 0; j--)
-    for (let i = w - 1; i >= 0; i--) {
-      const k = j * w + i;
-      if (i + 1 < w) relax(k, k + 1, 1);
-      if (j + 1 < h) {
-        relax(k, k + w, 1);
-        if (i + 1 < w) relax(k, k + w + 1, 1.414);
-        if (i > 0) relax(k, k + w - 1, 1.414);
-      }
-    }
-  return d;
+function envelope(f: Float32Array, n: number, d: Float32Array, v: Int32Array) {
+  const z = new Float32Array(n + 1);
+  let k = 0;
+  v[0] = 0;
+  z[0] = -Infinity;
+  z[1] = Infinity;
+  for (let q = 1; q < n; q++) {
+    let s = 0;
+    do {
+      const r = v[k];
+      s = (f[q] + q * q - (f[r] + r * r)) / (2 * q - 2 * r);
+    } while (s <= z[k] && --k > -1);
+    k++;
+    v[k] = q;
+    z[k] = s;
+    z[k + 1] = Infinity;
+  }
+  for (let q = 0, j = 0; q < n; q++) {
+    while (z[j + 1] < q) j++;
+    d[q] = (q - v[j]) ** 2 + f[v[j]];
+  }
 }
 
-/** Where a country's name goes, and how much room it has across. */
+/**
+ * Distance in cells from every cell to where `field` crosses `level`, negative
+ * below it. Seeded with the sub-cell distance to the crossing itself, so the
+ * contours of the result are offset curves of the coast and not staircases.
+ */
+export function distanceFrom(field: Float32Array, level: number, w: number, h: number) {
+  const FAR = 1e8;
+  const g = new Float32Array(w * h).fill(FAR);
+  for (let j = 1; j < h - 1; j++)
+    for (let i = 1; i < w - 1; i++) {
+      const k = j * w + i;
+      const v = field[k] - level;
+      const cross = (n: number) => v < 0 !== field[n] - level < 0;
+      if (!cross(k - 1) && !cross(k + 1) && !cross(k - w) && !cross(k + w)) continue;
+      const slope = Math.hypot(field[k + 1] - field[k - 1], field[k + w] - field[k - w]);
+      g[k] = Math.min(1, Math.abs(v) / (slope / 2 || 1)) ** 2;
+    }
+  const n = Math.max(w, h);
+  const line = new Float32Array(n);
+  const d = new Float32Array(n);
+  const v = new Int32Array(n);
+  for (let i = 0; i < w; i++) {
+    for (let j = 0; j < h; j++) line[j] = g[j * w + i];
+    envelope(line, h, d, v);
+    for (let j = 0; j < h; j++) g[j * w + i] = d[j];
+  }
+  for (let j = 0; j < h; j++) {
+    line.set(g.subarray(j * w, j * w + w));
+    envelope(line, w, d, v);
+    for (let i = 0; i < w; i++) {
+      const k = j * w + i;
+      g[k] = Math.sqrt(d[i]) * (field[k] < level ? -1 : 1);
+    }
+  }
+  return g;
+}

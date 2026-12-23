@@ -6,55 +6,49 @@
 // concept the learner must master is a city, one they only need to use is a
 // town — a smaller open ring, its name in italic — and one they only need to
 // recognise is a village, the smallest ring an atlas sets. Difficulty is relief: nothing on the
-// lowland, one hachured hill, or a small range of peaks up and to the left of
-// the city, shaded on the lee side. These are pictorial glyphs, not the relief
+// ordinary ground, and a small range of peaks to the left of the city for a hard
+// concept, shaded on the lee side. These are pictorial glyphs, not the relief
 // shading `atlasTerrain.ts` removed on purpose — they say "this will take a
 // climb" without turning the map back into a heightfield.
 //
 // All inline SVG strokes, no filters, so each glyph costs what a letter costs.
 
-import type { ConceptNode, NodeDifficulty } from "@/lib/curriculum";
-import { color, font } from "@/lib/theme";
+import {
+  STATE_COLOR,
+  type ConceptNode,
+  type NodeDifficulty,
+  type NodeState,
+} from "@/lib/curriculum";
+import { color, font, transition } from "@/lib/theme";
 import type { Language } from "@/lib/i18n";
 
-/** One hachured hill, its foot on y = 0, centred on x = 0. */
-function Hill({ x, y, ink }: { x: number; y: number; ink: string }) {
+/** One peak: a crest, its lit side bare and its lee side hachured. */
+function Peak({ x, y, ink, h }: { x: number; y: number; ink: string; h: number }) {
+  const w = h * 0.62;
   return (
-    <g transform={`translate(${x} ${y})`}>
-      <path d="M-6 0 Q0 -7 6 0" fill="none" stroke={ink} strokeWidth={1} />
+    <g transform={`translate(${x} ${y})`} fill="none" stroke={ink} strokeLinejoin="round">
       <path
-        d="M1 -3 L2.4 -0.4 M2.6 -2.4 L3.9 -0.3 M-0.6 -3.4 L0.6 -0.9"
-        stroke={ink}
-        strokeWidth={0.55}
-      />
-    </g>
-  );
-}
-
-/** One peak, hachured down its right-hand (lee) slope. */
-function Peak({ x, y, ink, h = 11 }: { x: number; y: number; ink: string; h?: number }) {
-  const at = (dx: number) => -h + (dx / 5.5) * h;
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <path
-        d={`M-5.5 0 L0 ${-h} L5.5 0`}
-        fill={color.paper}
-        stroke={ink}
-        strokeWidth={1}
-        strokeLinejoin="round"
+        d={`M${-w} 0 L${-w * 0.35} ${-h * 0.62} L0 ${-h} L${w * 0.42} ${-h * 0.5} L${w} 0`}
+        fill={color.card}
+        strokeWidth={0.95}
+        strokeLinecap="round"
       />
       <path
-        d={[1.3, 2.6, 3.9].map((dx) => `M${dx} ${at(dx) + 1} L${dx} 0`).join(" ")}
-        stroke={ink}
-        strokeWidth={0.55}
+        d={[0.12, 0.34, 0.56, 0.76]
+          .map((t) => `M${w * t} ${-h * (1 - t) * 0.94} L${w * t * 0.72} ${-h * 0.1}`)
+          .join(" ")}
+        strokeWidth={0.5}
+        strokeLinecap="round"
       />
     </g>
   );
 }
 
 /**
- * The relief beside a city, in the city's own coordinates (the city at 0,0).
- * Drawn before the city mark so the mark sits in front of the range.
+ * The relief beside a city, in the city's own coordinates (the city at 0,0):
+ * a small range for a hard concept, and nothing at all for the rest. Every
+ * concept of ordinary difficulty used to wear one hill, which said nothing and
+ * read as a stray mark.
  */
 export function Relief({
   difficulty,
@@ -63,21 +57,13 @@ export function Relief({
   difficulty?: NodeDifficulty;
   muted?: boolean;
 }) {
-  const ink = muted ? color.inkGhost : color.inkMuted;
-  if (difficulty === "hard")
-    return (
-      <g aria-hidden transform="scale(1.3)">
-        <Hill x={-25} y={-5} ink={ink} />
-        <Peak x={-19} y={-7} ink={ink} h={9} />
-        <Peak x={-12} y={-10} ink={ink} />
-      </g>
-    );
-  // Missing reads as medium, as it does everywhere: the store omits the
-  // default on read, so a medium node comes back with no difficulty at all.
-  if (difficulty === "easy") return null;
+  if (difficulty !== "hard") return null;
+  const ink = muted ? color.inkFaint : color.inkMuted;
   return (
-    <g aria-hidden transform="scale(1.3)">
-      <Hill x={-16} y={-9} ink={ink} />
+    <g aria-hidden>
+      <Peak x={-34} y={-5} ink={ink} h={10} />
+      <Peak x={-17} y={-6} ink={ink} h={11} />
+      <Peak x={-26} y={-4} ink={ink} h={15} />
     </g>
   );
 }
@@ -102,6 +88,7 @@ const WORDS = {
     easy: "Lowland",
     medium: "In the hills",
     hard: "In the mountains",
+    hills: "Mountains — a hard concept",
     minutes: (n: number) => `~${n} min left`,
   },
   "pt-BR": {
@@ -112,6 +99,7 @@ const WORDS = {
     easy: "Planície",
     medium: "Nas colinas",
     hard: "Nas montanhas",
+    hills: "Montanhas — conceito difícil",
     minutes: (n: number) => `~${n} min restantes`,
   },
 } as const;
@@ -144,12 +132,17 @@ export function minutesLine(minutes: number, lang: Language): string {
  *  to, then the two relief glyphs, in words. */
 export function SettlementLegend({ lang }: { lang: Language }) {
   const w = WORDS[lang];
-  const item = (glyph: React.ReactNode, label: string, italic?: boolean) => (
-    <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+  const item = (
+    glyph: React.ReactNode,
+    label: string,
+    italic?: boolean,
+    hill?: boolean,
+  ) => (
+    <span style={{ display: "flex", alignItems: "center", gap: 11 }}>
       <svg
-        width={30}
-        height={22}
-        viewBox="-42 -28 50 34"
+        width={16}
+        height={16}
+        viewBox={hill ? "-34 -26 36 36" : "-9 -9 18 18"}
         aria-hidden
         style={{ overflow: "visible" }}
       >
@@ -166,8 +159,8 @@ export function SettlementLegend({ lang }: { lang: Language }) {
         gap: 6,
         marginTop: 14,
         fontFamily: font.serif,
-        fontSize: 13,
-        color: color.inkSoft,
+        fontSize: 14,
+        color: color.inkMuted,
       }}
     >
       {item(<CityMark importance="core" />, `${w.city} — ${w.bar.city}`)}
@@ -177,52 +170,55 @@ export function SettlementLegend({ lang }: { lang: Language }) {
         `${w.village} — ${w.bar.village}`,
         true,
       )}
-      {item(
-        <>
-          <Relief difficulty="medium" />
-          <CityMark importance="working" />
-        </>,
-        w.medium,
-      )}
-      {item(
-        <>
-          <Relief difficulty="hard" />
-          <CityMark importance="working" />
-        </>,
-        w.hard,
-      )}
+      {item(<Relief difficulty="hard" />, w.hills, false, true)}
     </div>
   );
 }
 
 /**
- * The settlement mark itself: a city is a heavy ring with an ink dot at its
- * heart, a town a small open ring, a village a smaller, finer one. `fill` is
- * the mastery colour; the capital's double ring is `MapNode`'s, since capital
- * is layout and not rank.
+ * The settlement mark itself: a ring sized by rank, filled as far as the learner
+ * has come. Each state has its own shape as well as its colour — an empty ring
+ * nobody has reached, a gilt ring with an open heart that can be entered, a disc
+ * filling like a dial while it is worked, the same dial on a broken ring when it
+ * didn't hold, and a full disc under the wax once it is learned.
  */
 export function CityMark({
   importance,
-  fill = color.paper,
-  stroke = color.ink,
-  dash,
+  state = "unknown",
+  share = 0,
 }: {
   importance?: ConceptNode["importance"];
-  fill?: string;
-  stroke?: string;
-  dash?: string;
+  state?: NodeState;
+  /** How much of its ladder is behind it, 0–1. */
+  share?: number;
 }) {
-  const rank = rankOf(importance);
+  const r = { city: 7.4, town: 6.4, village: 5 }[rankOf(importance)];
+  const tint = STATE_COLOR[state];
+  const locked = state === "unknown";
+  const working = state === "learning" || state === "shaky";
+  const open = state === "frontier";
   return (
     <>
       <circle
-        r={{ city: 6, town: 4, village: 2.8 }[rank]}
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={{ city: 1.8, town: 1.2, village: 0.9 }[rank]}
-        strokeDasharray={dash}
+        r={r}
+        fill={open || state === "mastered" ? tint : color.card}
+        stroke={locked ? color.inkFaint : state === "gap" ? tint : color.ink}
+        strokeWidth={locked ? 1.2 : 1.6}
+        strokeDasharray={
+          state === "shaky" ? "3.4 2" : state === "gap" ? "2.4 2" : undefined
+        }
+        style={{ transition: transition("fill", "fast") }}
       />
-      {rank === "city" && <circle r={1.3} fill={stroke} />}
+      {working && <path d={sector(r - 1.9, Math.max(0.25, share))} fill={tint} />}
+      {open && <circle r={r * 0.36} fill={color.card} />}
+      {state === "gap" && <circle r={1.8} fill={tint} />}
     </>
   );
+}
+
+/** A slice of a disc from twelve o'clock, `share` of the way round. */
+function sector(r: number, share: number) {
+  const a = 2 * Math.PI * Math.min(share, 0.999);
+  const to = `${(r * Math.sin(a)).toFixed(2)} ${(-r * Math.cos(a)).toFixed(2)}`;
+  return `M0 0V${-r}A${r} ${r} 0 ${share > 0.5 ? 1 : 0} 1 ${to}Z`;
 }
