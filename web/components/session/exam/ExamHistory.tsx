@@ -6,7 +6,7 @@
 
 import { EXAM_PASS_PCT, STATE_COLOR, type ExamAttempt } from "@/lib/curriculum";
 import Plate from "@/components/ui/Plate";
-import { color, font, kicker } from "@/lib/theme";
+import { asText, color, figures, kicker, type } from "@/lib/theme";
 import { useLanguage, useT } from "@/lib/i18n";
 
 const STRINGS = {
@@ -44,18 +44,22 @@ export default function ExamHistory({ attempts }: { attempts: readonly ExamAttem
   const date = new Intl.DateTimeFormat(language, { day: "numeric", month: "short" });
 
   return (
-    <Plate data-testid="exam-history" style={{ padding: "20px 24px" }}>
+    <Plate
+      data-testid="exam-history"
+      style={{ padding: "clamp(18px, 3vw, 26px) clamp(20px, 4vw, 34px)" }}
+    >
       <div
         style={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "baseline",
-          gap: 12,
-          marginBottom: 12,
+          flexWrap: "wrap",
+          gap: "2px 12px",
+          marginBottom: 16,
         }}
       >
-        <span style={kicker(10, "0.12em")}>{t.title}</span>
-        <span style={{ fontFamily: font.mono, fontSize: 12, color: color.inkMuted }}>
+        <span style={kicker(12, "0.1em")}>{t.title}</span>
+        <span style={{ ...type.note, ...figures, color: color.inkMuted }}>
           {t.best(best)} · {t.last(last.pct)} · {t.pass(EXAM_PASS_PCT)}
         </span>
       </div>
@@ -97,31 +101,29 @@ export default function ExamHistory({ attempts }: { attempts: readonly ExamAttem
         ))}
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 12 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 14 }}>
         {attempts
           .slice(-LISTED)
           .reverse()
           .map((a) => (
             <div
               key={a.id}
-              style={{ display: "flex", gap: 12, alignItems: "baseline", fontSize: 14 }}
+              style={{
+                ...type.body,
+                ...figures,
+                lineHeight: 1.4,
+                display: "flex",
+                gap: 12,
+                alignItems: "baseline",
+              }}
             >
-              <span
-                style={{
-                  fontFamily: font.mono,
-                  fontSize: 12,
-                  color: color.inkFaint,
-                  minWidth: 52,
-                }}
-              >
+              <span style={{ color: color.inkFaint, minWidth: 62 }}>
                 {date.format(new Date(a.at))}
               </span>
               <span style={{ flex: 1, color: color.inkSoft }}>
                 {t.row(a.total, t.levels[a.difficulty])}
               </span>
-              <span
-                style={{ fontFamily: font.mono, fontSize: 12.5, color: inkFor(a.pct) }}
-              >
+              <span style={{ fontWeight: 600, color: asText(inkFor(a.pct)) }}>
                 {a.pct}%
               </span>
             </div>

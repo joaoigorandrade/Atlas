@@ -53,7 +53,7 @@ export function SpeakerButton({
   // is playing yet, so they would be a lie — the old control made exactly this
   // distinction and it is worth keeping.
   const showPause = status === "playing" || status === "buffering";
-  const tint = failed ? color.dangerInk : BLUE;
+  const tint = failed ? color.dangerInk : active ? BLUE : color.inkMuted;
 
   // The gauge rides *outside* the 26px button, in a 34px box. Inside it, an
   // accent arc on an accent fill is invisible — which is exactly how the first
@@ -200,6 +200,3 @@ export function SpeakerButton({
     </button>
   );
 }
-
-/** The worked example that closes each section's prose — material, not an
- *  on-demand rewrite the learner has to go hunting for. */

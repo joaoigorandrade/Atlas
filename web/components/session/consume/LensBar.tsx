@@ -1,7 +1,7 @@
 "use client";
 
 import { altControls, type AltKey, type ConsumeChunk } from "@/lib/curriculum";
-import { color, font, small } from "@/lib/theme";
+import { color, kicker, type } from "@/lib/theme";
 import { useLanguage, useT } from "@/lib/i18n";
 import { STRINGS } from "./shared";
 
@@ -16,6 +16,7 @@ export function LensBar({
   used: vkey,
   preferred,
   onOpenModel,
+  onAsk,
 }: {
   chunk: ConsumeChunk;
   /** The lens last opened over this section, or null. */
@@ -23,6 +24,9 @@ export function LensBar({
   /** The learner's learned default lens, or null. */
   preferred: AltKey | null;
   onOpenModel: (chunk: ConsumeChunk, lens: AltKey) => void;
+  /** The keyboard path to the panel the highlight gesture opens — selecting
+   *  text is a pointer move. */
+  onAsk: () => void;
 }) {
   const t = useT(STRINGS);
   const { language } = useLanguage();
@@ -35,53 +39,42 @@ export function LensBar({
       style={{
         display: "flex",
         flexWrap: "wrap",
-        gap: 8,
-        alignItems: "center",
+        gap: "8px 20px",
+        alignItems: "baseline",
       }}
     >
+      <span style={kicker(11.5, "0.1em")}>{t.lenses}</span>
       {controls.map(([key, label]) => {
         const used = vkey === key;
-        // The learned default is marked on sections the
-        // learner hasn't opened a lens over themselves — it
-        // leads them to it without opening anything for them.
+        // The learned default is marked on sections the learner hasn't opened a
+        // lens over themselves — it leads them to it without opening anything.
         const suggested = suggestsDefault && preferred === key;
         return (
           <button
-            className="at-press"
+            className="at-press ses-link"
             key={key}
             onClick={() => onOpenModel(c, key)}
-            style={{
-              padding: "6px 12px",
-              borderRadius: 3,
-              fontSize: 12,
-              cursor: "pointer",
-              fontFamily: font.mono,
-              border: `1px solid ${
-                used || suggested ? color.accent : color.hairlineStrong
-              }`,
-              background: used ? color.accentBg : color.card,
-              color: used || suggested ? color.accent : color.inkMuted,
-            }}
+            style={{ color: used || suggested ? color.accent : undefined }}
           >
             {label}
+            {used && " ✓"}
           </button>
         );
       })}
-      {/* Says which one is theirs, so a marked control never
-                          looks like a glitch. */}
+      {/* Says which one is theirs, so a marked control never looks like a glitch. */}
       {suggestsDefault && (
-        <span
-          style={{
-            fontFamily: font.mono,
-            fontSize: small(10),
-            letterSpacing: "0.08em",
-            textTransform: "uppercase",
-            color: color.inkGhost,
-          }}
-        >
+        <span style={{ ...type.note, fontStyle: "italic", color: color.inkFaint }}>
           {t.yourDefault}
         </span>
       )}
+      <span style={{ flex: 1 }} />
+      <button
+        className="at-press ses-link"
+        onClick={onAsk}
+        style={{ color: color.accent }}
+      >
+        {t.askSection}
+      </button>
     </div>
   );
 }

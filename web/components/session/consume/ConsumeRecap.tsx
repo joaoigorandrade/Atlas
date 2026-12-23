@@ -1,13 +1,24 @@
 "use client";
 
 import { useMemo } from "react";
-import { LADDER, phaseLabel, proofGate, type ConsumeChunk } from "@/lib/curriculum";
-import { color, font, kicker, small } from "@/lib/theme";
-import { useT } from "@/lib/i18n";
+import {
+  LADDER,
+  phaseLabel,
+  proofGate,
+  type ConsumeChunk,
+  type PhaseId,
+} from "@/lib/curriculum";
+import { asText, color, figures, kicker, measure, type } from "@/lib/theme";
+import { useLanguage, useT } from "@/lib/i18n";
 import Sheet from "@/components/Sheet";
 import Button from "@/components/ui/Button";
 import Rich from "@/components/Rich";
-import { STRINGS, type ConsumeSession } from "./shared";
+import Masthead from "@/components/ui/Masthead";
+import Plate from "@/components/ui/Plate";
+import PhaseTrack from "@/components/session/parts/PhaseTrack";
+import { VerdictMark } from "@/components/session/parts/Choice";
+import { TitleRule } from "./ReadingIntro";
+import { BLUE, STRINGS, type ConsumeSession } from "./shared";
 import { totalReadMinutes } from "./readingTime";
 
 // ---- the closing beat ---------------------------------------------------
@@ -19,6 +30,8 @@ interface ConsumeRecapProps {
   title: string;
   chunks: ConsumeChunk[];
   session: ConsumeSession;
+  /** Phases already closed on this concept, for the ladder. */
+  done: readonly PhaseId[];
   /** The next owed phase's label, or undefined when nothing is owed. */
   nextLabel: string | undefined;
   /** Every section was known before it was read: offer the proof gate. */
@@ -32,6 +45,7 @@ export function ConsumeRecap({
   title,
   chunks,
   session,
+  done,
   nextLabel,
   knewAll,
   onProve,
@@ -39,6 +53,7 @@ export function ConsumeRecap({
   onExit,
 }: ConsumeRecapProps) {
   const t = useT(STRINGS);
+  const { language } = useLanguage();
   const readMinutes = totalReadMinutes(chunks);
   const termLabels = useMemo(() => {
     const byKey = new Map<string, string>();
@@ -52,195 +67,170 @@ export function ConsumeRecap({
   const read = chunks.filter((c) => !session.collapsed[c.id]).length;
   const proved = chunks.filter((c) => isProved(c.id)).length;
 
-  const stat = (text: string) => (
-    <span
-      style={{
-        fontFamily: font.mono,
-        fontSize: 12,
-        letterSpacing: "0.08em",
-        color: color.inkMuted,
-      }}
-    >
-      <Rich text={text} />
-    </span>
-  );
+  // A section answered before it was read is proved, not skipped: the recap of
+  // a learner who knew it all used to open on "0 read".
+  const stats = [
+    read > 0 && t.recapSections(read),
+    proved > 0 && t.recapProved(proved),
+    t.recapMinutes(readMinutes),
+  ].filter(Boolean);
 
   return (
-    <Sheet
-      data-testid="phase-consume-recap"
-      aria-label={`Consume — ${title}`}
-      style={{
-        overflowY: "auto",
-      }}
-    >
-      <div
-        style={{
-          maxWidth: 720,
-          margin: "0 auto",
-          padding: "72px 32px 100px",
-        }}
+    <Sheet data-testid="phase-consume-recap" aria-label={`Consume — ${title}`}>
+      <Masthead
+        back={t.back}
+        onBack={onExit}
+        kicker={t.sessionLabel}
+        accent={asText(BLUE)}
+        title={title}
       >
-        <div style={{ ...kicker(11), color: color.accent, marginBottom: 12 }}>
-          {t.recapKicker}
-        </div>
-        <h1
-          style={{
-            fontFamily: font.display,
-            fontWeight: 400,
-            fontSize: 36,
-            lineHeight: 1.12,
-            margin: "0 0 12px",
-          }}
-        >
-          {t.recapTitle(title)}
-        </h1>
-        <p
-          style={{
-            fontSize: 15,
-            lineHeight: 1.6,
-            color: color.inkMuted,
-            margin: "0 0 18px",
-          }}
-        >
-          {t.recapLead(nextLabel)}
-        </p>
-        <div
-          style={{
-            display: "flex",
-            gap: 16,
-            flexWrap: "wrap",
-            marginBottom: 38,
-          }}
-        >
-          {/* A section answered before it was read is proved, not skipped: the
-              recap of a learner who knew it all used to open on "0 read". */}
-          {read > 0 && stat(t.recapSections(read))}
-          {proved > 0 && stat(t.recapProved(proved))}
-          {stat(t.recapMinutes(readMinutes))}
-          {termLabels.length > 0 && stat(t.recapTerms(termLabels.length))}
-        </div>
-
-        <div style={{ ...kicker(10), marginBottom: 14 }}>{t.recapTakeaways}</div>
-        <ol style={{ margin: "0 0 36px", padding: 0, listStyle: "none" }}>
-          {chunks.map((c, i) => (
-            <li
-              key={c.id}
+        <PhaseTrack plan={LADDER} done={["consume", ...done]} lang={language} />
+      </Masthead>
+      <div className="ses-under-track ses-scroll">
+        <div className="ses-page at-stagger" style={{ maxWidth: measure }}>
+          <header style={{ textAlign: "center", marginBottom: 44 }}>
+            <div style={kicker(12, "0.14em")}>{t.recapKicker}</div>
+            <h1
               style={{
-                display: "flex",
-                gap: 14,
-                alignItems: "baseline",
-                padding: "13px 0",
-                borderBottom: `1px solid ${color.hairline}`,
+                ...type.display,
+                fontWeight: 400,
+                textWrap: "balance",
+                margin: "12px 0 0",
               }}
             >
-              <span
-                style={{
-                  flex: "0 0 auto",
-                  fontFamily: font.mono,
-                  fontSize: small(11),
-                  color: color.inkGhost,
-                }}
-              >
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <span style={{ flex: 1 }}>
-                <span
+              {t.recapTitle(title)}
+            </h1>
+            <p
+              style={{
+                ...type.body,
+                ...figures,
+                fontStyle: "italic",
+                color: color.inkFaint,
+                margin: "10px 0 0",
+              }}
+            >
+              {stats.join(" · ")}
+            </p>
+            <TitleRule />
+          </header>
+
+          <h2 style={{ ...kicker(12, "0.12em"), fontWeight: 400, margin: "0 0 4px" }}>
+            {t.recapTakeaways}
+          </h2>
+          <ol style={{ margin: 0, padding: 0, listStyle: "none" }}>
+            {chunks.map((c, i) => {
+              const missed = session.checks[c.id]?.correct === false;
+              const note = isProved(c.id)
+                ? t.recapProvedTag
+                : session.collapsed[c.id]
+                  ? t.recapSkipped
+                  : missed
+                    ? t.recapMissed
+                    : null;
+              return (
+                <li
+                  key={c.id}
                   style={{
-                    fontFamily: font.serif,
-                    fontSize: 17,
-                    lineHeight: 1.5,
-                    color: color.ink,
+                    display: "flex",
+                    gap: 18,
+                    alignItems: "baseline",
+                    padding: "17px 0 18px",
+                    borderBottom: `1px solid ${color.hairline}`,
                   }}
                 >
-                  <Rich text={c.takeaway} />
-                </span>
-                {(session.collapsed[c.id] || session.checks[c.id]?.correct === false) && (
                   <span
+                    aria-hidden
                     style={{
-                      ...kicker(12, "0.1em", isProved(c.id) ? color.accent : undefined),
-                      marginLeft: 9,
+                      ...figures,
+                      flex: "0 0 auto",
+                      width: 14,
+                      fontSize: 16,
+                      color: asText(BLUE),
                     }}
                   >
-                    {isProved(c.id)
-                      ? t.recapProvedTag
-                      : session.collapsed[c.id]
-                        ? t.recapSkipped
-                        : t.recapMissed}
+                    {i + 1}
                   </span>
-                )}
-              </span>
-            </li>
-          ))}
-        </ol>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ ...type.lead, lineHeight: 1.42, textWrap: "pretty" }}>
+                      <Rich text={c.takeaway} />
+                    </span>
+                    {note && (
+                      <span
+                        style={{
+                          ...type.note,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 7,
+                          marginTop: 4,
+                          color: isProved(c.id)
+                            ? asText(color.stateMastered)
+                            : missed
+                              ? asText(color.stateShaky)
+                              : color.inkFaint,
+                        }}
+                      >
+                        {isProved(c.id) && <VerdictMark right size={11} />}
+                        {note}
+                      </span>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
 
-        {termLabels.length > 0 && (
-          <div style={{ marginBottom: 36 }}>
-            <div style={{ ...kicker(10), marginBottom: 12 }}>{t.recapTermsHeading}</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {termLabels.map((label) => (
-                <span
-                  key={label}
-                  style={{
-                    padding: "5px 11px",
-                    background: color.chipBg,
-                    border: `1px solid ${color.hairlineStrong}`,
-                    borderRadius: 20,
-                    fontSize: 12.5,
-                    color: color.inkSoft,
-                  }}
-                >
-                  {label}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
-          {knewAll && (
-            <Button data-testid="action-prove-known" onClick={onProve}>
-              {t.recapProve(phaseLabel(proofGate(LADDER)))}
-            </Button>
+          {termLabels.length > 0 && (
+            <p style={{ ...type.body, color: color.inkMuted, margin: "24px 0 0" }}>
+              {t.recapTermsHeading}: <em>{termLabels.join(", ")}</em>.
+            </p>
           )}
-          <button
-            className="at-press"
-            data-testid="action-begin-next"
-            onClick={onBeginNext}
+
+          {/* What happens now, and one way to do it. */}
+          <Plate
+            raised
             style={{
-              padding: "14px 24px",
-              background: knewAll ? "none" : color.accent,
-              color: knewAll ? color.ink : color.accentInk,
-              border: knewAll ? `1px solid ${color.hairlineStrong}` : "none",
-              borderRadius: 3,
-              fontSize: 15,
-              fontFamily: font.caps,
-              letterSpacing: "0.06em",
-              cursor: "pointer",
-              boxShadow: knewAll
-                ? "none"
-                : `inset 0 0 0 3px ${color.accent}, inset 0 0 0 4px rgba(var(--accent-ink),.34)`,
+              marginTop: 44,
+              padding: "clamp(24px, 4vw, 34px)",
+              textAlign: "center",
             }}
           >
-            {t.recapBegin(nextLabel)}
-          </button>
-          {/* With nothing owed, the CTA above already goes back to the map. */}
-          {nextLabel && (
-            <button
-              className="at-press"
-              onClick={onExit}
+            <p
               style={{
-                background: "none",
-                border: "none",
-                padding: 0,
-                fontFamily: "inherit",
-                fontSize: 13.5,
-                color: color.inkMuted,
-                cursor: "pointer",
+                ...type.lead,
+                textWrap: "balance",
+                color: color.inkSoft,
+                margin: "0 auto 22px",
+                maxWidth: 480,
               }}
             >
-              {t.recapBackToMap}
-            </button>
-          )}
+              {knewAll ? t.recapKnew : t.recapLead(nextLabel)}
+            </p>
+            {knewAll ? (
+              <>
+                <Button full={false} data-testid="action-prove-known" onClick={onProve}>
+                  {t.recapProve(phaseLabel(proofGate(LADDER)))}
+                </Button>
+                <div style={{ marginTop: 14 }}>
+                  <Button
+                    variant="quiet"
+                    data-testid="action-begin-next"
+                    onClick={onBeginNext}
+                  >
+                    {t.recapBegin(nextLabel)}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <Button
+                full={false}
+                data-testid="action-begin-next"
+                onClick={onBeginNext}
+                style={{ minWidth: "min(280px, 100%)" }}
+              >
+                {t.recapBegin(nextLabel)}
+              </Button>
+            )}
+          </Plate>
         </div>
       </div>
     </Sheet>

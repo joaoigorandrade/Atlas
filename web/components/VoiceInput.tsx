@@ -1,6 +1,6 @@
 "use client";
 
-// The shared mic. Atlas asks the learner to write on six different surfaces;
+// The shared mic. Every phase asks the learner to write;
 // this is the one control that lets them speak instead, and it renders the
 // same way on all of them.
 //
@@ -10,7 +10,7 @@
 
 import { useEffect, useRef } from "react";
 import { appendTranscript, useDictation, useVoicePrefs } from "@/lib/speech";
-import { color, font, kicker } from "@/lib/theme";
+import { color, type } from "@/lib/theme";
 import { useLanguage, useT } from "@/lib/i18n";
 
 const STRINGS = {
@@ -57,20 +57,19 @@ function MicGlyph({ tint }: { tint: string }) {
   );
 }
 
-/** A mic beside a free-text box: finalized speech is appended to `value`,
- *  and the not-yet-final words show live underneath as the learner talks. */
+/** The mic in an answer box's foot: finalized speech is appended to `value`.
+ *  Silent until used — its name is on the button — then one quiet line beside
+ *  it says it is listening, and carries the not-yet-final words as they come. */
 export function MicButton({
   value,
   onChange,
   disabled = false,
-  accent = color.accent,
   speech,
   onConfidence,
 }: {
   value: string;
   onChange: (next: string) => void;
   disabled?: boolean;
-  accent?: string;
   /** Dictate in this BCP-47 language instead of the interface one (W1.1). */
   speech?: string;
   /** Each finalized segment's recognizer confidence, where it reports one. */
@@ -110,64 +109,55 @@ export function MicButton({
       ? t.starting
       : listening
         ? t.listening
-        : t.start;
+        : null;
 
+  const label = listening ? t.stopLabel : t.startLabel;
   return (
-    <div style={{ marginTop: 9 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <button
-          className="at-press"
-          type="button"
-          onClick={toggle}
-          disabled={disabled}
-          aria-pressed={listening}
-          aria-label={listening ? t.stopLabel : t.startLabel}
-          title={listening ? t.stopLabel : t.startLabel}
-          style={{
-            flex: "0 0 auto",
-            width: 34,
-            height: 34,
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: "50%",
-            border: `1px solid ${listening ? accent : color.hairlineStrong}`,
-            background: listening ? accent : color.chipBg,
-            cursor: disabled ? "default" : "pointer",
-            opacity: disabled ? 0.45 : 1,
-            padding: 0,
-            animation: starting
-              ? "breathe 1.1s ease-in-out infinite"
-              : listening
-                ? "breathe 1.6s ease-in-out infinite"
-                : undefined,
-          }}
-        >
-          <MicGlyph tint={listening ? color.accentInk : color.inkMuted} />
-        </button>
+    <>
+      <button
+        className="at-press"
+        type="button"
+        onClick={toggle}
+        disabled={disabled}
+        aria-pressed={listening}
+        aria-label={label}
+        title={listening ? t.stopLabel : t.start}
+        style={{
+          flex: "0 0 auto",
+          width: 34,
+          height: 34,
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: "50%",
+          border: "none",
+          background: listening ? color.rubric : "rgba(var(--ink),.055)",
+          cursor: disabled ? "default" : "pointer",
+          opacity: disabled ? 0.45 : 1,
+          padding: 0,
+          animation:
+            starting || listening ? "breathe 1.6s ease-in-out infinite" : undefined,
+        }}
+      >
+        <MicGlyph tint={listening ? color.card : color.inkMuted} />
+      </button>
+      {status && (
         <span
+          role="status"
           style={{
-            ...kicker(9.5, "0.1em"),
-            color: error ? color.amberInk : listening ? accent : color.inkFaint,
-          }}
-        >
-          {status}
-        </span>
-      </div>
-      {listening && interim && (
-        <div
-          style={{
-            marginTop: 7,
-            fontFamily: font.serif,
-            fontSize: 14,
-            lineHeight: 1.5,
+            ...type.note,
+            minWidth: 0,
+            flex: "0 1 auto",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
             fontStyle: "italic",
-            color: color.inkFaint,
+            color: error ? color.amberInk : color.inkMuted,
           }}
         >
-          {interim}
-        </div>
+          {(listening && interim) || status}
+        </span>
       )}
-    </div>
+    </>
   );
 }

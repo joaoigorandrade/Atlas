@@ -1,14 +1,14 @@
 "use client";
 
 import type { ReadStatus } from "@/lib/speech";
-import { color, font, kicker, motion, small } from "@/lib/theme";
+import { asText, color, figures, motion, type } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 import { BLUE, STRINGS } from "./shared";
-import { SpeakerButton } from "./SpeakerButton";
+import { SpeakerButton, sectionName } from "./SpeakerButton";
 
-/** A section's head row: its kicker, the read-aloud control, and the skip
- *  toggle. `voice` is null where read-aloud isn't offered or the section is
- *  folded away. */
+/** A section's head: its number and name, and its tools — read aloud, skip —
+ *  sitting back at the margin. `voice` is null where read-aloud isn't offered
+ *  or the section is folded away. */
 export function SectionHeader({
   kicker: label,
   collapsed,
@@ -23,63 +23,73 @@ export function SectionHeader({
   onToggleCollapse: () => void;
 }) {
   const t = useT(STRINGS);
+  const name = sectionName(label);
+  const number = /^\s*(\d+)/.exec(label)?.[1];
   return (
     <div
       style={{
         display: "flex",
-        alignItems: "center",
-        gap: 11,
-        marginBottom: 14,
+        alignItems: "baseline",
+        gap: 16,
+        marginBottom: 16,
       }}
     >
+      <h2
+        style={{
+          ...type.title,
+          fontWeight: 400,
+          flex: 1,
+          minWidth: 0,
+          margin: 0,
+          textWrap: "balance",
+        }}
+      >
+        {number && (
+          <>
+            <span style={{ ...figures, fontSize: "0.8em", color: asText(BLUE) }}>
+              {number}
+            </span>
+            <span style={{ color: color.inkGhost }}> · </span>
+          </>
+        )}
+        {name}
+      </h2>
       <span
-        style={{
-          fontFamily: font.mono,
-          fontSize: small(11),
-          letterSpacing: "0.12em",
-          textTransform: "uppercase",
-          color: BLUE,
-        }}
+        className="ses-tools"
+        style={{ display: "inline-flex", alignItems: "center", gap: 10 }}
       >
-        {label}
-      </span>
-      {voice && (
-        <SpeakerButton
-          status={voice.status}
-          progress={voice.progress}
-          onClick={onToggleReading}
-        />
-      )}
-      {voice?.failed && (
-        // Read-aloud used to fail silently — the control just went
-        // back to idle and the learner was left clicking a button
-        // that appeared to do nothing.
-        <span
-          style={{
-            ...kicker(9.5, "0.1em"),
-            color: color.dangerInk,
-            animation: `softIn ${motion.duration.fast}ms both`,
-          }}
+        {voice?.failed && (
+          // Read-aloud used to fail silently — the control just went
+          // back to idle and the learner was left clicking a button
+          // that appeared to do nothing.
+          <span
+            role="status"
+            style={{
+              ...type.note,
+              fontStyle: "italic",
+              color: color.dangerInk,
+              animation: `softIn ${motion.duration.fast}ms both`,
+            }}
+          >
+            {t.readingFailedNote}
+          </span>
+        )}
+        {voice && (
+          <SpeakerButton
+            status={voice.status}
+            progress={voice.progress}
+            onClick={onToggleReading}
+          />
+        )}
+        <button
+          className="at-press ses-link"
+          onClick={onToggleCollapse}
+          aria-expanded={!collapsed}
+          style={{ whiteSpace: "nowrap" }}
         >
-          {t.readingFailedNote}
-        </span>
-      )}
-      <div style={{ flex: 1 }} />
-      <button
-        className="at-press"
-        onClick={onToggleCollapse}
-        style={{
-          background: "none",
-          border: "none",
-          padding: 0,
-          fontFamily: "inherit",
-          fontSize: 12,
-          color: color.inkFaint,
-          cursor: "pointer",
-        }}
-      >
-        {collapsed ? t.showFullSection : t.skipSection}
-      </button>
+          {collapsed ? t.showFullSection : t.skipSection}
+        </button>
+      </span>
     </div>
   );
 }

@@ -1,20 +1,16 @@
 "use client";
 
-// The done-for-today surface, its own file so `RetainView` stays under its
-// size ceiling. Rendered by `RetainView` when the queue empties.
+// The done-for-today surface. Rendered by `RetainView` when the queue empties.
 
-import {
-  STATE_COLOR,
-  STREAK_COLOR,
-  reminderCopy,
-  type AdherenceState,
-} from "@/lib/curriculum";
-import { color, font, kicker, alpha } from "@/lib/theme";
+import { reminderCopy, type AdherenceState } from "@/lib/curriculum";
+import Button from "@/components/ui/Button";
+import { WaxSeal } from "@/components/ui/Ornaments";
+import { color, figures, font, measure, type } from "@/lib/theme";
 import { useLanguage, useT } from "@/lib/i18n";
 import { STRINGS } from "@/components/session/retainCopy";
 
-/** The done-for-today surface: short, winnable, ending on a lit node — and the
- *  streak ticking forward, so the last thing the learner sees is a good feeling. */
+/** Short, winnable, ending on a lit node — and the streak ticking forward, so
+ *  the last thing the learner sees is a good feeling. */
 export default function Finished({
   litNodes,
   adherence,
@@ -30,182 +26,110 @@ export default function Finished({
 }) {
   const t = useT(STRINGS);
   const { language } = useLanguage();
+  const facts: [number, string][] = [
+    [adherence.streak, t.dayStreak(adherence.streak)],
+    [litNodes, t.nodesAlive(litNodes)],
+  ];
   return (
     <div
-      style={{
-        background: color.card,
-        border: "1px solid rgba(var(--state-mastered),.3)",
-        borderRadius: 3,
-        padding: "40px 40px 32px",
-        textAlign: "center",
-        animation: "fadeUp .4s both",
-      }}
+      className="at-stagger"
+      style={{ maxWidth: measure, margin: "0 auto", textAlign: "center" }}
     >
-      <div style={{ ...kicker(11), color: color.accent, marginBottom: 14 }}>
-        {t.doneForToday}
+      <div style={{ display: "flex", justifyContent: "center" }}>
+        <WaxSeal size={62} />
       </div>
-      <div
+      <h1
         style={{
-          fontFamily: font.serif,
-          fontWeight: 500,
-          fontSize: 32,
-          lineHeight: 1.15,
-          marginBottom: 12,
+          ...type.display,
+          fontWeight: 400,
+          textWrap: "balance",
+          margin: "22px 0 0",
         }}
       >
-        {t.queueClear}
-      </div>
-      <div
+        {t.doneForToday}
+      </h1>
+      <p
         style={{
-          fontSize: 14.5,
+          ...type.lead,
+          textWrap: "balance",
           color: color.inkMuted,
-          lineHeight: 1.55,
-          maxWidth: 440,
-          margin: "0 auto 24px",
+          margin: "10px auto 0",
+          maxWidth: 480,
         }}
       >
         {t.finishedBody}
-      </div>
+      </p>
 
       {/* What lit up — the concrete "you moved the territory" line, when a node
           reached green this run. */}
       {litToday.length > 0 && (
-        <div
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 9,
-            background: color.successBg,
-            border: "1px solid rgba(var(--state-mastered),.32)",
-            borderRadius: 3,
-            padding: "9px 15px",
-            margin: "0 auto 24px",
-            fontSize: 13.5,
-            color: color.accent,
-          }}
-        >
-          <span
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: "50%",
-              background: STATE_COLOR.mastered,
-              boxShadow: `0 0 6px ${STATE_COLOR.mastered}`,
-              flex: "0 0 auto",
-            }}
-          />
-          {t.litUpToday(litToday.join(" · "))}
-        </div>
+        <p style={{ ...type.lead, margin: "14px auto 0", maxWidth: 520 }}>
+          {t.litUpToday(litToday.join(", "))}
+        </p>
       )}
 
-      <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
-        <div
-          style={{
-            background: "rgba(var(--state-frontier),.1)",
-            border: `1px solid ${alpha(STREAK_COLOR.flame, 27)}`,
-            borderRadius: 3,
-            padding: "14px 22px",
-          }}
-        >
-          <div
-            style={{
-              fontFamily: font.serif,
-              fontSize: 26,
-              color: STREAK_COLOR.flame,
-            }}
-          >
-            {adherence.streak}
-          </div>
-          <div style={{ ...kicker(10, "0.08em"), marginTop: 2 }}>
-            {t.dayStreak(adherence.streak)}
-          </div>
-        </div>
-        <div
-          style={{
-            background: color.accentBg,
-            border: "1px solid rgba(var(--accent),.22)",
-            borderRadius: 3,
-            padding: "14px 22px",
-          }}
-        >
-          <div
-            style={{
-              fontFamily: font.serif,
-              fontSize: 26,
-              color: color.accent,
-            }}
-          >
-            +1
-          </div>
-          <div style={{ ...kicker(10, "0.08em"), marginTop: 2 }}>{t.todayIn}</div>
-        </div>
-        <div
-          style={{
-            background: color.cardAlt,
-            border: `1px solid ${color.hairlineStrong}`,
-            borderRadius: 3,
-            padding: "14px 22px",
-          }}
-        >
-          <div style={{ fontFamily: font.serif, fontSize: 26, color: color.ink }}>
-            {litNodes}
-          </div>
-          <div style={{ ...kicker(10, "0.08em"), marginTop: 2 }}>{t.nodesAlive}</div>
-        </div>
-      </div>
-
-      {/* The forgiving-streak reassurance — the banked freezes, so tomorrow's
-          miss never feels like ruin. */}
-      {adherence.freezes > 0 && (
-        <div
-          style={{
-            marginTop: 18,
-            fontSize: 12.5,
-            color: color.inkFaint,
-            lineHeight: 1.5,
-          }}
-        >
-          {t.freezesBanked(adherence.freezes)}
-        </div>
-      )}
-
-      {/* Right-moment reminder — set the nudge for the learner's actual rhythm. */}
-      <button
-        className="at-press"
-        onClick={onToggleReminder}
+      <dl
         style={{
-          marginTop: 8,
-          background: "none",
-          border: "none",
-          fontSize: 12.5,
-          color: color.accent,
-          cursor: "pointer",
-          textDecoration: "underline",
+          display: "flex",
+          justifyContent: "center",
+          maxWidth: 420,
+          margin: "36px auto",
+          padding: "20px 0",
+          borderTop: `1px solid ${color.hairlineStrong}`,
+          borderBottom: `1px solid ${color.hairlineStrong}`,
         }}
       >
-        {reminderCopy(adherence, language)}
-      </button>
+        {facts.map(([n, label], i) => (
+          <div
+            key={label}
+            style={{
+              flex: 1,
+              display: "flex",
+              flexDirection: "column-reverse",
+              borderLeft: i ? `1px solid ${color.hairline}` : "none",
+            }}
+          >
+            <dt style={{ ...type.note, color: color.inkMuted }}>{label}</dt>
+            <dd
+              style={{
+                ...figures,
+                fontFamily: font.serif,
+                margin: 0,
+                fontSize: 36,
+                lineHeight: 1.1,
+              }}
+            >
+              {n}
+            </dd>
+          </div>
+        ))}
+      </dl>
 
-      <div>
-        <button
-          className="at-press"
-          onClick={onExit}
-          style={{
-            marginTop: 22,
-            padding: "14px 26px",
-            background: color.accent,
-            color: color.accentInk,
-            border: "none",
-            borderRadius: 3,
-            fontSize: 15,
-            fontFamily: font.caps,
-            letterSpacing: "0.06em",
-            cursor: "pointer",
-            boxShadow: `inset 0 0 0 3px ${color.accent}, inset 0 0 0 4px rgba(var(--accent-ink),.34)`,
-          }}
-        >
-          {t.backToMap}
-        </button>
+      <Button full={false} onClick={onExit} style={{ minWidth: "min(260px, 100%)" }}>
+        {t.backToMap}
+      </Button>
+
+      <div
+        style={{
+          ...type.note,
+          color: color.inkFaint,
+          margin: "34px auto 0",
+          maxWidth: 440,
+        }}
+      >
+        {/* The forgiving-streak reassurance, so tomorrow's miss never feels
+            like ruin. */}
+        {adherence.freezes > 0 && <div>{t.freezesBanked(adherence.freezes)}</div>}
+        {/* Right-moment reminder — set the nudge for the learner's own rhythm. */}
+        {(adherence.reminderOn || adherence.usualTime) && (
+          <button
+            className="at-press ses-link"
+            onClick={onToggleReminder}
+            style={{ textAlign: "center", marginTop: 4, fontSize: "inherit" }}
+          >
+            {reminderCopy(adherence, language)}
+          </button>
+        )}
       </div>
     </div>
   );

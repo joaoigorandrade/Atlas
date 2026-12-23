@@ -9,20 +9,22 @@ import { useEffect, useRef, useState } from "react";
 import type { ExamQuestion } from "@/lib/curriculum";
 import { AnswerModeToggle, OpenAnswer, type AnswerMode } from "@/components/OpenAnswer";
 import Button from "@/components/ui/Button";
+import Meter from "@/components/ui/Meter";
 import Plate from "@/components/ui/Plate";
+import Choice from "@/components/session/parts/Choice";
 import Rich from "@/components/Rich";
-import { color, font, kicker, alpha } from "@/lib/theme";
+import { color, figures, type } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 import { InkDots } from "@/components/Pending";
 
 const STRINGS = {
   en: {
     of: (a: number, b: number) => `Question ${a} of ${b}`,
-    placeholder: "Your answer, in your own words…",
+    placeholder: "Your answer, in your own words",
     submit: "Record answer →",
-    readAs: "Read as:",
-    yourChoice: "Your choice:",
-    noMatch: "None of the choices — this will count as a miss.",
+    readAs: "We read that as",
+    yourChoice: "Your choice",
+    noMatch: "None of the choices: this will count as a miss.",
     next: "Next question →",
     waiting: "Writing the next question…",
     finish: "Finish exam →",
@@ -31,11 +33,11 @@ const STRINGS = {
   },
   "pt-BR": {
     of: (a: number, b: number) => `Questão ${a} de ${b}`,
-    placeholder: "Sua resposta, com suas palavras…",
+    placeholder: "Sua resposta, com suas palavras",
     submit: "Registrar resposta →",
-    readAs: "Entendida como:",
-    yourChoice: "Sua escolha:",
-    noMatch: "Nenhuma das alternativas — vai contar como erro.",
+    readAs: "Entendemos como",
+    yourChoice: "Sua escolha",
+    noMatch: "Nenhuma das alternativas: vai contar como erro.",
     next: "Próxima questão →",
     waiting: "Escrevendo a próxima questão…",
     finish: "Terminar simulado →",
@@ -95,141 +97,158 @@ export default function ExamQuestionCard({
   const switchMode = (m: AnswerMode) => (setMode(m), setRewriting(false));
 
   return (
-    <Plate style={{ padding: "26px 28px 24px" }}>
+    <>
+      <div style={{ marginBottom: 28 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "baseline",
+            gap: 14,
+            marginBottom: 9,
+          }}
+        >
+          <span
+            style={{
+              ...type.body,
+              ...figures,
+              color: color.inkMuted,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {t.of(index + 1, total)}
+          </span>
+          {conceptLabel && (
+            <span
+              style={{
+                ...type.note,
+                fontStyle: "italic",
+                textAlign: "right",
+                color: color.inkFaint,
+              }}
+            >
+              {conceptLabel}
+            </span>
+          )}
+        </div>
+        <Meter
+          value={(index + (pick === undefined ? 0 : 1)) / total}
+          ink={accent}
+          height={3}
+          label={t.of(index + 1, total)}
+        />
+      </div>
+
+      <Plate raised style={{ padding: "clamp(22px, 4vw, 34px) clamp(18px, 4vw, 36px)" }}>
+        <div
+          data-testid="exam-question"
+          style={{ ...type.lead, fontSize: 21, lineHeight: 1.45, textWrap: "pretty" }}
+        >
+          <Rich text={question.q} />
+        </div>
+        <div style={{ margin: "20px 0 14px" }}>
+          <AnswerModeToggle mode={mode} onMode={switchMode} />
+        </div>
+
+        {showOpen ? (
+          <OpenAnswer
+            // A fresh box per question: a draft must not carry over to the next.
+            key={question.id}
+            topic={topic}
+            nodeLabel={conceptLabel}
+            question={question.q}
+            options={question.opts}
+            placeholder={t.placeholder}
+            submitLabel={t.submit}
+            initialText={written}
+            onResolve={(i, _read, text) => {
+              // Recorded on the question it answers, wherever the learner is now.
+              onPick(question.id, i, text);
+              if (current.current === question.id) setRewriting(false);
+            }}
+          />
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+            {mode === "open" && written && (
+              <div style={{ ...type.body, fontStyle: "italic", color: color.inkMuted }}>
+                “{written}”
+              </div>
+            )}
+            {mode === "open" && (
+              <div style={{ ...type.body, color: color.inkMuted }}>
+                {pick === -1 ? t.noMatch : written ? t.readAs : t.yourChoice}
+              </div>
+            )}
+            {question.opts.map((opt, i) => {
+              const chosen = pick === i;
+              // In own-words mode only the option their answer was read as shows.
+              if (mode === "open" && !chosen) return null;
+              return (
+                <Choice
+                  key={i}
+                  tone={chosen ? "chosen" : "idle"}
+                  letter={LETTERS[i]}
+                  data-testid={`action-pick-${i}`}
+                  aria-pressed={chosen}
+                  onClick={() => {
+                    if (mode !== "choices") return;
+                    setRewriting(false);
+                    onPick(question.id, i);
+                  }}
+                >
+                  <Rich text={opt} />
+                </Choice>
+              );
+            })}
+            {mode === "open" && (
+              <Button
+                variant="quiet"
+                data-testid="action-exam-change"
+                onClick={() => setRewriting(true)}
+                style={{ alignSelf: "flex-start" }}
+              >
+                {t.change}
+              </Button>
+            )}
+          </div>
+        )}
+      </Plate>
+
       <div
         style={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          gap: 12,
-          marginBottom: 14,
+          gap: 14,
+          marginTop: 22,
         }}
       >
-        <span style={kicker(10.5, "0.12em", accent)}>{t.of(index + 1, total)}</span>
-        <AnswerModeToggle mode={mode} onMode={switchMode} accent={accent} />
-      </div>
-      {conceptLabel && (
-        <div style={{ ...kicker(9.5, "0.1em"), marginBottom: 8 }}>{conceptLabel}</div>
-      )}
-      <div
-        data-testid="exam-question"
-        style={{
-          fontFamily: font.serif,
-          fontSize: 19,
-          lineHeight: 1.5,
-          marginBottom: 20,
-        }}
-      >
-        <Rich text={question.q} />
-      </div>
-
-      {showOpen ? (
-        <OpenAnswer
-          // A fresh box per question: a draft must not carry over to the next.
-          key={question.id}
-          topic={topic}
-          nodeLabel={conceptLabel}
-          question={question.q}
-          options={question.opts}
-          accent={accent}
-          placeholder={t.placeholder}
-          submitLabel={t.submit}
-          initialText={written}
-          onResolve={(i, _read, text) => {
-            // Recorded on the question it answers, wherever the learner is now.
-            onPick(question.id, i, text);
-            if (current.current === question.id) setRewriting(false);
-          }}
-        />
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          {mode === "open" && (
-            <div style={{ fontSize: 13, color: color.inkMuted }}>
-              {pick === -1 ? t.noMatch : written ? t.readAs : t.yourChoice}
-            </div>
-          )}
-          {question.opts.map((opt, i) => {
-            const chosen = pick === i;
-            // In own-words mode only the option their answer was read as shows.
-            if (mode === "open" && !chosen) return null;
-            return (
-              <button
-                key={i}
-                className="at-press"
-                data-testid={`action-pick-${i}`}
-                aria-pressed={chosen}
-                onClick={() => {
-                  if (mode !== "choices") return;
-                  setRewriting(false);
-                  onPick(question.id, i);
-                }}
-                style={{
-                  display: "flex",
-                  gap: 12,
-                  alignItems: "baseline",
-                  textAlign: "left",
-                  padding: "13px 15px",
-                  borderRadius: 3,
-                  cursor: mode === "choices" ? "pointer" : "default",
-                  border: `1px solid ${chosen ? accent : color.hairlineStrong}`,
-                  background: chosen ? `${alpha(accent, 12)}` : color.card,
-                  color: color.ink,
-                  fontFamily: font.serif,
-                  fontSize: 16,
-                  lineHeight: 1.45,
-                }}
-              >
-                <span
-                  style={{
-                    fontFamily: font.caps,
-                    color: chosen ? accent : color.inkFaint,
-                  }}
-                >
-                  {LETTERS[i]}
-                </span>
-                <span>
-                  <Rich text={opt} />
-                </span>
-              </button>
-            );
-          })}
-          {mode === "open" && (
-            <Button
-              variant="quiet"
-              data-testid="action-exam-change"
-              onClick={() => setRewriting(true)}
-            >
-              {t.change}
-            </Button>
-          )}
-        </div>
-      )}
-
-      <div style={{ display: "flex", gap: 10, marginTop: 22, alignItems: "center" }}>
-        {index > 0 && (
+        {index > 0 ? (
           <Button variant="quiet" data-testid="action-exam-back" onClick={onBack}>
             {t.previous}
           </Button>
+        ) : (
+          <span />
         )}
-        <div style={{ flex: 1 }}>
-          <Button
-            data-testid="action-exam-next"
-            accent={accent}
-            disabled={pick === undefined || rewriting || waiting}
-            onClick={onNext}
-          >
-            {waiting ? (
-              <>
-                <InkDots size={3.5} /> {t.waiting}
-              </>
-            ) : last ? (
-              t.finish
-            ) : (
-              t.next
-            )}
-          </Button>
-        </div>
+        <Button
+          data-testid="action-exam-next"
+          full={false}
+          // Until the question is answered, recording the answer is the move.
+          variant={pick === undefined || rewriting ? "quiet" : "primary"}
+          disabled={pick === undefined || rewriting || waiting}
+          onClick={onNext}
+        >
+          {waiting ? (
+            <>
+              <InkDots size={3.5} /> {t.waiting}
+            </>
+          ) : last ? (
+            t.finish
+          ) : (
+            t.next
+          )}
+        </Button>
       </div>
-    </Plate>
+    </>
   );
 }

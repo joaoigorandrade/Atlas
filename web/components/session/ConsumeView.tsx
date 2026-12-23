@@ -14,12 +14,13 @@ import {
   pretestClean,
 } from "@/lib/curriculum";
 import { segmentsForChunk, useReadAloud, useVoicePrefs } from "@/lib/speech";
-import { color, font } from "@/lib/theme";
+import { asText, color, measure, type } from "@/lib/theme";
 import { useLanguage, useT } from "@/lib/i18n";
 import Sheet from "@/components/Sheet";
 import Masthead from "@/components/ui/Masthead";
 import Button from "@/components/ui/Button";
 import Rich from "@/components/Rich";
+import PhaseTrack from "./parts/PhaseTrack";
 import { BLUE, STRINGS } from "./consume/shared";
 import { sectionName } from "./consume/SpeakerButton";
 import { SectionCheck } from "./consume/SectionCheck";
@@ -34,7 +35,7 @@ import { SectionNav } from "./consume/SectionNav";
 import { SectionMaterial } from "./consume/SectionMaterial";
 import { SimplifyingFlag } from "./consume/SimplifyingFlag";
 import { useAskHint } from "./consume/useAskHint";
-import { minutesLeft } from "./consume/readingTime";
+import { minutesLeft, totalReadMinutes } from "./consume/readingTime";
 export type { ConsumeSession, PassageAsk } from "./consume/shared";
 import type { ConsumeSession } from "./consume/shared";
 
@@ -54,7 +55,7 @@ interface ConsumeViewProps {
   modelStreaming?: boolean;
   onExit: () => void;
   /** Subject (context for own-words judging); the one flow shows the topic as the kicker. */
-  form: Pick<OnboardingForm, "topic" | "goal">;
+  form: Pick<OnboardingForm, "topic">;
   /** The end-of-section check was answered — right or wrong. */
   onCheck: (chunkId: string, oi: number, correct: boolean) => void;
   /** The same check, answered before its section was read (W3.3), with its ink bet. */
@@ -87,7 +88,7 @@ interface ConsumeViewProps {
 }
 
 export default function ConsumeView({
-  form: { topic, goal },
+  form: { topic },
   title,
   done = [],
   chunks,
@@ -167,7 +168,6 @@ export default function ConsumeView({
   // preference doesn't count as reaching for it — it's a default they set once.
   const simpleFlag = simpleCount >= 3 && session.preferred !== "simpler";
 
-  const breadcrumb = LADDER.map(phaseLabel).join(" → ");
   const next = LADDER.find((p) => p !== "consume" && p !== "retain" && !done.includes(p));
   const nextLabel = next && phaseLabel(next);
   // Every section known before it was read: proving it beats re-learning it.
@@ -182,6 +182,7 @@ export default function ConsumeView({
         title={title}
         chunks={chunks}
         session={session}
+        done={done}
         nextLabel={nextLabel}
         knewAll={knewAll}
         onProve={onProve}
@@ -191,7 +192,6 @@ export default function ConsumeView({
     );
   }
 
-  const drawn = chunks.some((c) => c.figure);
   return (
     <Sheet data-testid="phase-consume" aria-label={`Consume — ${title}`}>
       <Masthead
@@ -201,20 +201,22 @@ export default function ConsumeView({
           onExit();
         }}
         kicker={t.sessionLabel}
-        accent={BLUE}
+        accent={asText(BLUE)}
         title={title}
       >
-        <span style={{ fontFamily: font.caps, fontSize: 12, color: color.inkGhost }}>
-          {breadcrumb}
-        </span>
+        <PhaseTrack
+          phase="consume"
+          plan={LADDER}
+          done={done}
+          accent={BLUE}
+          lang={language}
+        />
         {/* The escape hatch, always open: nobody should have to read past
             what they already know to prove they know it. */}
         <Button
-          variant="secondary"
-          full={false}
-          accent={color.inkMuted}
+          variant="quiet"
           onClick={onKnowIt}
-          style={{ padding: "5px 12px", fontSize: 13 }}
+          style={{ marginLeft: 6, whiteSpace: "nowrap" }}
         >
           {t.iKnowThis}
         </Button>
@@ -222,23 +224,14 @@ export default function ConsumeView({
 
       <SectionNav chunks={chunks} idx={session.idx} minutesLeft={minutes} onJump={goTo} />
 
-      {/* Reading column */}
-      <div style={{ flex: 1, overflowY: "auto" }}>
-        <div
-          style={{
-            maxWidth: 940,
-            margin: "0 auto",
-            padding: "40px 32px 120px",
-          }}
-        >
+      <div className="ses-scroll">
+        <div className="ses-page" style={{ maxWidth: measure, position: "relative" }}>
           <ReadingIntro
             topic={topic}
-            glance={goal === "glance"}
             title={title}
             sections={streaming ? 0 : chunks.length}
+            minutes={totalReadMinutes(chunks)}
             empty={chunks.length === 0}
-            drawn={drawn}
-            nextLabel={nextLabel}
           />
 
           {visible.map((c, i) => {
@@ -257,13 +250,13 @@ export default function ConsumeView({
               <div
                 key={c.id}
                 id={c.id}
-                // A section ends on a printer's flower, not a rule.
-                className="at-flowerbreak"
+                // One section parts from the next on a printer's flower.
+                className={isDeepest ? "ses-section" : "ses-section at-flowerbreak"}
                 style={{
-                  marginBottom: 40,
-                  paddingBottom: 40,
-                  animation: "fadeUp 0.4s both",
-                  scrollMarginTop: 24,
+                  marginBottom: 52,
+                  paddingBottom: isDeepest ? 0 : 56,
+                  animation: "softIn 0.4s both",
+                  scrollMarginTop: 32,
                 }}
               >
                 <SectionHeader
@@ -295,11 +288,10 @@ export default function ConsumeView({
                 {collapsed && (
                   <div
                     style={{
-                      fontFamily: font.serif,
-                      fontSize: 16,
+                      ...type.lead,
                       color: color.inkSoft,
-                      paddingLeft: 14,
-                      borderLeft: `3px solid ${color.hairlineStrong}`,
+                      paddingLeft: 16,
+                      borderLeft: `2px solid ${color.hairlineStrong}`,
                     }}
                   >
                     <PretestMark folded p={session} id={c.id} />
@@ -372,7 +364,7 @@ export default function ConsumeView({
               is real and readable; this says the rest isn't coming, which is
               the one thing a pass that simply stops can't say for itself. */}
           {incomplete && (
-            <div style={{ margin: "8px 0 28px", maxWidth: 640 }}>
+            <div style={{ margin: "8px 0 28px" }}>
               <InlineError
                 message={t.readingIncomplete}
                 retryLabel={t.readingRetry}

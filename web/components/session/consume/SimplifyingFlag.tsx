@@ -1,6 +1,7 @@
 "use client";
 
-import { color, font } from "@/lib/theme";
+import Button from "@/components/ui/Button";
+import { alpha, color, radius, type } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 import { STRINGS } from "./shared";
 
@@ -13,43 +14,28 @@ export function SimplifyingFlag({ onRoutePrereq }: { onRoutePrereq: () => void }
       style={{
         display: "flex",
         alignItems: "center",
-        gap: 18,
+        flexWrap: "wrap",
+        gap: "14px 22px",
+        marginTop: 40,
         background: color.amberBg,
-        border: "1px solid rgba(var(--amber-ink),.28)",
-        borderRadius: 3,
+        border: `1px solid ${alpha(color.amberInk, 26)}`,
+        borderRadius: radius.card,
         padding: "18px 22px",
         animation: "fadeUp .4s both",
       }}
     >
-      <div style={{ flex: 1 }}>
-        <div
-          style={{
-            fontFamily: font.serif,
-            fontSize: 19,
-            marginBottom: 3,
-          }}
-        >
-          {t.simplifyingTitle}
-        </div>
-        <div style={{ fontSize: 13.5, color: color.inkMuted }}>{t.simplifyingBody}</div>
+      <div style={{ flex: "1 1 280px" }}>
+        <div style={{ ...type.heading, marginBottom: 2 }}>{t.simplifyingTitle}</div>
+        <div style={{ ...type.note, color: color.inkMuted }}>{t.simplifyingBody}</div>
       </div>
-      <button
-        className="at-press"
+      <Button
+        variant="secondary"
+        accent={color.amberInk}
+        full={false}
         onClick={onRoutePrereq}
-        style={{
-          flex: "0 0 auto",
-          padding: "12px 18px",
-          background: color.card,
-          color: color.amberInk,
-          border: "1px solid rgba(var(--amber-ink),.4)",
-          borderRadius: 3,
-          fontSize: 14,
-          fontWeight: 600,
-          cursor: "pointer",
-        }}
       >
         {t.reviewPrereq}
-      </button>
+      </Button>
     </div>
   );
 }

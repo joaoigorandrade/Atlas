@@ -2,38 +2,38 @@
 
 import type { CardExplanation } from "@/lib/cardExplain";
 import {
-  STATE_COLOR,
   reviewGrades,
   reviewTypeMeta,
   type ReviewCard,
   type ReviewGrade,
   type RetainSession,
 } from "@/lib/curriculum";
-import { color, figures, font, kicker, motion, alpha, small } from "@/lib/theme";
+import {
+  alpha,
+  asText,
+  color,
+  elevation,
+  figures,
+  font,
+  kicker,
+  motion,
+  radius,
+  type as scale,
+} from "@/lib/theme";
 import { useLanguage, useT } from "@/lib/i18n";
 import { useEffect, useState, type CSSProperties } from "react";
 
 import Rich from "@/components/Rich";
+import Button from "@/components/ui/Button";
+import { plateStyle } from "@/components/ui/Plate";
 import TurnOver from "@/components/session/retain/TurnOver";
 import { Question } from "@/components/session/retain/Question";
 import { CardAnswer, Suggestion } from "@/components/session/retain/CardAnswer";
 import { STRINGS } from "@/components/session/retainCopy";
 import CardAside from "@/components/session/retain/CardAside";
 
-// The aside borrows Connect's violet, the fail re-explanation the learning-blue
-// and the flagged node the shaky-amber — each reads here as it does on the map.
-const ASIDE_ACCENT = color.phaseConnect;
-
-const keycap: CSSProperties = {
-  fontFamily: font.caps,
-  fontSize: small(10),
-  lineHeight: 1,
-  color: color.inkFaint,
-  border: `1px solid ${color.hairlineStrong}`,
-  borderBottomWidth: 2,
-  borderRadius: 3,
-  padding: "2px 5px 1px",
-};
+// The aside borrows Connect's violet, for its kicker alone.
+const ASIDE_ACCENT = asText(color.phaseConnect);
 
 /** One review card, laid out the way Anki lays one out: the question stays
  *  where it is, the answer arrives beneath a rule (a cloze fills its blank in
@@ -122,9 +122,8 @@ export default function ActiveCard({
     said,
   ]);
 
-  const pad = compact ? 18 : 36;
-  const qSize = compact ? 21 : 26;
-  const cap = compact ? { display: "none" } : keycap;
+  const pad = compact ? 18 : 40;
+  const qSize = compact ? 22 : 28;
   const showBack = !card.cloze || card.back.trim() !== (card.answer ?? "").trim();
   const answerIn = { animation: `fadeUp .28s ${motion.ease.enter} both` };
 
@@ -135,11 +134,10 @@ export default function ActiveCard({
         // the same id, and must arrive question-side like any other deal.
         key={`${card.id}-${session.idx}`}
         style={{
+          ...plateStyle,
           position: "relative",
-          background: `url(/paper-grain.png) 0 0 / 256px, ${color.card}`,
-          border: "1px solid rgba(var(--ink),.26)",
-          borderRadius: 4,
-          boxShadow: "0 1px 0 rgba(var(--shade),.08), 0 14px 34px rgba(var(--shade),.1)",
+          borderRadius: radius.card + 2,
+          boxShadow: elevation.raised,
           overflow: "hidden",
           animation: failed
             ? `nudge .42s ${motion.ease.standard} both`
@@ -148,29 +146,25 @@ export default function ActiveCard({
       >
         <div
           style={{
-            display: "flex",
-            alignItems: "baseline",
-            justifyContent: "space-between",
-            gap: 12,
-            padding: `13px ${pad}px 10px`,
-            borderBottom: `1px solid ${color.hairline}`,
+            ...kicker(12, "0.1em", asText(type.color)),
+            textAlign: "center",
+            padding: `${compact ? 20 : 26}px ${pad}px 0`,
           }}
         >
-          <span style={{ ...kicker(10.5, "0.14em", type.color), whiteSpace: "nowrap" }}>
-            ◆ {type.label}
-          </span>
+          {type.label}
         </div>
 
         {/* The card itself — question on top, the answer under a rule. */}
         <div
           data-testid="card-body"
           style={{
-            padding: `${compact ? 26 : 38}px ${pad}px ${compact ? 22 : 30}px`,
+            padding: `${compact ? 18 : 24}px ${pad}px ${compact ? 26 : 36}px`,
             textAlign: "center",
-            minHeight: compact ? 150 : 190,
+            minHeight: compact ? 168 : 218,
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",
+            textWrap: "balance",
           }}
         >
           <Question card={card} filled={shown} size={qSize} />
@@ -180,14 +174,15 @@ export default function ActiveCard({
                 style={{
                   border: "none",
                   borderTop: `1px solid ${color.hairlineStrong}`,
-                  margin: `${compact ? 18 : 24}px 0`,
+                  margin: `${compact ? 20 : 26}px auto`,
+                  width: 132,
                 }}
               />
               <div
                 data-testid="card-back"
                 style={{
                   fontFamily: font.serif,
-                  fontSize: card.cloze ? qSize - 5 : qSize - 2,
+                  fontSize: card.cloze ? qSize - 6 : qSize - 4,
                   lineHeight: 1.5,
                   color: card.cloze ? color.inkSoft : color.ink,
                 }}
@@ -197,68 +192,43 @@ export default function ActiveCard({
             </div>
           )}
           {revealed && (
-            <div style={{ ...answerIn, textAlign: "left", marginTop: 18 }}>
+            <div style={{ ...answerIn, marginTop: 20 }}>
               <button
-                className="at-press"
+                className="at-press ses-link"
                 onClick={onToggleAside}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 8,
-                  background: session.stage === "aside" ? alpha(ASIDE_ACCENT, 7) : "none",
-                  border: `1px solid ${session.stage === "aside" ? alpha(ASIDE_ACCENT, 33) : "transparent"}`,
-                  borderRadius: 3,
-                  padding: "6px 10px",
-                  marginLeft: -10,
-                  fontFamily: font.serif,
-                  fontStyle: "italic",
-                  fontSize: 14,
-                  color: ASIDE_ACCENT,
-                  cursor: "pointer",
-                }}
+                aria-expanded={session.stage === "aside"}
+                style={{ fontStyle: "italic" }}
               >
-                {t.explainAside}
-                <span style={cap}>{t.asideKey}</span>
+                {t.explainAside} <kbd className="ses-key">{t.asideKey}</kbd>
               </button>
               {session.stage === "aside" && (
-                <CardAside
-                  {...{ card, topic, nodeLabel, onExplained, accent: ASIDE_ACCENT }}
-                />
+                <div style={{ textAlign: "left", textWrap: "pretty" }}>
+                  <CardAside
+                    {...{ card, topic, nodeLabel, onExplained, accent: ASIDE_ACCENT }}
+                  />
+                </div>
               )}
             </div>
           )}
         </div>
 
-        {/* The foot: "Show answer" until it's shown, then the four grades. */}
+        {/* The foot: the ways to show the answer until it's shown, then the
+            four grades. */}
         {isQuestion && (
-          <div
-            style={{
-              borderTop: `1px solid ${color.hairline}`,
-              padding: `14px ${pad}px 16px`,
-              background: "rgba(var(--ink),.025)",
-            }}
-          >
+          <div style={{ padding: `0 ${pad}px ${compact ? 18 : 30}px` }}>
             {card.type !== "why" && <CardAnswer value={said} onChange={setSaid} />}
             <div
-              style={{ ...kicker(10, "0.12em"), textAlign: "center", marginBottom: 9 }}
+              style={{
+                ...scale.note,
+                fontStyle: "italic",
+                textAlign: "center",
+                color: color.inkMuted,
+                marginBottom: 10,
+              }}
             >
               {t.showAnswer}
             </div>
-            <TurnOver onFlip={(sure) => onFlip(sure, said)} keycap={cap} />
-            {!compact && (
-              <div
-                style={{
-                  fontFamily: font.serif,
-                  fontStyle: "italic",
-                  fontSize: 13,
-                  color: color.inkFaint,
-                  textAlign: "center",
-                  marginTop: 10,
-                }}
-              >
-                {t.flipHint}
-              </div>
-            )}
+            <TurnOver onFlip={(sure) => onFlip(sure, said)} />
           </div>
         )}
 
@@ -267,9 +237,7 @@ export default function ActiveCard({
             <Suggestion session={session} />
             {/* Anki's answer bar: interval over the name, worst to best. The
                 judged answer's suggestion is ringed (W4.3), never pressed. */}
-            <div
-              style={{ display: "flex", borderTop: `1px solid ${color.hairlineStrong}` }}
-            >
+            <div style={{ display: "flex", borderTop: `1px solid ${color.hairline}` }}>
               {grades.map((g, i) => (
                 <button
                   className="rt-grade"
@@ -285,7 +253,7 @@ export default function ActiveCard({
                       flexDirection: "column",
                       alignItems: "center",
                       gap: 4,
-                      padding: compact ? "11px 2px 12px" : "12px 8px 12px",
+                      padding: compact ? "13px 2px 14px" : "15px 8px 14px",
                       cursor: "pointer",
                       border: "none",
                       borderLeft: i ? `1px solid ${color.hairline}` : "none",
@@ -299,8 +267,8 @@ export default function ActiveCard({
                   <span
                     style={{
                       ...figures,
-                      fontSize: compact ? 12 : 13,
-                      color: color.inkMuted,
+                      fontSize: compact ? 13 : 14,
+                      color: color.inkFaint,
                       whiteSpace: "nowrap",
                     }}
                   >
@@ -309,15 +277,15 @@ export default function ActiveCard({
                   <span
                     style={{
                       fontFamily: font.serif,
-                      fontSize: compact ? 15.5 : 18,
+                      fontSize: compact ? 17 : 19,
                       fontWeight: 600,
-                      color: g.color,
+                      color: asText(g.color),
                       whiteSpace: "nowrap",
                     }}
                   >
                     {g.label}
                   </span>
-                  <span style={cap}>{i + 1}</span>
+                  <kbd className="ses-key">{i + 1}</kbd>
                 </button>
               ))}
             </div>
@@ -327,65 +295,25 @@ export default function ActiveCard({
 
       {/* Failed — the alive-loop: instant re-explain, then the map write-back. */}
       {failed && (
-        <div style={{ marginTop: 22, animation: "fadeUp .3s both" }}>
+        <div style={{ marginTop: 30, animation: "fadeUp .3s both" }}>
+          <div style={kicker(12, "0.1em")}>{t.failedReexplainLead}</div>
+          <div style={{ ...scale.lead, textWrap: "pretty", margin: "6px 0 24px" }}>
+            <Rich text={card.reExplain} />
+          </div>
           <div
             style={{
-              borderLeft: `3px solid ${STATE_COLOR.learning}`,
-              padding: "6px 0 6px 15px",
-              marginBottom: 16,
+              display: "flex",
+              alignItems: "center",
+              gap: "12px 22px",
+              flexWrap: "wrap",
             }}
           >
-            <div style={{ fontSize: 12.5, color: color.inkFaint, marginBottom: 6 }}>
-              {t.failedReexplainLead}
-            </div>
-            <div
-              style={{
-                fontFamily: font.serif,
-                fontSize: 16,
-                lineHeight: 1.55,
-                color: color.ink,
-              }}
-            >
-              <Rich text={card.reExplain} />
-            </div>
-          </div>
-
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <button
-              className="at-press"
-              onClick={onReteach}
-              style={{
-                padding: "13px 20px",
-                background: color.accent,
-                color: color.accentInk,
-                border: "none",
-                borderRadius: 3,
-                fontSize: 14,
-                fontFamily: font.caps,
-                letterSpacing: "0.06em",
-                cursor: "pointer",
-                boxShadow: `inset 0 0 0 3px ${color.accent}, inset 0 0 0 4px rgba(var(--accent-ink),.34)`,
-              }}
-            >
-              {t.reteachNow}
-            </button>
-            <button
-              className="at-press"
-              data-testid="action-continue"
-              onClick={onContinue}
-              style={{
-                padding: "13px 20px",
-                background: color.card,
-                border: `1px solid ${color.hairlineStrong}`,
-                borderRadius: 3,
-                fontSize: 14,
-                fontWeight: 600,
-                color: color.ink,
-                cursor: "pointer",
-              }}
-            >
+            <Button full={false} data-testid="action-continue" onClick={onContinue}>
               {t.scheduleReteach}
-            </button>
+            </Button>
+            <Button variant="quiet" onClick={onReteach}>
+              {t.reteachNow}
+            </Button>
           </div>
         </div>
       )}

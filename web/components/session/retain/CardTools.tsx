@@ -17,7 +17,8 @@ export default function CardTools({
 }: {
   canUndo: boolean;
   onUndo: () => void;
-  onSuspend: () => void;
+  /** Absent once the queue is empty: there is no card to take out. */
+  onSuspend?: () => void;
 }) {
   const t = useT(STRINGS);
 
@@ -39,7 +40,7 @@ export default function CardTools({
     <div
       style={{
         display: "flex",
-        justifyContent: "space-between",
+        justifyContent: onSuspend ? "space-between" : "center",
         gap: 12,
         marginTop: 14,
       }}
@@ -53,14 +54,16 @@ export default function CardTools({
       >
         ↶ {t.undo}
       </Button>
-      <Button
-        variant="quiet"
-        data-testid="action-suspend"
-        title={t.suspendHint}
-        onClick={onSuspend}
-      >
-        {t.suspend}
-      </Button>
+      {onSuspend && (
+        <Button
+          variant="quiet"
+          data-testid="action-suspend"
+          title={t.suspendHint}
+          onClick={onSuspend}
+        >
+          {t.suspend}
+        </Button>
+      )}
     </div>
   );
 }

@@ -11,7 +11,8 @@
 
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
-import { color, font, kicker as kickerStyle, motion } from "@/lib/theme";
+import Button from "@/components/ui/Button";
+import { color, kicker as kickerStyle, motion, radius, type } from "@/lib/theme";
 
 const STRINGS = {
   en: { tryAgain: "Try again" },
@@ -72,36 +73,26 @@ export function ErrorState({
       )}
       <div
         style={{
-          fontFamily: font.serif,
-          fontWeight: 500,
-          fontSize: compact ? 21 : 26,
-          lineHeight: 1.25,
-          letterSpacing: "-0.01em",
+          ...type.title,
+          ...(compact ? { fontSize: 23 } : null),
+          textWrap: "balance",
           color: color.ink,
         }}
       >
         {message}
       </div>
-      {body && (
-        <div style={{ fontSize: 14.5, lineHeight: 1.55, color: color.inkMuted }}>
-          {body}
-        </div>
-      )}
+      {body && <div style={{ ...type.body, color: color.inkMuted }}>{body}</div>}
       {(onRetry || secondary) && (
-        <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
+        <div style={{ display: "flex", gap: 18, marginTop: 10, flexWrap: "wrap" }}>
           {onRetry && (
-            <button className="at-press" onClick={onRetry} style={primaryButton}>
+            <Button full={false} onClick={onRetry}>
               {retryLabel ?? t.tryAgain}
-            </button>
+            </Button>
           )}
           {secondary && (
-            <button
-              className="at-press"
-              onClick={secondary.onClick}
-              style={secondaryButton}
-            >
+            <Button variant="quiet" onClick={secondary.onClick}>
               {secondary.label}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -132,61 +123,26 @@ export function InlineError({
         alignItems: "center",
         flexWrap: "wrap",
         gap: 10,
-        padding: "11px 14px",
-        borderRadius: 3,
+        padding: "11px 15px",
+        borderRadius: radius.control,
         background: color.dangerBg,
         border: "1px solid rgba(var(--danger-ink),.2)",
         color: color.dangerInk,
-        fontSize: 13.5,
-        lineHeight: 1.45,
+        ...type.note,
       }}
     >
       <span style={{ flex: 1, minWidth: 180 }}>{message}</span>
       {onRetry && (
-        <button
-          className="at-press"
+        <Button
+          variant="secondary"
+          accent={color.dangerInk}
+          full={false}
           onClick={onRetry}
-          style={{
-            flexShrink: 0,
-            padding: "6px 11px",
-            borderRadius: 3,
-            border: "1px solid rgba(var(--danger-ink),.3)",
-            background: "transparent",
-            color: color.dangerInk,
-            fontFamily: font.sans,
-            fontSize: 12.5,
-            fontWeight: 600,
-            cursor: "pointer",
-          }}
+          style={{ padding: "7px 13px", fontSize: 13.5 }}
         >
           {retryLabel ?? t.tryAgain}
-        </button>
+        </Button>
       )}
     </div>
   );
 }
-
-const primaryButton = {
-  padding: "11px 18px",
-  borderRadius: 3,
-  border: "none",
-  background: color.accent,
-  color: color.accentInk,
-  fontFamily: font.caps,
-  fontSize: 15.5,
-  letterSpacing: "0.06em",
-  cursor: "pointer",
-  boxShadow: `inset 0 0 0 3px ${color.accent}, inset 0 0 0 4px rgba(var(--accent-ink),.34)`,
-} as const;
-
-const secondaryButton = {
-  padding: "11px 18px",
-  borderRadius: 3,
-  border: `1px solid ${color.hairlineStrong}`,
-  background: color.card,
-  color: color.inkSoft,
-  fontFamily: font.caps,
-  fontSize: 15.5,
-  letterSpacing: "0.06em",
-  cursor: "pointer",
-} as const;

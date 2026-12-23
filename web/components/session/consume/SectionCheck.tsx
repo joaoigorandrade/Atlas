@@ -17,9 +17,11 @@
 import { BLUE, RIGHT, STRINGS, WRONG } from "./shared";
 import { ConsumePrediction } from "@/lib/curriculum";
 import { useT } from "@/lib/i18n";
-import { color, font, kicker, transition, small } from "@/lib/theme";
+import { asText, color, kicker, type } from "@/lib/theme";
 import { useEffect, useRef, useState } from "react";
 import Rich from "@/components/Rich";
+import Plate from "@/components/ui/Plate";
+import Choice, { VerdictMark } from "@/components/session/parts/Choice";
 import ConfidenceGate from "@/components/session/parts/ConfidenceGate";
 import { AnswerModeToggle, OpenAnswer, type AnswerMode } from "@/components/OpenAnswer";
 
@@ -78,77 +80,61 @@ export function SectionCheck({
   // option praised whatever that option says — a condition they never wrote.
   const [read, setRead] = useState("");
 
+  const status = passed
+    ? t.checkPassed
+    : missed
+      ? t.checkMissed
+      : pretest
+        ? t.pretestKicker
+        : t.checkKicker;
+
   return (
-    <div ref={slot} style={{ minHeight: 1, marginTop: 30 }}>
+    <div ref={slot} style={{ minHeight: 1, marginTop: pretest ? 22 : 38 }}>
       {revealed && (
-        <div
+        <Plate
+          // The question waiting is the one thing on the page to act on; once
+          // answered it is a receipt, and lies flat.
+          raised={!answer}
           style={{
-            background: color.card,
-            border: `1px solid ${passed ? "rgba(var(--state-mastered),.4)" : "rgba(var(--state-learning),.28)"}`,
-            borderRadius: 3,
-            padding: "18px 20px",
+            padding: "clamp(20px, 3.4vw, 28px) clamp(18px, 3.8vw, 32px)",
             animation: "fadeUp .45s both",
-            transition: transition("border-color"),
           }}
         >
           <div
             style={{
+              ...kicker(12, "0.1em", asText(passed ? RIGHT : missed ? WRONG : BLUE)),
               display: "flex",
               alignItems: "center",
               gap: 8,
-              marginBottom: 12,
             }}
           >
-            <span
-              style={{
-                width: 6,
-                height: 6,
-                borderRadius: "50%",
-                background: passed ? RIGHT : BLUE,
-              }}
-            />
-            <span
-              style={{
-                fontFamily: font.mono,
-                fontSize: small(10),
-                letterSpacing: "0.12em",
-                textTransform: "uppercase",
-                color: passed ? RIGHT : BLUE,
-              }}
-            >
-              {passed
-                ? t.checkPassed
-                : missed
-                  ? t.checkMissed
-                  : pretest
-                    ? t.pretestKicker
-                    : t.checkKicker}
-            </span>
+            {answer && <VerdictMark right={passed} />}
+            {status}
           </div>
+          {/* In the reading face, not the display one: a question has figures
+              in it, and Fell sets a 1 as an I. */}
           <div
             style={{
-              fontFamily: font.serif,
-              fontSize: 20,
-              lineHeight: 1.32,
-              marginBottom: 6,
+              ...type.lead,
+              fontSize: 21,
+              lineHeight: 1.42,
+              textWrap: "pretty",
+              margin: "8px 0 16px",
             }}
           >
             <Rich text={check.q} />
           </div>
           {!answer && !held && (
-            <div style={{ fontSize: 13, color: color.inkFaint, marginBottom: 14 }}>
-              {pretest ? t.pretestHint : guessMissed ? t.pretestAgain : t.checkHint}
-              <div style={{ marginTop: 10 }}>
-                <AnswerModeToggle mode={mode} onMode={setMode} accent={BLUE} />
-              </div>
+            <div style={{ marginBottom: 14 }}>
+              <AnswerModeToggle mode={mode} onMode={setMode} />
             </div>
           )}
           {held ? (
             <div data-testid="consume-bet" style={{ animation: "softIn .3s both" }}>
-              <div style={{ ...kicker(9.5, "0.12em", BLUE), margin: "10px 0 4px" }}>
+              <div style={{ ...kicker(11, "0.1em"), marginBottom: 3 }}>
                 {t.yourAnswer}
               </div>
-              <div style={{ fontFamily: font.serif, fontSize: 16, color: color.inkSoft }}>
+              <div style={{ ...type.body, fontStyle: "italic", color: color.inkSoft }}>
                 {held.said ?? <Rich text={check.opts[held.oi]?.label ?? ""} />}
               </div>
               <ConfidenceGate
@@ -162,7 +148,6 @@ export function SectionCheck({
               nodeLabel={nodeLabel}
               question={check.q}
               options={check.opts.map((o) => o.label)}
-              accent={BLUE}
               rows={2}
               onResolve={(oi, r, said) => {
                 if (!pretest) setRead(r);
@@ -172,60 +157,47 @@ export function SectionCheck({
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
               {check.opts.map((o, oi) => {
-                const picked = answer?.oi === oi;
-                // Once answered, the right option is marked either way.
-                const shown = answer ? o.correct || picked : false;
+                // Answered, only what matters stays: the right one, and theirs.
+                if (answer && !o.correct && answer.oi !== oi) return null;
                 return (
-                  <button
-                    className="at-press"
+                  <Choice
                     key={o.label}
+                    tone={!answer ? "idle" : o.correct ? "right" : "wrong"}
                     // Only the live check is addressable: an answered section
                     // keeps its options on screen, and carrying the same testid
                     // there made every `action-check-N` match twice.
                     data-testid={answer ? undefined : `action-check-${oi}`}
                     onClick={answer ? undefined : () => resolve(oi, o.correct)}
                     disabled={!!answer}
-                    style={{
-                      textAlign: "left",
-                      padding: "13px 16px",
-                      borderRadius: 3,
-                      fontSize: 14.5,
-                      fontFamily: "inherit",
-                      cursor: answer ? "default" : "pointer",
-                      border: `1px solid ${shown ? (o.correct ? RIGHT : WRONG) : color.hairlineStrong}`,
-                      background: shown && o.correct ? color.successBg : color.card,
-                      color: color.ink,
-                      opacity: answer && !shown ? 0.5 : 1,
-                    }}
                   >
                     <Rich text={o.label} />
-                  </button>
+                  </Choice>
                 );
               })}
+            </div>
+          )}
+          {!answer && !held && (
+            <div style={{ ...type.note, color: color.inkFaint, marginTop: 13 }}>
+              {pretest ? t.pretestHint : guessMissed ? t.pretestAgain : t.checkHint}
             </div>
           )}
           {answer && (
             <div
               style={{
+                ...type.body,
+                fontSize: 16.5,
+                lineHeight: 1.5,
                 marginTop: 14,
-                paddingLeft: 13,
-                borderLeft: `3px solid ${passed ? RIGHT : WRONG}`,
-                fontSize: 14,
-                lineHeight: 1.55,
                 color: color.inkSoft,
                 animation: "softIn .3s both",
               }}
             >
-              {read && <div style={{ fontStyle: "italic", marginBottom: 6 }}>{read}</div>}
-              {passed ? check.right : `${check.wrong} ${t.checkAgain}`}
+              {read && <div style={{ fontStyle: "italic", marginBottom: 5 }}>{read}</div>}
+              <Rich text={passed ? check.right : `${check.wrong} ${t.checkAgain}`} />
             </div>
           )}
-        </div>
+        </Plate>
       )}
     </div>
   );
 }
-
-/** How long one beat holds the floor before the next reveals itself. Long
- *  enough to read a couple of sentences, short enough that nobody sits waiting
- *  — and skippable either way ("Next beat", "Show all"). */

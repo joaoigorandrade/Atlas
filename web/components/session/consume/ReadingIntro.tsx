@@ -1,92 +1,105 @@
 "use client";
 
-import { SkeletonBars } from "@/components/Pending";
-import { color, font, kicker, small } from "@/lib/theme";
+import { InkDots, SkeletonBars } from "@/components/Pending";
+import { color, figures, kicker, type } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 import { STRINGS } from "./shared";
 
-/** The reading's title block — and, on the very first open of a fresh node,
+/** The reading's title page — and, on the very first open of a fresh node,
  *  the shape of the section still being written. */
 export function ReadingIntro({
   topic,
-  glance,
   title,
   sections,
+  minutes,
   empty,
-  drawn,
-  nextLabel,
 }: {
   topic: string;
-  /** The one flow shows the topic as the kicker and no intro line. */
-  glance: boolean;
   title: string;
   /** Sections in hand; 0 while still streaming (or before the first lands). */
   sections: number;
+  /** What the whole pass takes to read. */
+  minutes: number;
   /** Nothing has landed yet — show the shape of what is coming. */
   empty: boolean;
-  /** Whether any section carries a figure. */
-  drawn: boolean;
-  nextLabel: string | undefined;
 }) {
   const t = useT(STRINGS);
   return (
     <>
-      <div style={{ ...kicker(11), marginBottom: 10 }}>{glance ? topic : t.kicker}</div>
-      <h1
-        style={{
-          fontFamily: font.display,
-          fontWeight: 400,
-          fontSize: 34,
-          lineHeight: 1.12,
-          margin: "0 0 8px",
-        }}
-      >
-        {title}
-      </h1>
-      <p
-        hidden={glance}
-        style={{
-          fontSize: 14.5,
-          color: color.inkMuted,
-          margin: "0 0 34px",
-          maxWidth: 640,
-          lineHeight: 1.55,
-        }}
-      >
-        {/* While still streaming, `chunks.length` is a running count, not
-                the final section count — fall back to the no-count phrasing
-                rather than announce a number about to change. */}
-        {t.intro(sections, drawn)} {t.introTail(nextLabel)}
-      </p>
+      <header style={{ textAlign: "center", marginBottom: "clamp(34px, 5vw, 54px)" }}>
+        <div style={kicker(12, "0.14em")}>{topic}</div>
+        <h1
+          style={{
+            ...type.display,
+            fontWeight: 400,
+            textWrap: "balance",
+            margin: "12px 0 0",
+          }}
+        >
+          {title}
+        </h1>
+        {/* While streaming the count is a running one: say nothing rather than
+            announce a number about to change. */}
+        <p
+          style={{
+            ...type.body,
+            ...figures,
+            fontStyle: "italic",
+            color: color.inkFaint,
+            margin: "10px 0 0",
+            minHeight: "1.6em",
+          }}
+        >
+          {sections > 0 ? t.extent(sections, minutes) : null}
+        </p>
+        <TitleRule />
+      </header>
 
       {/* The very first open of a fresh node: the screen is already up,
               the first section is still being written. A blank page reads as
               broken; a shape of what's coming reads as "in progress". */}
       {empty && (
         <div
+          role="status"
           style={{
             display: "flex",
             flexDirection: "column",
-            gap: 10,
+            gap: 13,
             animation: "fadeUp .3s both",
           }}
         >
           <div
             style={{
-              fontFamily: font.mono,
-              fontSize: small(11.5),
-              color: color.inkGhost,
-              marginBottom: 4,
+              ...type.note,
+              fontStyle: "italic",
+              color: color.inkFaint,
+              marginBottom: 8,
             }}
           >
-            {t.writingFirst}
+            <InkDots size={4} /> {t.writingFirst}
           </div>
           <SkeletonBars
-            widths={[220, 100, "94%", "88%", "70%"]}
-            heights={[22, 14, 14, 14, 14]}
+            widths={[240, "100%", "96%", "99%", "62%"]}
+            heights={[26, 15, 15, 15, 15]}
           />
         </div>
       )}
     </>
+  );
+}
+
+/** A short rule with a lozenge on it, under a title. */
+export function TitleRule() {
+  return (
+    <svg
+      width={132}
+      height={9}
+      viewBox="-66 -4.5 132 9"
+      aria-hidden
+      style={{ display: "block", margin: "18px auto 0" }}
+    >
+      <path d="M-66 0H-10M10 0H66" stroke={color.inkGhost} strokeWidth={0.7} />
+      <path d="M0 -3.6L3.6 0L0 3.6L-3.6 0Z" fill={color.gilt} />
+    </svg>
   );
 }

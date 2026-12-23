@@ -1,7 +1,7 @@
 import { type CSSProperties, type ReactNode } from "react";
 import { tokenSlice, tokenizeRich, type RichToken, type SpeakRange } from "@/lib/rich";
 import { mathml } from "@/lib/mathml";
-import { color, font } from "@/lib/theme";
+import { color, font, radius } from "@/lib/theme";
 
 // The model writes markdown-flavoured prose — `code`, **bold**, *italic*, and
 // fenced blocks. Rendering it as raw text leaks the punctuation into the UI.
@@ -12,11 +12,11 @@ import { color, font } from "@/lib/theme";
 // stripped text and highlights the word being spoken *in this output*.
 
 const codeStyle = {
-  fontFamily: font.mono,
-  fontSize: "0.88em",
+  fontFamily: font.code,
+  fontSize: "0.84em",
   background: color.chipBg,
   border: `1px solid ${color.hairline}`,
-  borderRadius: 4,
+  borderRadius: 3,
   padding: "0.1em 0.32em",
   whiteSpace: "pre-wrap" as const,
   wordBreak: "break-word" as const,
@@ -54,7 +54,14 @@ function Formula({ token, spoken }: { token: RichToken; spoken: boolean }) {
   const html = mathml(token.tex ?? token.text, token.display);
   const style: CSSProperties = {
     ...(token.display
-      ? { display: "block", textAlign: "center", margin: "10px 0" }
+      ? // Scrolls on its own: a long formula must not widen a phone's page.
+        {
+          display: "block",
+          textAlign: "center",
+          margin: "0.85em 0",
+          overflowX: "auto",
+          overflowY: "hidden",
+        }
       : null),
     ...(spoken ? spokenStyle : null),
   };
@@ -111,8 +118,8 @@ export default function Rich({
               ...codeStyle,
               display: "block",
               padding: "12px 14px",
-              borderRadius: 3,
-              margin: "10px 0",
+              borderRadius: radius.control,
+              margin: "14px 0",
               overflowX: "auto",
               lineHeight: 1.5,
             }}

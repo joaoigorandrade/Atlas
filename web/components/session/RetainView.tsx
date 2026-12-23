@@ -17,7 +17,7 @@ import {
   type ReviewGrade,
   type RetainSession,
 } from "@/lib/curriculum";
-import { color, figures, kicker, layout, transition } from "@/lib/theme";
+import { color, figures, layout, transition, type as scale } from "@/lib/theme";
 import StreakFlame from "@/components/map/StreakFlame";
 import { useLanguage, useT } from "@/lib/i18n";
 import Sheet from "@/components/Sheet";
@@ -111,43 +111,33 @@ export default function RetainView({
         accent={color.accent}
       >
         <StreakFlame adherence={adherence} onToggleReminder={onToggleReminder} />
-        <div
+        <span
           style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 7,
-            background: color.accentBg,
-            border: "1px solid rgba(var(--accent),.22)",
-            borderRadius: 20,
-            padding: narrow ? "5px 10px" : "6px 14px",
-            fontSize: narrow ? 12 : 13,
-            color: color.accent,
+            ...scale.note,
+            ...figures,
+            fontSize: narrow ? 13.5 : 15,
+            color: color.inkMuted,
             whiteSpace: "nowrap",
           }}
         >
-          <span
-            style={{
-              width: 6,
-              height: 6,
-              borderRadius: "50%",
-              background: color.accent,
-            }}
-          />
           {retainQueueLabel(session, content, language, !narrow)}
-        </div>
+        </span>
       </Masthead>
 
       {/* Body — scrolls; card column + retention-health sidebar, stacked under
           the card on a phone (side by side it squeezed the card to a sliver). */}
-      <div style={{ flex: 1, overflowY: "auto" }}>
+      <div className="ses-scroll">
         <div
+          className="ses-page"
           style={{
-            maxWidth: 1000,
-            margin: "0 auto",
-            padding: narrow ? "16px 14px 96px" : "34px 32px 120px",
+            maxWidth: 1010,
             display: "grid",
-            gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "minmax(0, 1fr) 268px",
-            gap: narrow ? 24 : 34,
+            // The pass is over: nothing is left beside the page to count.
+            gridTemplateColumns:
+              narrow || session.finished
+                ? "minmax(0, 1fr)"
+                : "minmax(0, 1fr) minmax(0, 252px)",
+            gap: narrow ? 44 : 64,
             alignItems: "start",
           }}
         >
@@ -162,9 +152,7 @@ export default function RetainView({
                   onExit={onExit}
                 />
                 {/* The last answer of the pass can be taken back too. */}
-                {canUndo && onUndo && onSuspend && (
-                  <CardTools canUndo onUndo={onUndo} onSuspend={onSuspend} />
-                )}
+                {canUndo && onUndo && <CardTools canUndo onUndo={onUndo} />}
               </>
             ) : (
               <>
@@ -189,7 +177,7 @@ export default function RetainView({
             )}
           </div>
 
-          <Sidebar content={content} budget={budget} />
+          {!session.finished && <Sidebar content={content} budget={budget} />}
         </div>
       </div>
     </Sheet>
@@ -221,7 +209,7 @@ function useNarrow(): boolean {
   return narrow;
 }
 
-/** Anki's counts: what's left of each queue, the card on screen's underlined. */
+/** What's left of each queue, the card on screen's in full ink. */
 function QueueCounts({
   session,
   content,
@@ -240,23 +228,32 @@ function QueueCounts({
     review: t.queueReview,
   };
   return (
-    <span data-testid="queue-counts" style={{ display: "inline-flex", gap: 12 }}>
-      {(["new", "learning", "review"] as const).map((q) => (
-        <span
-          key={q}
-          aria-label={`${names[q]}: ${counts[q]}`}
-          style={{
-            ...figures,
-            fontSize: 14,
-            fontWeight: 600,
-            color: QUEUE_COLOR[q],
-            textDecoration: current === q ? "underline" : undefined,
-            textUnderlineOffset: 3,
-          }}
-        >
-          {counts[q]}
-        </span>
-      ))}
+    <span data-testid="queue-counts" style={{ display: "inline-flex", gap: 14 }}>
+      {(["new", "learning", "review"] as const)
+        // An empty pile is only news while its card is on the table.
+        .filter((q) => counts[q] > 0 || current === q)
+        .map((q) => (
+          <span
+            key={q}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              color: current === q ? color.ink : color.inkFaint,
+            }}
+          >
+            <span
+              aria-hidden
+              style={{
+                width: 6,
+                height: 6,
+                transform: "rotate(45deg)",
+                background: QUEUE_COLOR[q],
+              }}
+            />
+            {names[q]} {counts[q]}
+          </span>
+        ))}
     </span>
   );
 }
@@ -276,7 +273,7 @@ function QueueRail({
   // second slot stays unanswered until it has actually been answered again.
   const deck = retainDeck(session, content);
   return (
-    <div style={{ marginBottom: 16 }}>
+    <div style={{ marginBottom: 20 }}>
       <div style={{ display: "flex", gap: 4 }}>
         {deck.map((c, i) => {
           const graded = session.done[i];
@@ -286,13 +283,13 @@ function QueueRail({
               key={`${c.id}-${i}`}
               style={{
                 flex: 1,
-                height: 4,
+                height: 3,
                 borderRadius: 2,
                 background: graded
                   ? grades[graded]
                   : current
-                    ? color.accent
-                    : "rgba(var(--ink),.12)",
+                    ? color.inkSoft
+                    : "rgba(var(--ink),.13)",
                 transition: transition(["background", "opacity"], "slow", "enter"),
                 animation: current ? "railPulse 2.2s ease-in-out infinite" : undefined,
               }}
@@ -305,8 +302,12 @@ function QueueRail({
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          marginTop: 7,
-          ...kicker(9.5, "0.1em"),
+          marginTop: 9,
+          gap: 12,
+          flexWrap: "wrap",
+          ...scale.note,
+          ...figures,
+          color: color.inkMuted,
         }}
       >
         <span>{t.cardOf(Math.min(session.idx + 1, deck.length), deck.length)}</span>

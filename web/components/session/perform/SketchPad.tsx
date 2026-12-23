@@ -9,13 +9,13 @@
 // a learner asks for them.
 
 import { useEffect, useRef } from "react";
-import { color, raw } from "@/lib/theme";
+import { color, radius, raw, type } from "@/lib/theme";
 
 const PAPER = raw("light").card;
 const INK = raw("light").ink;
 // A phone keeps the case in view above the sheet: never more than ~45% of
 // the screen, never so small a figure will not fit.
-const HEIGHT = "clamp(220px, 45dvh, 360px)";
+const HEIGHT = "clamp(220px, 45dvh, 420px)";
 
 // Laid on the paper's corner, so the sheet costs no extra row on a phone.
 const tool = {
@@ -23,8 +23,9 @@ const tool = {
   background: PAPER,
   color: raw("light").inkMuted,
   border: `1px solid ${color.hairlineStrong}`,
-  borderRadius: 3,
-  fontSize: 12.5,
+  borderRadius: radius.control,
+  fontFamily: type.note.fontFamily,
+  fontSize: 14.5,
   cursor: "pointer",
 } as const;
 
@@ -139,8 +140,9 @@ export default function SketchPad({
           display: "block",
           width: "100%",
           height: HEIGHT,
-          borderRadius: 3,
-          border: `1px solid ${color.hairlineStrong}`,
+          // Inside the composer's well, whose own edge is the sheet's.
+          borderRadius: "6px 6px 0 0",
+          borderBottom: `1px solid ${color.hairline}`,
           background: PAPER,
           touchAction: "none",
           cursor: disabled ? "default" : "crosshair",
