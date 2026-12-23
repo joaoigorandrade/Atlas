@@ -77,12 +77,14 @@ const VERSION = process.env.CONTENT_CACHE_VERSION || "13";
  *    (`docs/RESEARCH-PROMPTS.md`, section 8).
  * consume 3: nothing used before it is shown, checks on a new case, and a
  *    quick look opens on what the thing is for.
+ * spine 2: over-generated, then ranked (`generate/spineRank.ts`).
  */
 export const PROMPT_REV: Readonly<Partial<Record<CacheableKind, number>>> = {
   consume: 3,
   explain: 2,
   perform: 2,
   retain: 2,
+  spine: 2,
 };
 
 const revOf = (kind: CacheableKind): string => {
