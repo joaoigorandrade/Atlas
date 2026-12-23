@@ -90,14 +90,16 @@ function periodicNoise(period, seed) {
 
 // `ink` is the speck colour; the dark sheet takes bone specks at `weight`.
 function paperGrain(INK = [43, 33, 24], weight = 1) {
-  const N = 128;
+  // Drawn at 512 and shown at 256: a 128px tile read as wallpaper, its one dark
+  // fleck repeating every inch, and was soft on a retina screen.
+  const N = 512;
   const px = new Uint8Array(N * N * 4);
   const alpha = new Float32Array(N * N);
-  const mottle = [periodicNoise(4, 11), periodicNoise(16, 12)];
+  const mottle = [periodicNoise(5, 11), periodicNoise(48, 12)];
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++) {
-      const m = 0.65 * mottle[0](x / N, y / N) + 0.35 * mottle[1](x / N, y / N);
-      alpha[y * N + x] = Math.max(0, m - 0.45) * 22;
+      const m = 0.4 * mottle[0](x / N, y / N) + 0.6 * mottle[1](x / N, y / N);
+      alpha[y * N + x] = Math.max(0, m - 0.5) * 14;
     }
   const r = rng(7);
   const put = (x, y, a) => {
@@ -105,21 +107,21 @@ function paperGrain(INK = [43, 33, 24], weight = 1) {
     alpha[i] = Math.min(255, alpha[i] + a);
   };
   // Specks: most faint, a few dark — ink flecks caught in the rag.
-  for (let k = 0; k < 150; k++) {
+  for (let k = 0; k < 900; k++) {
     const x = Math.floor(r() * N);
     const y = Math.floor(r() * N);
-    const a = r() < 0.05 ? 50 + r() * 40 : 8 + r() * 16;
+    const a = r() < 0.02 ? 26 + r() * 20 : 6 + r() * 12;
     put(x, y, a);
     if (r() < 0.3) put(x + 1, y, a * 0.5);
   }
   // Fibres: short, faint, slightly curved strokes.
-  for (let k = 0; k < 26; k++) {
+  for (let k = 0; k < 170; k++) {
     let x = r() * N;
     let y = r() * N;
     let dir = r() * Math.PI * 2;
-    const len = 6 + r() * 14;
+    const len = 10 + r() * 30;
     for (let s = 0; s < len; s++) {
-      put(Math.round(x), Math.round(y), 12);
+      put(Math.round(x), Math.round(y), 9);
       dir += (r() - 0.5) * 0.5;
       x += Math.cos(dir);
       y += Math.sin(dir);

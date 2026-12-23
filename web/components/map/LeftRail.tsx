@@ -156,7 +156,7 @@ function LeftRail({
         bottom: 0,
         left: 0,
         width: layout.leftRail,
-        background: `url(/paper-grain.png) 0 0 / 128px, ${color.card}`,
+        background: `url(/paper-grain.png) 0 0 / 256px, ${color.card}`,
         borderRight: `3px double ${color.rule}`,
         padding: "26px 22px",
         zIndex: 15,

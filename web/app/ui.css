@@ -1,0 +1,63 @@
+/* The shared controls' states (components/ui/). Layout and colour are inline;
+   only what a pseudo-class or a media query must say lives here. */
+
+/* A live button lifts a hair of light under the cursor. An overlay's opacity,
+   never `filter: brightness`, which Safari re-runs on the CPU. */
+.at-btn {
+  position: relative;
+  overflow: hidden;
+}
+.at-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.09);
+  opacity: 0;
+  transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+}
+.at-btn[data-variant="secondary"]::after {
+  background: rgba(var(--ink), 0.04);
+}
+.at-btn[data-variant="quiet"] {
+  overflow: visible;
+}
+.at-btn[data-variant="quiet"]::after {
+  content: none;
+}
+@media (hover: hover) {
+  .at-btn:hover:not(:disabled)::after {
+    opacity: 1;
+  }
+  .at-btn[data-variant="quiet"]:hover:not(:disabled) {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+}
+/* The 44px touch area (globals.css) must reach past a clipped button. */
+@media (pointer: coarse) {
+  .at-btn {
+    overflow: visible;
+  }
+  .at-btn::after {
+    border-radius: inherit;
+  }
+}
+
+.at-field {
+  transition:
+    border-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    outline-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.at-field::placeholder {
+  color: var(--at-ink-faint);
+  font-style: italic;
+  opacity: 1;
+}
+/* `border-color` is set inline, so the ring is an outline sitting on it. */
+.at-field:focus,
+.at-field:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--at-accent) 60%, transparent);
+  outline-offset: -1px;
+}

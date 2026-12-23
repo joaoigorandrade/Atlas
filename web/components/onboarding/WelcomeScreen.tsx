@@ -96,7 +96,7 @@ export default function WelcomeScreen({
           maxWidth: 680,
           margin: "0 auto",
           padding: "44px clamp(20px, 7vw, 60px) 52px",
-          background: `url(/paper-grain.png) 0 0 / 128px, ${color.card}`,
+          background: `url(/paper-grain.png) 0 0 / 256px, ${color.card}`,
           boxShadow: "0 30px 60px rgba(10,8,6,0.45), 0 2px 0 rgba(10,8,6,0.2)",
           animation: `fadeUp ${motion.duration.deliberate}ms ${motion.ease.enter} both`,
         }}

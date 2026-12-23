@@ -1,11 +1,11 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
-import { color, font, layout, small } from "@/lib/theme";
+import { color, elevation, font, layout, small } from "@/lib/theme";
 
 /**
  * The bar across the head of every page, drawn as the head of an atlas leaf:
- * opaque vellum over a double engraved rule. Opaque on purpose — the blurred
+ * opaque vellum over a hairline, casting a little onto the page. Opaque on purpose — the blurred
  * glass it replaced blurred nothing on the session pages and cost a full
  * re-blur per frame over the moving map.
  */
@@ -16,8 +16,10 @@ export const mastheadBar: CSSProperties = {
   alignItems: "center",
   gap: 16,
   padding: "0 24px",
-  background: `url(/paper-grain.png) 0 0 / 128px, ${color.card}`,
-  borderBottom: `3px double ${color.rule}`,
+  background: `url(/paper-grain.png) 0 0 / 256px, ${color.card}`,
+  borderBottom: `1px solid ${color.hairlineStrong}`,
+  boxShadow: elevation.rest,
+  zIndex: 2,
   position: "relative",
 };
 

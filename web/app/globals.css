@@ -105,14 +105,13 @@ textarea {
    its own.
    ------------------------------------------------------------------------ */
 
-/* Rag paper: foxing spots, a darkening toward the edges, and the grain. */
+/* Rag paper: light falling from the head of the page, a darkening toward the
+   edges, and the grain. */
 .at-paper {
   background:
-    radial-gradient(circle at 12% 18%, rgba(150, 100, 50, 0.07) 0, transparent 7%),
-    radial-gradient(circle at 86% 74%, rgba(150, 100, 50, 0.06) 0, transparent 9%),
-    radial-gradient(circle at 71% 9%, rgba(150, 100, 50, 0.045) 0, transparent 5%),
-    radial-gradient(ellipse at 50% 45%, transparent 58%, rgba(90, 60, 30, 0.1) 100%),
-    url(/paper-grain.png) 0 0 / 128px,
+    radial-gradient(ellipse at 50% -10%, rgba(255, 251, 240, 0.55) 0, transparent 60%),
+    radial-gradient(ellipse at 50% 45%, transparent 62%, rgba(90, 60, 30, 0.075) 100%),
+    url(/paper-grain.png) 0 0 / 256px,
     var(--at-paper);
 }
 
@@ -398,7 +397,7 @@ textarea {
   .at-paper {
     background:
       radial-gradient(ellipse at 50% 45%, transparent 58%, rgba(0, 0, 0, 0.28) 100%),
-      url(/paper-grain-dark.png) 0 0 / 128px,
+      url(/paper-grain-dark.png) 0 0 / 256px,
       var(--at-paper);
   }
   .at-deckle::before,

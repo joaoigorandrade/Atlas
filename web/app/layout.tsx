@@ -11,6 +11,10 @@ import { themeCss } from "@/lib/theme";
 // temml's MathML styles: system math fonts first (Cambria Math, STIX Two Math).
 import "temml/dist/Temml-Local.css";
 import "./globals.css";
+import "./ui.css";
+import "./map.css";
+import "./session.css";
+import "./home.css";
 
 // The atlas's three hands: Fell for what is engraved, Garamond for what is
 // read, and a plain sans kept only for the controls.

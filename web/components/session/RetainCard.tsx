@@ -136,7 +136,7 @@ export default function ActiveCard({
         key={`${card.id}-${session.idx}`}
         style={{
           position: "relative",
-          background: `url(/paper-grain.png) 0 0 / 128px, ${color.card}`,
+          background: `url(/paper-grain.png) 0 0 / 256px, ${color.card}`,
           border: "1px solid rgba(var(--ink),.26)",
           borderRadius: 4,
           boxShadow: "0 1px 0 rgba(var(--shade),.08), 0 14px 34px rgba(var(--shade),.1)",

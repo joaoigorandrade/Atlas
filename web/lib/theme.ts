@@ -11,6 +11,8 @@ const PAIRS = {
   card: ["#f6efdf", "#1e1b16"],
   cardAlt: ["#f2e9d6", "#232019"],
   chipBg: ["#e7dcc4", "#2a261e"],
+  /** Where a learner writes: the cleanest paper on the page. */
+  field: ["#fcf8ee", "#181510"],
   // Iron-gall ink, from the fresh stroke down to the ghost of one.
   ink: ["#2b2118", "#f1ede3"],
   inkSoft: ["#46382a", "#d6d1c5"],
@@ -196,6 +198,53 @@ export const font = {
   mono: "var(--font-caps), 'IM Fell English SC', Georgia, serif",
 } as const;
 
+/**
+ * How far a surface stands off the page. Two layers each: a tight contact
+ * shadow that says "an object", and a wide soft one that says how high. Always
+ * in `--shade`, so the dark scheme gets depth and not a glow. Pick by role:
+ *
+ * - `rest`: a plate lying on the page. The default for a card.
+ * - `raised`: the one thing on the page to act on — a question, a review card.
+ * - `float`: over the page — a popover, a sheet, a toast.
+ * - `well`: pressed in — a field, a track, a segmented control's slot.
+ */
+export const elevation = {
+  rest: "0 1px 1px rgba(var(--shade),.05), 0 2px 6px -1px rgba(var(--shade),.07)",
+  raised:
+    "0 1px 2px rgba(var(--shade),.07), 0 6px 14px -4px rgba(var(--shade),.1), 0 22px 44px -18px rgba(var(--shade),.18)",
+  float:
+    "0 2px 4px rgba(var(--shade),.08), 0 12px 28px -6px rgba(var(--shade),.18), 0 36px 72px -24px rgba(var(--shade),.3)",
+  well: "inset 0 1px 2px rgba(var(--shade),.1), inset 0 0 0 1px rgba(var(--shade),.03)",
+} as const;
+
+/** Corners. Paper is cut, not moulded: controls and cards stay crisp, and only
+ *  a pill (a status, a counter) is round. */
+export const radius = { control: 5, card: 7, sheet: 14, pill: 999 } as const;
+
+/** The type scale, largest to smallest, each with its own leading. Titles are
+ *  Fell; everything read is Garamond. Pick a step instead of a pixel size. */
+export const type = {
+  display: {
+    fontFamily: font.display,
+    fontSize: "clamp(32px, 4.2vw, 46px)",
+    lineHeight: 1.08,
+    letterSpacing: "-0.012em",
+  },
+  title: {
+    fontFamily: font.display,
+    fontSize: "clamp(25px, 2.7vw, 31px)",
+    lineHeight: 1.18,
+    letterSpacing: "-0.006em",
+  },
+  heading: { fontFamily: font.display, fontSize: 21, lineHeight: 1.28 },
+  lead: { fontFamily: font.serif, fontSize: 19, lineHeight: 1.5 },
+  body: { fontFamily: font.serif, fontSize: 17, lineHeight: 1.6 },
+  note: { fontFamily: font.serif, fontSize: 14.5, lineHeight: 1.45 },
+} as const;
+
+/** The widest a column of reading runs: ~68 Garamond characters. */
+export const measure = 680;
+
 /** Figures that line up in a column — timers, counters, percentages. */
 export const figures = {
   fontFamily: "var(--font-serif), 'EB Garamond', Georgia, serif",
@@ -220,6 +269,8 @@ export const kicker = (
     fontFamily: font.caps,
     fontSize: small(size),
     letterSpacing,
+    // Garamond's old-style figures sink under small capitals ("STAGE 3").
+    fontVariantNumeric: "lining-nums",
     textTransform: "uppercase" as const,
     color: ink,
   }) as const;

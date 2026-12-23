@@ -292,7 +292,7 @@ function NodeDetailBody({
         bottom: 0,
         right: 0,
         width: layout.nodePanel,
-        background: `url(/paper-grain.png) 0 0 / 128px, ${isGap ? color.dangerBg : color.card}`,
+        background: `url(/paper-grain.png) 0 0 / 256px, ${isGap ? color.dangerBg : color.card}`,
         borderLeft: `3px double ${isGap ? stateColor : color.rule}`,
         padding: "28px 26px",
         zIndex: 15,
