@@ -154,7 +154,7 @@ export default function DashboardScreen({
             caption={
               queue.cards > 0
                 ? t.cardsDue(queue.cards)
-                : metToday
+                : metToday && !queue.fresh
                   ? t.queueClear
                   : t.nothingDueYet(queue.fresh)
             }

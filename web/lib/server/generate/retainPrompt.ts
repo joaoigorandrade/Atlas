@@ -75,7 +75,7 @@ WHAT MAKES A CARD WORK:
 - Short: a question under about 20 words, an answer of a few words. A case that has to state its givens may take twice that.
 
 THE THREE TYPES — pick by what the fact is:
-- "recall" for a name, a value, a symbol or a condition. A cloze: "cloze" is one sentence split around ONE blank, and "answer" fills it. Blank the term, value or condition a learner forgets, never a function word, with only one possible fill. "back" is the answer alone, since the filled blank already shows the sentence.
+- "recall" for a name, a value, a symbol or a condition. A cloze: "cloze" is one sentence split around ONE blank, and "answer" fills it. Blank the term, value or condition a learner forgets, never a function word, with only one possible fill. The blank never falls inside \\( \\): each half closes the math it opens, so to ask for part of a formula, name that part in words or blank the whole formula. "back" is the answer alone, since the filled blank already shows the sentence.
 - "why" for a cause, a mechanism or a reason: "front" asks why or how; "back" is the reason, in one sentence.
 - "apply" for a rule or a method, on a fresh case that is not one of the reading's: "front" gives the case with every given and exactly one reading, and asks for the result, the verdict or the next move; it takes the idea itself to answer, never a one-step lookup. Write "work" first: solve it, then check it a second way, and fix the case if they disagree. "back" is the checked result only.
 Arbitrary facts and vocabulary are learned by recall, so there most cards are; anywhere else at most a third are, and a definition's own wording is never the blank.

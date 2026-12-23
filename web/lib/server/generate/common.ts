@@ -121,6 +121,7 @@ export const MATH_RULE =
  */
 export const VOICE =
   'VOICE, in every sentence a learner reads: talk to one person, as "you", like a good tutor at a table. ' +
+  '"You" is for what this person does or decides: a definition, a fact or a rule is said of the thing itself ("The prior is the probability before the evidence", never "You use this for..."), and someone else\'s line is in their own voice ("I thought..."). ' +
   "Put the thing, the number or the person before the general rule. Short sentences, plain words. " +
   "Cut any sentence that would fit a lesson on another subject, and filler " +
   '("It\'s important to note", "Let\'s dive in", "In today\'s world", "plays a crucial role"). Never praise. ';

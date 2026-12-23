@@ -77,22 +77,22 @@ const VERSION = process.env.CONTENT_CACHE_VERSION || "13";
  *    (`docs/RESEARCH-PROMPTS.md`, section 8).
  * consume 3: nothing used before it is shown, checks on a new case, and a
  *    quick look opens on what the thing is for.
- * consume 4, explain 3, perform 3, retain 3, model 2: written on the spine
+ * consume 4, explain 4, perform 3, retain 4, model 2: written on the spine
  *    (docs/PLAN-FLOW.md, WS3) with one shared voice, so a pass made before a
  *    concept had a spine is not kept beside passes made after.
  * curriculum 2, summary 2: the summary sentence is held to what sets a concept
  *    apart from its neighbours.
- * spine 2: over-generated, then ranked (`generate/spineRank.ts`).
+ * spine 3: over-generated, then ranked (`generate/spineRank.ts`).
  */
 export const PROMPT_REV: Readonly<Partial<Record<CacheableKind, number>>> = {
   consume: 4,
-  explain: 3,
+  explain: 4,
   perform: 3,
-  retain: 3,
+  retain: 4,
   model: 2,
   curriculum: 2,
   summary: 2,
-  spine: 2,
+  spine: 3,
 };
 
 const revOf = (kind: CacheableKind): string => {
