@@ -155,10 +155,21 @@ prerequisite order), and each phase's material on first entry (`consume`,
 One kind feeds the others: `spine` (`generate/spine.ts`, `lib/server/spineJob.ts`),
 the per-concept-level ranked inventory of `docs/PLAN-FLOW.md` §2 — key ideas,
 commonest cases, edges, misconceptions, terms — with ids stamped server-side
-(`K1…`, `C1…`, `E1…`, `M1…`). Only the server makes it: when a Consume pass is
-recorded for a node (`recordContent`), `ensureSpine` (`lib/server/spineWarm.ts`)
-generates or files that node's spine behind the response. The exam reads it
-today; Consume, Explain and Perform reading it is WS3.
+(`K1…`, `C1…`, `E1…`, `M1…`). The writer over-generates and Jev orders each bucket
+(`generate/spineRank.ts`); ids are stamped after the ranking. Only the server makes
+it, and only through `makeSpine` (`lib/server/makeSpine.ts`): one row per node in
+`node_content`, first writer wins. The request is derived from the topic's own rows
+(`spineRequest`), never from what a client says. It is made when a map lands
+(`warmSpines`), when a phase needs one that is missing (`withSpine`), and, as a
+backstop, when a reading is recorded without one (`ensureSpine`). `withSpine` is
+part of the same-key rule: every path that hashes a Consume, Explain, Perform or
+Retain job goes through it, and it drops any `spine`/`digests` a client sent.
+`/api/generate` makes what is missing; `/api/content` never does — a missing spine
+there is a miss. A spine that fails is logged and the phase is written without it.
+Where the learner stands on each item is derived (`lib/curriculum/spineStanding.ts`)
+from the signals each phase notes in `phase_progress` and from the cards; the same
+signals go to `phase_attempts.detail.signals`, which `weakSpines` reads to put the
+missed items first on the exam. The field card shows it (`SpineLedger`).
 One kind is smaller than a phase: `summary` writes the single sentence the node
 rail says about a concept, and exists only as a backfill — a generated map
 writes every node's `summary` inline, but a run built before summaries (or a
@@ -335,8 +346,8 @@ kind, where latency is dominated by sequential output decoding:
   until the stream finishes, which looks like a dead button, not a wait.
 - **`after()`** (`app/api/generate/route.ts`) can warm the new map's frontier
   server-side once the build response has flushed. It is off for the one flow
-  (the client warms every concept; WS8 in `docs/PLAN-FLOW.md` moves spines to
-  the server). It records through the same `logGenerationCalls` helper as
+  (the client warms every concept), except for the spines, which are always the
+  server's (`warmSpines`). It records through the same `logGenerationCalls` helper as
   everything else.
 
 `generation_log` rows are _model calls_ (what tracks spend), and `job_id`
