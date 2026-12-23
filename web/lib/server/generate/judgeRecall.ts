@@ -53,7 +53,7 @@ On "skipped" and "confused", quote in \`quote\` the exact fragment of their answ
 
 Return \`jargon\` as an empty array.
 
-In \`response\`, one sentence to the learner, quoting their words: what came back, or what was missing or wrong.
+In \`response\`, one sentence to the learner, quoting their words: what came back, or what was missing or wrong. The card is turned over right after, so you may name it. "You wrote 'the slope'; the card asks for the slope at one point" helps; "partially correct" does not.
 
 Return JSON: {"verdicts": [{"i": 0, "quote": "...", "verdict": "good" | "skipped" | "confused"}, ...one per row], "response": "...", "jargon": []}${languageNote(language)}`,
     },

@@ -113,7 +113,7 @@ ${sizeRule({
   atMin: "a topic that is one idea, where a single concept genuinely is the whole of it",
   atMax: "a topic whose answer has several separate parts a newcomer needs",
 })}
-SIZE IS SET: at most ${ask[1]} concept${ask[1] > 1 ? "s" : ""} — fewer when the topic's distinct ideas run out, never a reworded repeat to reach the count. This overrides every count above.
+Never more than ${ask[1]}, whatever a rule above suggests, and never a reworded repeat to reach a count.
 ${escape}`;
 }
 
@@ -198,7 +198,7 @@ export const DIFFICULTY_RULE = `"difficulty" is how hard the concept is for a ne
 /** The summary rule, shared by the single-shot and streamed map prompts: it is
  *  the only thing the detail rail says about the topic itself, so it has to
  *  teach the gist rather than restate the label. */
-export const SUMMARY_RULE = `"summary" is ONE sentence (max ~22 words) telling a learner who has never met this concept what it actually is and what it lets them do — concrete and specific to this topic. Never restate the label ("Gradient Descent is about gradient descent"), never describe the concept's role in the map or its difficulty, never start with "This concept".`;
+export const SUMMARY_RULE = `"summary" is ONE sentence (max ~22 words) telling a learner who has never met this concept what it actually is and what it lets them do, in words that would fit no neighbouring concept. "Elimination turns a system of equations into steps, so the unknowns fall out one at a time" does that; "A key method for solving systems" does not. Never restate the label ("Gradient Descent is about gradient descent"), never describe the concept's role in the map or its difficulty, never start with "This concept".`;
 
 /**
  * Optional depth past a concept (levels II and III), offered to a learner only
