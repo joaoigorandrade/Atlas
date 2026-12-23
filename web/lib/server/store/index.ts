@@ -24,3 +24,4 @@ export * from "./derive";
 export * from "./topicAxes";
 export * from "./topicPatch";
 export * from "./spines";
+export * from "./spineRows";

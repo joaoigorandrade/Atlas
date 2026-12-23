@@ -1,6 +1,24 @@
 // ---- the fence a per-node generation is written inside ---------------------
 
-import { baseIdOf, isCore, type ConceptGraph } from "./types";
+import { baseIdOf, isCore, type ConceptGraph, type ConceptNode } from "./types";
+
+/** Every concept behind `nodeId` over solid edges, in the graph's own order: what
+ *  the learner has been taught by the time they reach it. Gap nodes are left
+ *  out for the reason `conceptBoundary` leaves them out. */
+export function taughtBefore(graph: ConceptGraph, nodeId: string): ConceptNode[] {
+  const solid = graph.edges.filter(([, , dashed]) => !dashed);
+  const seen = new Set<string>();
+  const queue = [nodeId];
+  while (queue.length) {
+    const cur = queue.shift()!;
+    for (const [from, to] of solid)
+      if (to === cur && !seen.has(from) && from !== nodeId) {
+        seen.add(from);
+        queue.push(from);
+      }
+  }
+  return graph.nodes.filter((n) => seen.has(n.id) && !n.gap);
+}
 
 /**
  * Where one concept's teaching ends and its neighbours' begins.
@@ -27,17 +45,7 @@ export function conceptBoundary(
   graph: ConceptGraph,
   nodeId: string,
 ): { priorLabels: string[]; laterLabels: string[] } {
-  const solid = graph.edges.filter(([, , dashed]) => !dashed);
-  const ancestors = new Set<string>();
-  const queue = [nodeId];
-  while (queue.length) {
-    const cur = queue.shift()!;
-    for (const [from, to] of solid)
-      if (to === cur && !ancestors.has(from) && from !== nodeId) {
-        ancestors.add(from);
-        queue.push(from);
-      }
-  }
+  const ancestors = new Set(taughtBefore(graph, nodeId).map((n) => n.id));
   const priorLabels: string[] = [];
   const laterLabels: string[] = [];
   for (const n of graph.nodes) {
