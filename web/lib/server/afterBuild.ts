@@ -16,7 +16,7 @@ import {
 } from "@/lib/curriculum";
 import { logError, logEvent } from "@/lib/log";
 import { CACHEABLE_KINDS, readContent, writeContent } from "@/lib/server/contentCache";
-import { ownsTopic, putContent, withTopicAxes } from "@/lib/server/store";
+import { ownsTopic, contentKeyAt, putContent, withTopicAxes } from "@/lib/server/store";
 import { shareable } from "@/lib/server/generate/jev";
 import { logGenerationCalls } from "@/lib/server/modelCalls";
 import { ensureSpine } from "@/lib/server/spineWarm";
@@ -108,13 +108,19 @@ export function recordContent(
       // has to be checked, or a forged topicId would file a learner's content
       // under someone else's map.
       if (!(await ownsTopicOnce(supabase, topicId))) return;
-      await putContent(
-        supabase as never,
-        userId,
-        topicId,
-        { nodeId, kind: job.kind, variant: body.variant ?? "" },
-        { ...(job.key ? { cacheKey: job.key } : null), payload },
-      );
+      const at = { nodeId, kind: job.kind, variant: body.variant ?? "" };
+      // A warm the learner clicked past lands after the pass they are reading,
+      // which answers the same request: the one they read stays.
+      if (
+        body.prefetch &&
+        job.key &&
+        (await contentKeyAt(supabase as never, topicId, at)) === job.key
+      )
+        return;
+      await putContent(supabase as never, userId, topicId, at, {
+        ...(job.key ? { cacheKey: job.key } : null),
+        payload,
+      });
     } catch (err) {
       logError("record_content_failed", err, { kind: job.kind, node: nodeId });
     }

@@ -108,3 +108,36 @@ test("node detail: a reading known end to end leads with proving it (W3.4)", asy
   await panel.getByTestId("action-primary").click();
   await expect(page.getByTestId("phase-perform")).toBeVisible();
 });
+
+test("consume: a click doesn't wait for the slow warm, and the warm never replaces it", async ({
+  page,
+}) => {
+  let warms = 0;
+  let landed = 0;
+  await page.route("**/api/generate", async (route) => {
+    const body = route.request().postDataJSON() as { kind: string; prefetch?: boolean };
+    if (body.kind !== "consume" || !body.prefetch) return route.continue();
+    warms++;
+    const res = await route.fetch();
+    const text = (await res.text()).replaceAll("What it is", "The late warm");
+    await new Promise((r) => setTimeout(r, 6_000));
+    await route.fulfill({ response: res, body: text });
+    landed++;
+  });
+  // Nothing is stored for it, so the only ready-made copy is the warm's.
+  await page.route(/api\/v1\/topics\/[^/]+\/content/, (route) =>
+    route.fulfill({ json: { items: [] } }),
+  );
+  await page.route("**/api/content", (route) => route.fulfill({ json: { hits: {} } }));
+
+  await openRun(page, { [FIRST_NODE]: "frontier" });
+  await expect.poll(() => warms).toBeGreaterThan(0);
+  await openPhase(page, FIRST_NODE, "consume");
+  const sheet = page.getByTestId("phase-consume");
+  await expect(sheet.getByText("1 · What it is")).toBeVisible({ timeout: 4_000 });
+  expect(landed).toBe(0);
+  await expect.poll(() => landed, { timeout: 12_000 }).toBeGreaterThan(0);
+  await page.waitForTimeout(400);
+  await expect(sheet.getByText("1 · What it is")).toBeVisible();
+  await expect(sheet.getByText(/The late warm/)).toHaveCount(0);
+});

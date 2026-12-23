@@ -221,7 +221,7 @@ export async function POST(request: Request) {
     if (job.key)
       after(async () => {
         if (await shareable(job.kind, body, payload))
-          await writeContent(job.key!, job.kind, payload);
+          await writeContent(job.key!, job.kind, payload, prefetch);
       });
     recordContent(supabase, body, job, userId, payload);
     onPayload(payload);

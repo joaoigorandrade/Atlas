@@ -129,6 +129,24 @@ export async function topicCacheKeys(db: SupabaseClient, topicId: string) {
   return [...new Set(rows.flatMap((r) => (r.cache_key ? [r.cache_key] : [])))];
 }
 
+/** Which request the payload held at an address answers, if there is one. */
+export async function contentKeyAt(
+  db: SupabaseClient,
+  topicId: string,
+  at: ContentAddress,
+): Promise<string | null> {
+  const { data, error } = await db
+    .from("node_content")
+    .select("cache_key")
+    .eq("topic_id", topicId)
+    .eq("node_id", at.nodeId)
+    .eq("kind", at.kind)
+    .eq("variant", at.variant ?? "")
+    .maybeSingle();
+  if (error) fail("contentKeyAt", error);
+  return (data as { cache_key: string | null } | null)?.cache_key ?? null;
+}
+
 /**
  * Record that this topic has this payload.
  *

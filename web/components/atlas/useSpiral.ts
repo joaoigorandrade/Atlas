@@ -131,14 +131,13 @@ export function useSpiral(deps: {
     consumeChunksRef,
   } = sessions;
   const {
-    generate,
     warmKey,
     warmOne,
     consumeParams,
     modelParams,
     modelKey,
     prereqNodesOf,
-    loadConsume,
+    streamingRef,
     loadModel,
   } = gen;
 
@@ -217,30 +216,24 @@ export function useSpiral(deps: {
         return;
       }
       const key = warmKey("consume", node.id);
-      // A background warm is already writing this — join it the old way
-      // rather than starting a second, duplicate request.
-      if (warm.has(key)) {
-        generate(
-          key,
-          tc().kickerConsume,
-          tc().writingReading(node.label),
-          () => loadConsume(node),
-          open,
-        );
-        return;
-      }
       // Still streaming from a visit moments ago: rejoin it, don't bill a second.
-      if (liveConsumeRef.current?.nodeId === node.id) return open();
+      const streaming = streamingRef.current;
+      if (liveConsumeRef.current?.nodeId === node.id && streaming.has(node.id))
+        return open();
       if (loadingRef.current) return;
       // Open the screen immediately rather than behind an overlay spinner —
       // ConsumeView shows its own inline skeleton for a still-empty section
       // 1, which reads as "in progress" while the wait is identical either
-      // way. This is the one path with nothing cached and nothing already
-      // warming, so it's the only time this skeleton is ever seen.
+      // way.
+      //
+      // A warm may already be writing this. It lands whole, up to a minute on;
+      // the stream shows its first words in seconds, so it takes the warm's
+      // place (`warm.take`) at the price of a second generation.
+      streaming.add(node.id);
       setLiveConsume({ nodeId: node.id, chunks: [] });
       open();
       let receivedAny = false;
-      fetchConsumeStream(consumeParams(node), (chunk, index) => {
+      const show = (chunk: ConsumeChunk, index: number) => {
         receivedAny = true;
         setLiveConsume((prev) => {
           if (!prev || prev.nodeId !== node.id) return prev;
@@ -250,7 +243,9 @@ export function useSpiral(deps: {
           chunks[index] = chunk;
           return { nodeId: node.id, chunks };
         });
-      })
+      };
+      warm
+        .take(key, () => fetchConsumeStream(consumeParams(node), show))
         .then((chunks) => {
           setConsumeCache((prev) =>
             prev[node.id] ? prev : { ...prev, [node.id]: chunks },
@@ -271,15 +266,14 @@ export function useSpiral(deps: {
             context: "content",
             retry: () => enterSessionRef.current?.(node),
           });
-        });
+        })
+        .finally(() => streaming.delete(node.id));
     },
     [
       warmNext,
       liveConsumeRef,
-      tc,
       consumeParams,
-      generate,
-      loadConsume,
+      streamingRef,
       showError,
       warm,
       setConsume,

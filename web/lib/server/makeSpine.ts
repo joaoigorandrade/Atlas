@@ -14,7 +14,12 @@ import {
 } from "@/lib/curriculum";
 import type { Language } from "@/lib/i18n";
 import { logError, logEvent } from "@/lib/log";
-import { readContent, writeContent } from "@/lib/server/contentCache";
+import {
+  claimContent,
+  readContent,
+  releaseContent,
+  writeContent,
+} from "@/lib/server/contentCache";
 import { resolveJob, type GenerateBody } from "@/lib/server/job";
 import { logGenerationCalls } from "@/lib/server/modelCalls";
 import { spineRequest } from "@/lib/server/spineGraph";
@@ -38,6 +43,11 @@ export interface SpineScope {
   /** The topic axes, read once however many spines the scope makes. */
   axes: NonNullable<Parameters<typeof withTopicAxes>[2]>;
 }
+
+/** How long to look for a spine another server is making before making it here
+ *  (one takes about 11s), and how often. */
+const JOIN_MS = 20_000;
+const LOOK_MS = 800;
 
 /** Pinned to the process: Next bundles each route on its own, and the build's
  *  warm and the phase that follows it are not always the same one. */
@@ -70,6 +80,16 @@ export function makeSpine(
   return made;
 }
 
+/** What another server is making, once it lands; null if it never does. */
+async function landed(look: () => Promise<Spine | null>): Promise<Spine | null> {
+  for (const until = Date.now() + JOIN_MS; Date.now() < until;) {
+    await new Promise((r) => setTimeout(r, LOOK_MS));
+    const spine = await look();
+    if (spine) return spine;
+  }
+  return null;
+}
+
 async function make(
   scope: SpineScope,
   node: ConceptNode,
@@ -87,20 +107,31 @@ async function make(
   const shared = async () =>
     job.key ? spineOf(await readContent<unknown>(job.key), language) : null;
 
-  let spine = await shared();
-  if (!spine) {
+  const generated = async (): Promise<Spine> => {
     await logGenerationCalls(db as never, job, { jobId: crypto.randomUUID(), topicId });
     const started = Date.now();
     const payload = await job.run();
     // Another learner's map may have written the shared row meanwhile: theirs
     // stands, so the phases of both maps key on one spine.
-    spine = await shared();
-    if (!spine) {
-      spine = spineOf(payload);
-      if (job.key) await writeContent(job.key, job.kind, payload);
-    }
-    if (!spine) throw new Error("the spine came back without its lists");
+    const theirs = await shared();
+    if (theirs) return theirs;
+    const made = spineOf(payload);
+    if (job.key) await writeContent(job.key, job.kind, payload);
+    if (!made) throw new Error("the spine came back without its lists");
     logEvent("spine_made", { topic: topicId, node: node.id, ms: Date.now() - started });
+    return made;
+  };
+
+  let spine = await shared();
+  if (!spine) {
+    const claimed = !job.key || (await claimContent(job.key));
+    try {
+      // Claimed: whoever held it before may have landed since. Not: theirs is
+      // on its way, and is made here only if it never comes.
+      spine = (claimed ? await shared() : await landed(shared)) ?? (await generated());
+    } finally {
+      if (claimed && job.key) await releaseContent(job.key);
+    }
   }
   // The shared row was written for the same concept under the same id, so its
   // `nodeId` is this node's.

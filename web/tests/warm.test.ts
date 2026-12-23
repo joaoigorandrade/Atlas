@@ -119,3 +119,43 @@ describe("warm queue", () => {
     expect(queue.has("consume:n1")).toBe(false);
   });
 });
+
+describe("warm queue: a click that takes the warm's place", () => {
+  it("answers with its own task, to itself and to whoever had joined the warm", async () => {
+    const queue = createWarmQueue();
+    const slow = deferred<string>();
+    const joined = queue.run("consume:n1", () => slow.promise, true);
+
+    const taken = queue.take("consume:n1", async () => "streamed");
+    expect(await taken).toBe("streamed");
+    expect(await joined).toBe("streamed");
+    slow.resolve("warmed");
+    await tick();
+    expect(await queue.run("consume:n1", async () => "third")).toBe("streamed");
+  });
+
+  it("never runs a warm that was still queued", async () => {
+    const queue = createWarmQueue();
+    let warmed = 0;
+    queue.suspend();
+    queue.warm("consume:n1", async () => void warmed++);
+    await queue.take("consume:n1", async () => "streamed");
+    queue.resume();
+    await tick();
+    expect(warmed).toBe(0);
+  });
+
+  it("keeps the click's entry when the old warm fails, and frees it when the click's does", async () => {
+    const queue = createWarmQueue();
+    const slow = deferred<string>();
+    queue.run("consume:n1", () => slow.promise, true).catch(() => undefined);
+    const click = deferred<string>();
+    const taken = queue.take("consume:n1", () => click.promise);
+    slow.reject(new Error("warm failed"));
+    await tick();
+    expect(queue.has("consume:n1")).toBe(true);
+    click.reject(new Error("stream failed"));
+    await expect(taken).rejects.toThrow("stream failed");
+    expect(queue.has("consume:n1")).toBe(false);
+  });
+});

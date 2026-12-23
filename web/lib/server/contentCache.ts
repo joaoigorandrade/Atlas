@@ -259,13 +259,21 @@ export async function readManyContent(keys: string[]): Promise<Record<string, un
  * write races the function shutting down. Everyone else lets it settle behind
  * the learner, who has their content already.
  */
-export function writeContent(key: string, kind: string, payload: unknown): Promise<void> {
+export function writeContent(
+  key: string,
+  kind: string,
+  payload: unknown,
+  /** Leave a row that landed meanwhile alone: a warm nobody waited for. */
+  keep = false,
+): Promise<void> {
   const db = admin();
   if (!db) return Promise.resolve();
   // `.then` on a PostgrestBuilder is a thenable, not a Promise — wrapped so
   // the caller gets something it can await, catch and pass around.
   return Promise.resolve(
-    db.from("content_cache").upsert({ key, kind, payload }, { onConflict: "key" }),
+    db
+      .from("content_cache")
+      .upsert({ key, kind, payload }, { onConflict: "key", ignoreDuplicates: keep }),
   ).then(({ error }) => {
     if (error)
       console.error(
@@ -276,6 +284,37 @@ export function writeContent(key: string, kind: string, payload: unknown): Promi
         }),
       );
   });
+}
+
+/** A claim older than this was left by a server that died holding it. */
+const CLAIM_MS = 45_000;
+const claimKey = (key: string) => `making:${key}`;
+
+/**
+ * Say this server is making `key`. False when another one already is: two
+ * requests a second apart land on different servers, and each paid for the same
+ * spine. True when there is nobody to ask, since a claim only saves a call.
+ */
+export async function claimContent(key: string): Promise<boolean> {
+  const db = admin();
+  if (!db) return true;
+  const row = { key: claimKey(key), kind: "claim", payload: {} };
+  const table = () => db.from("content_cache");
+  const mine = await table()
+    .upsert(row, { onConflict: "key", ignoreDuplicates: true })
+    .select("key");
+  if (mine.error || mine.data.length) return true;
+  const stale = await table()
+    .update({ created_at: new Date().toISOString() })
+    .eq("key", row.key)
+    .lt("created_at", new Date(Date.now() - CLAIM_MS).toISOString())
+    .select("key");
+  return !!stale.error || stale.data.length > 0;
+}
+
+export async function releaseContent(key: string): Promise<void> {
+  // Never rejects: an error comes back on the result, and the claim lapses.
+  await admin()?.from("content_cache").delete().eq("key", claimKey(key));
 }
 
 /** Keys per round trip when forgetting — an `.in()` travels in the URL. */

@@ -38,6 +38,7 @@ import {
   summaryRequest,
   WarmDeclined,
 } from "@/lib/api";
+import { useNodeLoader } from "@/components/atlas/useNodeLoader";
 import type { Language } from "@/lib/i18n";
 import type { ErrorContext } from "@/lib/errorCopy";
 import type { createWarmQueue } from "@/lib/warm";
@@ -77,32 +78,6 @@ export type Generation = ReturnType<typeof useGeneration>;
 /** A background warm declines politely rather than raising — see `WarmDeclined`. */
 const opts = (prefetch: boolean) =>
   prefetch ? ({ prefetch: true } as const) : undefined;
-
-/**
- * One surface's loader: fetch it, put it in the run's cache, hand it back.
- *
- * Thirteen of these were the same eight lines with three names changed. That is
- * transport, which is the half the phases are meant to share — the reducers,
- * content shapes and gates stay purpose-built per phase, and nothing here
- * touches any of them.
- *
- * `prev[node.id] ? prev` is load-bearing: a warm that lands after the learner
- * has already opened the surface must not replace what they are reading.
- */
-function useNodeLoader<P, T>(
-  fetcher: (p: P, o?: { prefetch: true }) => Promise<T>,
-  params: (node: ConceptNode) => P,
-  set: React.Dispatch<React.SetStateAction<Record<string, T>>>,
-) {
-  return useCallback(
-    async (node: ConceptNode, prefetch = false) => {
-      const content = await fetcher(params(node), opts(prefetch));
-      set((prev) => (prev[node.id] ? prev : { ...prev, [node.id]: content }));
-      return content;
-    },
-    [fetcher, params, set],
-  );
-}
 
 export function useGeneration(opts_: {
   run: RunState;
@@ -369,7 +344,15 @@ export function useGeneration(opts_: {
     [summaryParams, applySummary, setSummaryFailed],
   );
 
-  const loadConsume = useNodeLoader(fetchConsume, consumeParams, setConsumeCache);
+  /** Readings being streamed to the screen right now. */
+  const streamingRef = useRef(new Set<string>());
+  const isStreaming = useCallback((id: string) => streamingRef.current.has(id), []);
+  const loadConsume = useNodeLoader(
+    fetchConsume,
+    consumeParams,
+    setConsumeCache,
+    isStreaming,
+  );
 
   /** A model view's address, in the warm queue and in `modelCache` alike. */
   const modelKey = (nodeId: string, chunkId: string, lens: AltKey) =>
@@ -396,14 +379,14 @@ export function useGeneration(opts_: {
           // there is nothing left to want.
           return !!graphRef.current.nodes.find((n) => n.id === nodeId)?.summary;
         case "consume":
-          return !!consumeCacheRef.current[nodeId];
+          return !!consumeCacheRef.current[nodeId] || isStreaming(nodeId);
         case "perform":
           return !!performCacheRef.current[nodeId];
         case "explain":
           return !!explainCacheRef.current[nodeId];
       }
     },
-    [consumeCacheRef, graphRef, performCacheRef, explainCacheRef],
+    [consumeCacheRef, graphRef, performCacheRef, explainCacheRef, isStreaming],
   );
 
   /** The request body `/api/content` batches to answer "is this already
@@ -444,6 +427,7 @@ export function useGeneration(opts_: {
         if (typeof p.summary === "string") applySummary(nodeId, p.summary);
         return;
       case "consume":
+        if (isStreaming(nodeId)) return;
         return put(setConsumeCache, p.chunks as ConsumeChunk[] | undefined);
       case "perform":
         return put(setPerformCache, p.content as PerformContent | undefined);
@@ -488,7 +472,7 @@ export function useGeneration(opts_: {
     opts,
     applySummary,
     loadSummary,
-    loadConsume,
+    streamingRef,
     modelKey,
     loadModel,
     loadPerform,

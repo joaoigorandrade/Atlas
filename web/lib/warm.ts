@@ -33,6 +33,13 @@ export interface WarmQueue {
    * calls skip the queue; background calls wait for a slot.
    */
   run<T>(key: string, task: () => Promise<T>, foreground?: boolean): Promise<T>;
+  /**
+   * Run `task` in place of whatever is at `key`: for a click whose own request
+   * puts words on screen long before the warm would land. The warm is not
+   * cancelled (it is paid for), but what it lands is no longer the answer here;
+   * whoever had joined it gets this one.
+   */
+  take<T>(key: string, task: () => Promise<T>): Promise<T>;
   /** Fire-and-forget warm. Errors are swallowed — nobody is watching. */
   warm(key: string, task: Task): void;
   /** Already in flight, or finished successfully this run. */
@@ -91,14 +98,15 @@ export function createWarmQueue(): WarmQueue {
         // not only when a hydrate lands). The key is the address; anything that
         // is not a node's content is skipped there. iOS does this in its own
         // warm cache, for the same reason.
-        mirrorLanded(key, value);
+        // One that was taken over is not what the learner is reading.
+        if (entries.get(key) === entry) mirrorLanded(key, value);
         active--;
         pump();
       },
       (error: unknown) => {
         // A failed attempt leaves no trace: drop the key so a later click can
         // retry and surface the error properly instead of replaying it.
-        entries.delete(key);
+        if (entries.get(key) === entry) entries.delete(key);
         entry.reject(error);
         active--;
         pump();
@@ -162,6 +170,15 @@ export function createWarmQueue(): WarmQueue {
 
   return {
     run,
+    take(key, task) {
+      const old = entries.get(key);
+      const at = queue.indexOf(key);
+      if (at >= 0) queue.splice(at, 1);
+      entries.delete(key);
+      const promise = run(key, task, true);
+      old?.resolve(promise);
+      return promise;
+    },
     warm(key, task) {
       if (entries.has(key)) return;
       void run(key, task).catch(() => undefined);
