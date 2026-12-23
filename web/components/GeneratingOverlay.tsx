@@ -1,7 +1,7 @@
 "use client";
 
 import { QuillMark } from "@/components/Engravings";
-import { color, font, kicker, motion, small } from "@/lib/theme";
+import { color, kicker, motion, type } from "@/lib/theme";
 import { usePresence } from "@/lib/motion";
 import { useT } from "@/lib/i18n";
 import { useEffect, useState } from "react";
@@ -69,13 +69,13 @@ export default function GeneratingOverlay({
       }}
     >
       <div style={{ textAlign: "center", maxWidth: 520, animation: "fadeUp 0.5s both" }}>
-        <div style={{ ...kicker(11, "0.18em"), marginBottom: 10 }}>{phase}</div>
+        <div style={{ ...kicker(12, "0.16em"), marginBottom: 10 }}>{phase}</div>
         <div
           style={{
-            fontFamily: font.serif,
-            fontSize: 24,
+            ...type.title,
             color: color.ink,
-            marginBottom: 20,
+            marginBottom: 24,
+            textWrap: "balance",
           }}
         >
           {message}
@@ -83,22 +83,17 @@ export default function GeneratingOverlay({
         <QuillMark />
         <div
           style={{
+            ...type.note,
             marginTop: 14,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 8,
-            fontFamily: font.mono,
-            fontSize: small(11),
-            letterSpacing: "0.08em",
-            color: color.inkGhost,
+            fontStyle: "italic",
+            color: color.inkFaint,
             animation: "breathe 2.4s ease-in-out infinite",
           }}
         >
           {t.generating}
         </div>
         {slow && (
-          <div style={{ marginTop: 12, fontSize: 14, color: color.inkMuted }}>
+          <div style={{ ...type.note, marginTop: 12, color: color.inkMuted }}>
             {t.slow}
           </div>
         )}

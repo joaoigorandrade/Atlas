@@ -10,23 +10,18 @@ import {
   type PhasesDoneMap,
   type ShakyReason,
 } from "@/lib/curriculum";
-import { color, layout } from "@/lib/theme";
+import { color } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 import NodeHoverCard, { useDwell, usePeek } from "@/components/map/NodeHoverCard";
 import MapNode, { useLevels } from "@/components/map/MapNode";
 import { nodeRetention, type StoredCard } from "@/lib/fsrs";
 import MapEdges from "@/components/map/MapEdges";
 import { regionsOf, seedOf } from "@/components/map/atlasTerrain";
-import { Fog, Land, StageLabels, Terrain } from "@/components/map/MapTerrain";
+import { Fog, Land, Terrain } from "@/components/map/MapTerrain";
 import { useBox, useTerritory } from "@/components/map/useMapPointer";
 import { useMapTouch } from "@/components/map/useMapTouch";
-import {
-  fitView,
-  phoneFocus,
-  mapBounds,
-  stageBands,
-  type ViewTransform,
-} from "@/components/map/mapGeometry";
+import { useFraming, useNames, useSharpLayer } from "@/components/map/useMapView";
+import { mapBounds, stageBands, type ViewTransform } from "@/components/map/mapGeometry";
 
 export type { ViewTransform } from "@/components/map/mapGeometry";
 export { CELEBRATE_MS } from "@/components/map/MapNode";
@@ -44,6 +39,10 @@ const STRINGS = {
   },
 } as const;
 
+const UNNAMED: Record<string, string> = {};
+
+/** A sheet of its own: the roads' trails run forever, and must not repaint the
+ *  land under them. */
 const layer = {
   position: "absolute",
   left: 0,
@@ -196,12 +195,15 @@ function MapCanvas({
     return () => window.removeEventListener("mouseup", up);
   }, [dragging]);
 
+  const ids = useMemo(() => nodes.map((n) => n.id), [nodes]);
+  const { wide, k } = useNames(positions, ids, view.scale);
+
   // Only on the map: while the map is building, nodes are still arriving and
   // a card over one would be describing a state nobody has acted on yet.
   const peekId = useDwell(
     screen === "map" && !dragging && hoverId !== selectedId ? hoverId : null,
   );
-  const peek = usePeek(peekId, view, box, {
+  const peek = usePeek(peekId, view, box, k, {
     nodes,
     positions,
     display,
@@ -213,7 +215,6 @@ function MapCanvas({
   });
 
   const q = query.trim().toLowerCase();
-  const ids = useMemo(() => nodes.map((n) => n.id), [nodes]);
   const retention = useMemo(() => nodeRetention(cards ?? []), [cards]);
   const regions = useMemo(() => regionsOf(nodes, edges), [nodes, edges]);
   const seed = useMemo(() => seedOf(ids), [ids]);
@@ -221,17 +222,10 @@ function MapCanvas({
   const stages = useMemo(() => stageBands(nodes, positions), [nodes, positions]);
   const building = screen === "building";
 
-  // Frame the whole map the first time it is on screen — a reload used to open
-  // on a fixed corner of it, half under the plan rail. Opening a fresh map
-  // still lands on its lit node: onboarding's `centerOn` runs after this.
-  const framed = useRef(false);
-  useEffect(() => {
-    if (screen !== "map" || !bounds || !box.w || framed.current) return;
-    framed.current = true;
-    const insets = { left: insetLeft, right: insetRight, top: layout.topBar, bottom: 0 };
-    const focus = box.w < layout.phone && phoneFocus(ids, display, positions, bounds);
-    onView(fitView(bounds, box, insets, focus || undefined));
-  }, [screen, bounds, box, insetLeft, insetRight, onView, ids, display, positions]);
+  const sharp = useSharpLayer(view);
+  const inset = { left: insetLeft, right: insetRight };
+  const live = screen === "map";
+  useFraming(live, box, bounds, { ids, display, positions }, inset, onView);
   const matching = useMemo(
     () =>
       new Set(nodes.filter((n) => n.label.toLowerCase().includes(q)).map((n) => n.id)),
@@ -258,7 +252,7 @@ function MapCanvas({
         {bounds && (
           <>
             <svg style={layer} width={1} height={1}>
-              <Terrain bounds={bounds} stages={stages} />
+              <Terrain bounds={bounds} />
             </svg>
             {!building && (
               <Land
@@ -267,7 +261,11 @@ function MapCanvas({
                 positions={positions}
                 display={display}
                 region={regions.of}
-                names={regions.name}
+                // A country is named after its capital, whose own name is
+                // already on the map: printing it twice helped nobody.
+                names={UNNAMED}
+                stages={stages.map((s) => s.x)}
+                stageLabels={stages.map((s) => s.label)}
                 seed={seed}
                 bounds={bounds}
                 frozen={dragging}
@@ -294,9 +292,6 @@ function MapCanvas({
                 frozen={dragging}
               />
             )}
-            <svg style={layer} width={1} height={1}>
-              <StageLabels bounds={bounds} stages={stages} />
-            </svg>
           </>
         )}
 
@@ -307,6 +302,8 @@ function MapCanvas({
             pos={positions[node.id]}
             state={display[node.id] ?? "unknown"}
             capital={node.id in regions.name}
+            done={phasesDone?.[node.id]}
+            room={wide[node.id]}
             arrival={
               building
                 ? `assemble 0.5s ${staggered ? (0.04 * i).toFixed(2) : "0"}s both`
@@ -336,7 +333,7 @@ function MapCanvas({
       </>
     ),
     // prettier-ignore
-    [bounds, stages, building, ids, edges, positions, display, regions, seed, dragging, highlighted, lockedPath, hover, screen, clear, nodes, pips, matching, staggered, spawnedIds, selectedId, q, won, t.gap, land.territory, retention],
+    [bounds, stages, building, ids, edges, positions, display, regions, seed, dragging, highlighted, lockedPath, hover, screen, clear, nodes, pips, matching, staggered, spawnedIds, selectedId, q, won, t.gap, land.territory, retention, phasesDone, wide],
   );
 
   return (
@@ -366,13 +363,14 @@ function MapCanvas({
       }}
     >
       <div
+        ref={sharp}
         style={{
           position: "absolute",
           left: 0,
           top: 0,
           transformOrigin: "0 0",
           transform: `translate(${view.x}px,${view.y}px) scale(${view.scale})`,
-          willChange: "transform",
+          ["--k" as string]: k,
         }}
       >
         {chart}

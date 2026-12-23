@@ -1,2 +1,269 @@
 /* The map, its rails and the node panel (components/map).
-   Rules only a pseudo-class, a keyframe or a media query can express. */
+   Rules only a pseudo-class, a keyframe or a media query can express, and the
+   rows the rails repeat. */
+
+/* A city: the lift is for cards — a mark that jumps and throws a rectangle of
+   shadow reads as a button. It only answers the cursor. */
+.at-city:hover {
+  transform: scale(1.09);
+}
+.at-city::after {
+  content: none;
+}
+.at-city:focus-visible {
+  outline: 2px solid var(--at-accent);
+  outline-offset: 5px;
+}
+
+/* The top bar's three surfaces, a step up from the shared control's size: this
+   is the app's navigation, not a setting. */
+.at-top .at-seg {
+  font-size: 14px !important;
+}
+/* The surface you are on is not a button to press; the other two are. */
+.at-top-search .at-field {
+  transition:
+    background 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    outline-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* A tablet held upright has no room for the words and a field to type in. */
+@media (min-width: 768px) and (max-width: 960px) {
+  .at-streak .at-top-word {
+    display: none;
+  }
+}
+
+/* A button does not take the page's `font-size-adjust` by itself, and Garamond
+   without it is set a size smaller than the text around it. */
+.at-rail-row,
+.at-next-up,
+.at-step,
+.at-chip,
+.at-rail-toggle {
+  font-size-adjust: inherit;
+}
+
+/* ---- the plan rail ------------------------------------------------------ */
+
+/* One quiet line: a sign, a name, sometimes a figure. */
+.at-rail-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 9px 8px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--at-ink-soft);
+  font-family: var(--font-serif), "EB Garamond", Georgia, serif;
+  font-size: 15.5px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  list-style: none;
+}
+.at-rail-row::-webkit-details-marker {
+  display: none;
+}
+.at-rail-name {
+  flex: 1;
+  min-width: 0;
+}
+.at-rail-turn {
+  color: var(--at-ink-faint);
+  font-size: 18px;
+  line-height: 1;
+  transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.at-map-key[open] .at-rail-turn {
+  transform: rotate(90deg);
+}
+
+/* The rail's one plate: the concept to go to. */
+.at-next-up {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* ---- the concept's journey (PhaseSteps) --------------------------------- */
+
+.at-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: calc(100% + 16px);
+  min-height: 46px;
+  margin: 0 -8px;
+  padding: 7px 10px 7px 8px;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.at-step[data-status="next"] {
+  min-height: 58px;
+  margin-block: 4px;
+  background: color-mix(in srgb, var(--at-accent) 8%, transparent);
+}
+.at-step:disabled {
+  cursor: default;
+}
+
+.at-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px 7px;
+  border: 1px solid var(--at-hairline-strong);
+  border-radius: 5px;
+  background: var(--at-card);
+  color: var(--at-ink-soft);
+  font-family: var(--font-serif), "EB Garamond", Georgia, serif;
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .at-rail-row:hover,
+  .at-step:not([data-status="next"]):hover:not(:disabled) {
+    background: rgba(var(--ink), 0.045);
+  }
+  .at-step[data-status="next"]:hover {
+    background: color-mix(in srgb, var(--at-accent) 13%, transparent);
+  }
+  .at-chip:hover {
+    border-color: rgba(var(--ink), 0.34);
+    color: var(--at-ink);
+  }
+}
+
+/* ---- the plates at the foot of the chart (MapInvite) -------------------- */
+
+.at-next-plate,
+.at-done-plate {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  cursor: pointer;
+}
+.at-next-plate {
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 11px 12px 11px 18px;
+}
+.at-done-plate {
+  gap: 20px;
+  width: 620px;
+  padding: 20px 22px;
+  animation: fadeUp 620ms cubic-bezier(0.2, 0.8, 0.3, 1) 260ms backwards;
+}
+/* The plate is the button; this is the part of it that says so. */
+.at-plate-cta {
+  flex: 0 0 auto;
+  padding: 11px 18px 12px;
+  border-radius: 5px;
+  background: var(--at-accent);
+  color: var(--at-accent-ink);
+  font-family: var(--font-caps), "IM Fell English SC", Georgia, serif;
+  font-size: 15.5px;
+  letter-spacing: 0.055em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* ---- phones ------------------------------------------------------------- */
+
+@media (max-width: 767px) {
+  .at-top .at-seg {
+    min-height: 38px;
+    padding: 6px 12px !important;
+    font-size: 14.5px !important;
+  }
+  .at-plan-rail {
+    gap: 26px !important;
+    padding-top: 70px !important;
+  }
+  .at-rail-row,
+  .at-step,
+  .at-next-up {
+    min-height: 48px;
+  }
+
+  /* The sheet: one hairline and a round shoulder, the heading at the top, the
+     button at the foot, and whatever is between them scrolls. */
+  .at-node-panel {
+    border-top: 1px solid var(--at-hairline-strong) !important;
+    border-radius: 14px 14px 0 0;
+    max-height: 60dvh;
+    padding: 26px 20px 0 !important;
+  }
+  .at-node-panel::after {
+    content: "";
+    display: block;
+    height: calc(18px + env(safe-area-inset-bottom));
+  }
+  .at-node-cta {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 0 -20px;
+    padding: 12px 20px calc(14px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, var(--at-card) 12px);
+  }
+  /* What a later step is for can wait until it is the next one. */
+  .at-step[data-status="later"] .at-step-note {
+    display: none !important;
+  }
+  .at-step {
+    min-height: 44px;
+    padding-block: 5px;
+  }
+  .at-step[data-status="next"] {
+    min-height: 54px;
+    margin-block: 2px;
+  }
+  .at-node-panel:not([data-node=""]) ~ .at-map-invite {
+    bottom: calc(60dvh + 10px) !important;
+  }
+
+  .at-done-plate {
+    flex-wrap: wrap;
+    gap: 14px 16px;
+    padding: 18px;
+  }
+  .at-done-plate .at-plate-cta {
+    flex: 1 0 100%;
+    padding-block: 14px;
+    text-align: center;
+  }
+}
+
+/* The panel's button stays in reach however long the ledger above it runs, and
+   the visit's clock steps off the panel onto the map beside it. */
+@media (min-width: 768px) {
+  .at-node-cta {
+    position: sticky;
+    bottom: -32px; /* the panel's own foot padding */
+    z-index: 2;
+    margin: 0 -24px;
+    padding: 12px 24px 18px;
+    background: linear-gradient(transparent, var(--at-card) 12px);
+  }
+  [data-testid="app"]:has(.at-node-panel) .at-screen-timer {
+    right: 372px !important;
+  }
+}

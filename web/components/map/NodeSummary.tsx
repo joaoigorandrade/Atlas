@@ -5,19 +5,16 @@
 
 import Rich from "@/components/Rich";
 import { SkeletonBars } from "@/components/Pending";
-import { color, font } from "@/lib/theme";
+import { color, type } from "@/lib/theme";
 
-export default function NodeSummary({ text, ink }: { text: string | null; ink: string }) {
+export default function NodeSummary({ text }: { text: string | null }) {
   return (
     <div
       style={{
-        fontFamily: font.serif,
-        fontSize: 16,
+        ...type.body,
         lineHeight: 1.5,
         color: color.inkSoft,
-        borderLeft: `2px solid ${ink}`,
-        padding: "2px 0 2px 15px",
-        marginBottom: 24,
+        marginBottom: 22,
         ...(text === null ? { display: "flex", flexDirection: "column", gap: 8 } : null),
       }}
     >

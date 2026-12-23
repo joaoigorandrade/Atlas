@@ -8,6 +8,7 @@ import {
   phaseIndex,
   phaseLabel,
   phasePlan,
+  planGates,
   primaryPhase,
   readingProgress,
   shakyLine,
@@ -21,9 +22,18 @@ import {
   type ProgressState,
   type ShakyReason,
 } from "@/lib/curriculum";
-import { color, font, motion, small } from "@/lib/theme";
+import {
+  asText,
+  color,
+  elevation,
+  figures,
+  kicker,
+  motion,
+  radius,
+  type,
+} from "@/lib/theme";
 import { usePresence } from "@/lib/motion";
-import NodeSeal from "@/components/map/NodeSeal";
+import StateMark from "@/components/map/StateMark";
 import { minutesLine, settlementLine } from "@/components/map/Relief";
 import { SEAL } from "@/components/map/MapNode";
 import type { ViewTransform } from "@/components/map/mapGeometry";
@@ -137,6 +147,8 @@ function Body({
   const plan = phasePlan(node);
   const phase = phaseIndex(plan, phasesDone, displayState, reviewed);
   const nextUp = primaryPhase(plan, phasesDone, displayState);
+  const gates = planGates(plan);
+  const share = gates.filter((p) => phasesDone?.includes(p)).length / gates.length;
   const reading =
     consumeProgress && !consumeProgress.finished && consumeProgress.total > 0
       ? readingProgress(consumeProgress)
@@ -164,11 +176,12 @@ function Body({
           ? t.next(phaseLabel(nextUp))
           : t.inReview;
 
-  // What the node costs: its rank and relief, and the work it still owes.
+  // What the node costs: its relief, and the work it still owes.
   const owed =
     node.gap || displayState === "mastered" ? 0 : minutesLeft(node, phasesDone);
   const facts = [
-    node.gap ? null : settlementLine(node, language),
+    // Said only where the map draws it: a hard concept has mountains beside it.
+    node.difficulty === "hard" && !node.gap ? settlementLine(node, language) : null,
     owed > 0 ? minutesLine(owed, language) : null,
     reading ? t.reading(reading.read, reading.total) : null,
     gaps > 0 ? t.openGaps(gaps) : null,
@@ -193,50 +206,32 @@ function Body({
     >
       <div
         style={{
-          width: 272,
+          width: 280,
           background: color.card,
-          border: `1px solid ${color.rule}`,
-          outline: `1px solid ${color.hairline}`,
-          outlineOffset: -4,
-          borderTop: `3px solid ${stateColor}`,
-          borderRadius: 3,
-          boxShadow: "0 16px 40px rgba(var(--shade),.17)",
-          padding: "12px 14px 11px",
+          border: `1px solid ${color.hairlineStrong}`,
+          borderRadius: radius.card,
+          boxShadow: elevation.float,
+          padding: "13px 16px 12px",
           transformOrigin: above ? "50% 100%" : "50% 0",
           animation: presence
             ? `peekIn ${motion.duration.fast}ms ${motion.ease.enter} both`
             : `peekOut ${EXIT_MS}ms ${motion.ease.exit} both`,
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 7,
-            marginBottom: 5,
-          }}
-        >
-          <NodeSeal node={node} state={displayState} done={phasesDone} size={18} />
-          <span
-            style={{
-              fontFamily: font.mono,
-              fontSize: small(9.5),
-              letterSpacing: "0.13em",
-              textTransform: "uppercase",
-              color: stateColor,
-            }}
-          >
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+          <StateMark state={displayState} size={14} share={share} />
+          <span style={kicker(11.5, "0.09em", asText(stateColor))}>
             {stateLabel(displayState, language)}
           </span>
         </div>
 
         <div
           style={{
-            fontFamily: font.serif,
-            fontSize: 17,
-            lineHeight: 1.18,
+            ...type.heading,
+            fontSize: 20,
+            lineHeight: 1.2,
             fontStyle: displayState === "gap" ? "italic" : "normal",
-            marginBottom: 7,
+            marginBottom: 4,
           }}
         >
           {node.label}
@@ -244,8 +239,8 @@ function Body({
 
         <div
           style={{
-            fontSize: 12.5,
-            lineHeight: 1.5,
+            ...type.note,
+            fontSize: 15,
             color: color.inkSoft,
             // Three lines of the confidence copy; the rail carries the rest.
             display: "-webkit-box",
@@ -259,31 +254,22 @@ function Body({
 
         <div
           style={{
+            ...figures,
             marginTop: 10,
             paddingTop: 9,
             borderTop: `1px solid ${color.hairline}`,
-            fontFamily: font.mono,
-            fontSize: small(10),
-            letterSpacing: "0.06em",
+            fontSize: 13.5,
+            lineHeight: 1.4,
             color: color.inkMuted,
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: "3px 10px",
-            }}
-          >
-            <span style={{ color: stateColor }}>{standing}</span>
-            {facts.map((fact) => (
-              <span key={fact}>{fact}</span>
-            ))}
-          </div>
-          {/* What the pointer can do about any of it, kept on its own line so
-              a long fact never pushes it out of the card. */}
-          <div style={{ marginTop: 5, color: color.inkGhost }}>
+          <span style={{ color: color.ink }}>{standing}</span>
+          {facts.map((fact) => (
+            <span key={fact}> · {fact}</span>
+          ))}
+          {/* What the pointer can do about any of it, kept on its own line so a
+              long fact never pushes it out of the card. */}
+          <div style={{ marginTop: 3, fontStyle: "italic", color: color.inkFaint }}>
             {displayState === "unknown" ? t.select : t.open}
           </div>
         </div>
@@ -318,8 +304,8 @@ export function useDwell(value: string | null, ms = 300, handoffMs = 90): string
 }
 
 /** Half the peek card's width, and how much room it needs below a node. */
-const CARD_HALF = 136;
-const CARD_CLEARANCE = 190;
+const CARD_HALF = 140;
+const CARD_CLEARANCE = 210;
 
 /**
  * Where the peek for `peekId` sits on screen, and what it says: beside the
@@ -330,6 +316,8 @@ export function usePeek(
   peekId: string | null,
   view: ViewTransform,
   box: { w: number; h: number },
+  /** How much the names and marks are enlarged at this zoom (`legible`). */
+  k: number,
   map: {
     nodes: ConceptNode[];
     positions: Record<string, { x: number; y: number }>;
@@ -358,7 +346,7 @@ export function usePeek(
     const x = view.x + pos.x * view.scale;
     const y = view.y + pos.y * view.scale;
     // The seal and the name under it, scaled — the card clears both.
-    const reach = (SEAL / 2 + 26) * view.scale;
+    const reach = (SEAL / 2 + 28) * view.scale * k;
     return {
       node,
       displayState: display[node.id] ?? "unknown",
@@ -383,6 +371,7 @@ export function usePeek(
     nodes,
     positions,
     view,
+    k,
     display,
     edges,
     reviewedNodes,

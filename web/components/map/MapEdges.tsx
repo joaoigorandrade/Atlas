@@ -53,12 +53,23 @@ export default function MapEdges({
                 : map.track;
         return (
           <g key={i}>
+            {/* A road is cut through the wash: a line of bare land either side of
+                it, so it holds against any colour it crosses. */}
+            {!building && (road || trail || hoverLit || pathLit) && (
+              <path
+                d={d}
+                fill="none"
+                stroke={map.land}
+                strokeWidth={5}
+                strokeOpacity={0.75}
+              />
+            )}
             <path
               d={d}
               fill="none"
               stroke={stroke}
               strokeOpacity={dashed ? 0.6 : 1}
-              strokeWidth={hoverLit || pathLit ? 2.4 : road ? 1.8 : trail ? 2 : 1.3}
+              strokeWidth={hoverLit || pathLit ? 2.2 : road || trail ? 1.7 : 1.4}
               strokeLinecap="round"
               // `pathLength` rescales every dash to it, so it is set only for the
               // ink-in, where the dash *is* the whole road.

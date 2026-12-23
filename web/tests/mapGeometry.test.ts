@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   edgePath,
   fitView,
+  legible,
   mapBounds,
+  nameRoom,
+  openingView,
   phaseArcs,
   roman,
   stageBands,
@@ -91,5 +94,35 @@ describe("mapGeometry", () => {
       { g: 1, x: 350, label: "II" },
     ]);
     expect(roman(14)).toBe("XIV");
+  });
+});
+
+describe("names on the map", () => {
+  const positions = {
+    a: { x: 100, y: 200 },
+    b: { x: 360, y: 200 },
+    c: { x: 360, y: 400 },
+  };
+
+  it("grows names as the map shrinks, within the room the map leaves them", () => {
+    const { wide, most } = nameRoom(positions, ["a", "b", "c"]);
+    expect(wide.a).toBeLessThan(260); // never into its neighbour's column
+    expect(legible(1, most)).toBe(1);
+    expect(legible(0.4, most)).toBeGreaterThan(1.5);
+    expect(legible(0.01, most)).toBe(most);
+    expect(legible(1.7, most)).toBeLessThan(1);
+  });
+
+  it("opens a small map whole on a phone, with its coast on screen", () => {
+    const bounds = { minX: 100, minY: 200, maxX: 880, maxY: 200 };
+    const ids = ["a", "b", "c", "d"];
+    const view = openingView(
+      { ids, display: {}, positions, bounds },
+      { w: 390, h: 844 },
+      { left: 0, right: 0, top: 57, bottom: 0 },
+      true,
+    );
+    expect(view.x + (bounds.minX - 100) * view.scale).toBeGreaterThanOrEqual(0);
+    expect(view.x + (bounds.maxX + 100) * view.scale).toBeLessThanOrEqual(390);
   });
 });

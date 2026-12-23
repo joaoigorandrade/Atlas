@@ -13,35 +13,43 @@
 // tab opens (`frontierTarget`) and runs the same action as the node's own CTA.
 
 import { pressable } from "@/components/ui/Button";
-import { plateStyle } from "@/components/ui/Plate";
-import { CompassRose, WaxSeal } from "@/components/ui/Ornaments";
+import { cartoucheStyle, plateStyle } from "@/components/ui/Plate";
+import { WaxSeal } from "@/components/ui/Ornaments";
+import StateMark from "@/components/map/StateMark";
 import {
   frontierTarget,
+  isCore,
   mapFinished,
   type ConceptGraph,
   type ConceptNode,
   type GoalKind,
   type NodeState,
 } from "@/lib/curriculum";
-import { color, font, kicker } from "@/lib/theme";
+import { color, elevation, font, kicker, type } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 
 const STRINGS = {
   en: {
     done: "Map complete",
-    line: "Test the whole map with a mock exam",
-    cta: "Start →",
+    line: (n: number) =>
+      n === 1
+        ? "You learned this concept. See how it holds up in a mock exam."
+        : `You learned all ${n} concepts. See how they hold together in a mock exam.`,
+    cta: "Sit the mock exam",
     nextKicker: "Next up",
-    nextBegin: "Begin →",
-    nextContinue: "Continue →",
+    nextBegin: "Begin",
+    nextContinue: "Continue",
   },
   "pt-BR": {
     done: "Mapa concluído",
-    line: "Teste o mapa inteiro com um simulado",
-    cta: "Começar →",
+    line: (n: number) =>
+      n === 1
+        ? "Você aprendeu este conceito. Veja como ele se sai num simulado."
+        : `Você aprendeu os ${n} conceitos. Veja como eles se sustentam juntos num simulado.`,
+    cta: "Fazer o simulado",
     nextKicker: "A seguir",
-    nextBegin: "Começar →",
-    nextContinue: "Continuar →",
+    nextBegin: "Começar",
+    nextContinue: "Continuar",
   },
 } as const;
 
@@ -72,9 +80,7 @@ export default function MapInvite({
   const next = nextId ? graph.nodes.find((n) => n.id === nextId) : undefined;
   if (!finished && !next) return null;
   const state = next ? (display[next.id] ?? "frontier") : "mastered";
-  const [kick, line, cta] = next
-    ? [t.nextKicker, next.label, state === "frontier" ? t.nextBegin : t.nextContinue]
-    : [t.done, t.line, t.cta];
+  const count = graph.nodes.filter((n) => isCore(n) && !n.gap).length;
   return (
     <div
       // A phone lifts it over the node sheet (globals.css).
@@ -90,42 +96,54 @@ export default function MapInvite({
         zIndex: 14,
       }}
     >
-      <div
-        className="at-lift"
-        data-testid={next ? "action-next-open" : "action-exam-open"}
-        {...pressable(() => (next ? onNext(next, state) : onExam()))}
-        style={{
-          ...plateStyle,
-          pointerEvents: "auto",
-          display: "flex",
-          alignItems: "center",
-          gap: 14,
-          minHeight: 56,
-          padding: "11px 18px 11px 14px",
-          cursor: "pointer",
-          boxShadow: "0 6px 22px rgba(var(--shade),.14)",
-          width: next ? "100%" : undefined,
-          maxWidth: "100%",
-        }}
-      >
-        {next ? <CompassRose size={30} /> : <WaxSeal size={30} />}
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={kicker(12, "0.12em", color.amberInk)}>{kick}</div>
-          <div style={{ fontFamily: font.serif, fontSize: 16, color: color.ink }}>
-            {line}
+      {next ? (
+        <div
+          className="at-lift at-next-plate"
+          data-testid="action-next-open"
+          {...pressable(() => onNext(next, state))}
+          style={{ ...plateStyle, boxShadow: elevation.float, pointerEvents: "auto" }}
+        >
+          <StateMark state={state} size={24} share={0.34} />
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={kicker(12, "0.08em", color.inkMuted)}>{t.nextKicker}</div>
+            <div
+              style={{
+                fontFamily: font.display,
+                fontSize: 19,
+                lineHeight: 1.2,
+                color: color.ink,
+              }}
+            >
+              {next.label}
+            </div>
           </div>
+          <span className="at-plate-cta">
+            {state === "frontier" ? t.nextBegin : t.nextContinue}
+          </span>
         </div>
-        <span
+      ) : (
+        // The earned one: the only plate on the map with an engraved frame, set
+        // down once, with the seal pressed as it lands.
+        <div
+          className="at-lift at-done-plate"
+          data-testid="action-exam-open"
+          {...pressable(onExam)}
           style={{
-            fontFamily: font.caps,
-            fontSize: 15,
-            color: color.accent,
-            whiteSpace: "nowrap",
+            ...cartoucheStyle,
+            boxShadow: elevation.float,
+            pointerEvents: "auto",
           }}
         >
-          {cta}
-        </span>
-      </div>
+          <WaxSeal size={46} stamp style={{ flex: "0 0 auto" }} />
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ ...type.heading, fontSize: 23, lineHeight: 1.2 }}>{t.done}</div>
+            <div style={{ ...type.note, fontSize: 15.5, color: color.inkMuted }}>
+              {t.line(count)}
+            </div>
+          </div>
+          <span className="at-plate-cta">{t.cta}</span>
+        </div>
+      )}
     </div>
   );
 }

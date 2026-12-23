@@ -24,7 +24,7 @@ export interface Bounds {
 }
 
 /** How far the canvas zooms in either direction — wheel, buttons and fit. */
-export const ZOOM = { min: 0.4, max: 1.7 } as const;
+export const ZOOM = { min: 0.34, max: 1.7 } as const;
 
 const clampScale = (s: number) => Math.min(ZOOM.max, Math.max(ZOOM.min, s));
 
@@ -82,15 +82,73 @@ export function fitView(
   };
 }
 
+/** The most concepts a phone frames whole. One more and the names, wrapped to
+ *  their columns, stop being readable at that size. */
+const PHONE_WHOLE = 4;
+
+/**
+ * The view a map opens on: all of it, clear of the rails and bars laid over it.
+ * A phone can only do that for a small map; a bigger one opens on `phoneFocus`.
+ */
+export function openingView(
+  { ids, display, positions, bounds }: Parameters<typeof phoneFocus>[0],
+  box: { w: number; h: number },
+  insets: Parameters<typeof fitView>[2],
+  phone: boolean,
+): ViewTransform {
+  if (!phone) return fitView(bounds, box, insets);
+  // The invite plate stands at the foot of a phone's chart.
+  const clear = { ...insets, bottom: 96 };
+  return ids.length <= PHONE_WHOLE
+    ? fitView(bounds, box, clear, undefined, 116)
+    : fitView(bounds, box, clear, phoneFocus({ ids, display, positions, bounds }));
+}
+
+/**
+ * How much bigger to set the names and the marks than the map under them, so a
+ * name reads the same at arm's length whether the map is framed whole on a
+ * phone or zoomed right in. `most` is what the map's own spacing leaves room
+ * for (`nameRoom`).
+ */
+export const legible = (scale: number, most: number) =>
+  Math.max(0.74, Math.min(most, scale ** -0.77));
+
+/** How wide each concept's name may run before it wraps — its column, less a
+ *  gutter — and how far names may be enlarged before two rows of them touch. */
+export function nameRoom(positions: Record<string, Pt>, ids: string[]) {
+  const wide: Record<string, number> = {};
+  let most = 2.4;
+  for (const id of ids) {
+    const p = positions[id];
+    if (!p) continue;
+    let dx = 280;
+    for (const other of ids) {
+      const q = positions[other];
+      if (other === id || !q) continue;
+      const [x, y] = [Math.abs(q.x - p.x), Math.abs(q.y - p.y)];
+      if (y < 74 && x > 24) dx = Math.min(dx, x);
+      else if (x < 200 && y >= 74) most = Math.min(most, y / 74);
+    }
+    wide[id] = Math.max(110, dx * 0.9);
+    most = Math.min(most, Math.max(1, wide[id] / 90));
+  }
+  return { wide, most: Math.max(1, most) };
+}
+
 /** Where a phone opens the map: the lit node, else one in progress, else (a
  *  finished map) the map's middle — framing all of it at phone width shrank the
  *  names past reading and the seals to 9px. */
-export function phoneFocus(
-  ids: string[],
-  display: Record<string, string>,
-  positions: Record<string, Pt>,
-  bounds: Bounds,
-): Pt {
+export function phoneFocus({
+  ids,
+  display,
+  positions,
+  bounds,
+}: {
+  ids: string[];
+  display: Record<string, string>;
+  positions: Record<string, Pt>;
+  bounds: Bounds;
+}): Pt {
   const lit =
     ids.find((id) => display[id] === "frontier") ??
     ids.find((id) => ["learning", "shaky", "gap"].includes(display[id] ?? ""));

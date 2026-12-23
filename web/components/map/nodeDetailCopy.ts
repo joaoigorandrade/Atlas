@@ -4,7 +4,7 @@
 // its component is one `tests/i18nCoverage.test.ts` covers, which is what
 // catches a line that came out identical in both languages.
 
-import type { NodeState } from "@/lib/curriculum";
+import type { NodeState, PhaseId } from "@/lib/curriculum";
 
 export const STRINGS = {
   en: {
@@ -19,12 +19,21 @@ export const STRINGS = {
       unknown: () => "Locked",
     } as Record<NodeState, (phase: string) => string>,
     phaseSpiral: "Steps",
-    next: "next",
-    redo: "redo",
+    minutes: (n: number) => `~${n} min`,
+    minutesLeft: (n: number) => `about ${n} min left`,
+    /** What each phase is for, in the learner's terms. */
+    purpose: {
+      consume: "Read it, a section at a time",
+      explain: "See it put into plain words",
+      perform: "Use it on a real case",
+      retain: "Keep it with short reviews",
+    } as Record<PhaseId, string>,
+    redo: "Redo",
     readingProgress: (read: number, total: number) => `${read} of ${total} read`,
     resumeReading: "Resume reading",
     closeGap: (label: string) => `Close gap · ${label}`,
     walkOn: (label: string) => `Next stop · ${label} →`,
+    learnThis: (label: string) => `Learn first · ${label} →`,
     doFirst: (phase: string) => `Do ${phase} first`,
     skipTo: (phase: string) => `Skip to ${phase} →`,
     skipKnown: "I already know this — prove it",
@@ -57,12 +66,20 @@ export const STRINGS = {
       unknown: () => "Bloqueado",
     } as Record<NodeState, (phase: string) => string>,
     phaseSpiral: "Etapas",
-    next: "próximo",
-    redo: "refazer",
+    minutes: (n: number) => `~${n} min`,
+    minutesLeft: (n: number) => `faltam uns ${n} min`,
+    purpose: {
+      consume: "Leia, uma seção por vez",
+      explain: "Veja dito em palavras simples",
+      perform: "Use num caso real",
+      retain: "Guarde com revisões curtas",
+    } as Record<PhaseId, string>,
+    redo: "Refazer",
     readingProgress: (read: number, total: number) => `${read} de ${total} lidas`,
     resumeReading: "Retomar a leitura",
     closeGap: (label: string) => `Fechar lacuna · ${label}`,
     walkOn: (label: string) => `Próxima parada · ${label} →`,
+    learnThis: (label: string) => `Antes, aprenda · ${label} →`,
     doFirst: (phase: string) => `Fazer ${phase} primeiro`,
     skipTo: (phase: string) => `Pular para ${phase} →`,
     skipKnown: "Eu já sei isso — provar",

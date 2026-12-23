@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { color, font, motion } from "@/lib/theme";
+import { color, elevation, font, motion, radius } from "@/lib/theme";
 import { usePresence } from "@/lib/motion";
 
 type Place = "top" | "bottom" | "right";
@@ -139,14 +139,14 @@ export default function HoverHint({
                 display: "block",
                 width: "max-content",
                 maxWidth: 240,
-                padding: "8px 11px",
-                background: "rgba(var(--ink),.94)",
+                padding: "8px 12px 9px",
+                background: color.ink,
                 color: color.paper,
-                borderRadius: 3,
-                fontFamily: font.sans,
-                fontSize: 12.5,
-                lineHeight: 1.45,
-                boxShadow: "0 10px 26px rgba(var(--shade),.24)",
+                borderRadius: radius.control,
+                fontFamily: font.serif,
+                fontSize: 14.5,
+                lineHeight: 1.4,
+                boxShadow: elevation.float,
                 transformOrigin: ORIGIN[place],
                 animation:
                   state === "in"

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { color, font } from "@/lib/theme";
+import { color, figures, radius } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 
 const STRINGS = {
@@ -33,12 +33,13 @@ export default function ScreenTimer() {
         right: 16,
         bottom: 16,
         zIndex: 40,
-        background: color.chipBg,
-        border: `1px solid ${color.hairline}`,
-        borderRadius: 20,
-        padding: "5px 11px",
-        fontFamily: font.mono,
-        fontSize: 12,
+        ...figures,
+        // A slip of the page itself, so it stays legible over whatever scrolls
+        // under it without being one more object on the screen.
+        background: "rgba(var(--paper),.82)",
+        borderRadius: radius.control,
+        padding: "1px 7px 2px",
+        fontSize: 13,
         color: color.inkFaint,
         pointerEvents: "none",
       }}

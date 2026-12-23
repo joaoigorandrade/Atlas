@@ -12,7 +12,7 @@ import {
   type SpineItem,
   type Standing,
 } from "@/lib/curriculum";
-import { asText, color, font, kicker, small } from "@/lib/theme";
+import { asText, color, figures, kicker, small, type } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 import Rich from "@/components/Rich";
 import { STRINGS } from "@/components/map/spineCopy";
@@ -40,9 +40,7 @@ const MARK: Record<Standing, { glyph: string; ink: string; bg: string; line: str
 };
 
 const quiet: React.CSSProperties = {
-  fontFamily: font.serif,
-  fontSize: 14,
-  lineHeight: 1.45,
+  ...type.note,
   color: color.inkMuted,
 };
 
@@ -81,9 +79,8 @@ function Row({ item, note, at }: { item: SpineItem; note?: string; at: Standing 
         <span
           style={{
             display: "block",
-            fontFamily: font.serif,
-            fontSize: 15,
-            lineHeight: 1.45,
+            ...type.note,
+            fontSize: 15.5,
             color: color.ink,
           }}
         >
@@ -102,7 +99,7 @@ function Row({ item, note, at }: { item: SpineItem; note?: string; at: Standing 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section style={{ marginTop: 16 }}>
-      <h4 style={{ ...kicker(10), margin: "0 0 4px" }}>{title}</h4>
+      <h4 style={{ ...kicker(11), margin: "0 0 4px" }}>{title}</h4>
       <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>{children}</ul>
     </section>
   );
@@ -209,7 +206,7 @@ export function SpineSection({ facts }: { facts?: SpineFacts }) {
   const held = ids.filter((id) => standing[id] === "held").length;
   const panel = `spine-${spine.nodeId}`;
   return (
-    <div style={{ marginBottom: 24 }}>
+    <div style={{ margin: "2px 0 22px" }}>
       <button
         type="button"
         className="at-press"
@@ -222,7 +219,7 @@ export function SpineSection({ facts }: { facts?: SpineFacts }) {
           alignItems: "baseline",
           gap: 10,
           width: "100%",
-          padding: "9px 0",
+          padding: "11px 0",
           background: "none",
           border: "none",
           borderTop: `1px solid ${color.hairline}`,
@@ -232,13 +229,13 @@ export function SpineSection({ facts }: { facts?: SpineFacts }) {
           color: color.ink,
         }}
       >
-        <span style={kicker(10)}>{t.title}</span>
+        <span style={kicker(11)}>{t.title}</span>
         <span
           style={{
             marginLeft: "auto",
             whiteSpace: "nowrap",
-            fontFamily: font.mono,
-            fontSize: small(10),
+            ...figures,
+            fontSize: small(13),
             color: color.inkMuted,
           }}
         >
