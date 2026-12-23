@@ -20,6 +20,8 @@ import {
   type NodeDifficulty,
   type NodeImportance,
   type NodeKind,
+  type Spine,
+  type SpineDigest,
   type SpineItem,
 } from "@/lib/curriculum";
 import { DEFAULT_CELL } from "@/lib/server/generate/cellNote";
@@ -98,7 +100,13 @@ export interface GenerateBody {
   /** The exam's per-concept spine items. Set by the server alone
    *  (`withSpines`, from the topic's own `node_content`) — a client's is dropped. */
   spines?: Record<string, SpineItem[]>;
-  nodes?: Array<{ id: string; label: string; state: string }>;
+  /** This concept's own spine, and what the concepts before it (and its
+   *  continent's other maps) taught. Set by the server alone (`withSpine`) for
+   *  consume, explain and perform — a client's is dropped. Both are key inputs. */
+  spine?: Spine;
+  digests?: SpineDigest[];
+  /** retain: each node may carry its `spine`, stamped the same way. */
+  nodes?: Array<{ id: string; label: string; state: string; spine?: Spine }>;
   budgetMin?: number;
   /** The caller reads NDJSON frames. Only kinds the phone also reads whole
    *  (retain) look at it; never a key input. */
@@ -168,16 +176,6 @@ export interface GenerateBody {
   scene?: string;
   cue?: string;
   targetForms?: string[];
-  // judge-socratic fields (#A, #B) — the dialogue so far, the anticipated
-  // misconceptions for this step, the ladder rung, this probe's own bar, and
-  // everything already said against it (the verdict grades the union).
-  history?: Array<{ role: "ai" | "learner"; text: string }>;
-  attempt?: number;
-  misconceptions?: Array<{ label: string; quality: string }>;
-  recurring?: unknown;
-  help?: number;
-  sufficient?: unknown;
-  said?: unknown;
 }
 
 /** A capped list of clean strings — the shape `recurring`, `sufficient` and
@@ -296,9 +294,11 @@ export const topicAxes = (body: GenerateBody) => {
 
 export const nodeAxes = (
   body: GenerateBody,
-): { nodeKind?: NodeKind; domain?: Domain; cell?: Cell; lesson?: string } & ReturnType<
-  typeof topicAxes
-> => {
+): { nodeKind?: NodeKind; domain?: Domain; cell?: Cell; lesson?: string } & Pick<
+  GenerateBody,
+  "spine" | "digests"
+> &
+  ReturnType<typeof topicAxes> => {
   const k = asNodeKind(body.nodeKind);
   const d = asDomain(body.domain);
   const cell = cellOf(asImportance(body.importance), asDifficulty(body.nodeDifficulty));
@@ -307,8 +307,10 @@ export const nodeAxes = (
     ...(d === "general" ? {} : { domain: d }),
     // The default cell writes the pre-grid prompt, so it keys to its old row.
     ...(cell === DEFAULT_CELL ? {} : { cell }),
-    // Only Perform is ever stamped with one (`withNodeCell`).
-    ...lessonAxis(body),
+    // The spine and the digests before it (`withSpine`), omitted when absent.
+    // Only Perform is stamped with a lesson, and on a spine it needs none.
+    ...(body.spine ? { spine: body.spine } : lessonAxis(body)),
+    ...(body.digests?.length ? { digests: body.digests } : {}),
     ...topicAxes(body),
   };
 };

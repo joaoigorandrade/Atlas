@@ -113,6 +113,9 @@ export function sectionText(c: ConsumeChunk): string {
 
 export interface ConsumeChunk {
   id: string;
+  /** The spine items this section teaches (`K1`, `E2`, …): what its check's
+   *  answer is evidence about. Absent on a pass written before spines. */
+  covers?: string[];
   /** Segment label, e.g. "1 · What it is". */
   kicker: string;
   terms: ConsumeTerm[];

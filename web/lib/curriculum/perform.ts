@@ -57,6 +57,8 @@ export interface PerformStep {
   /** True when getting this step wrong invalidates everything after it. The
    *  gate requires it: a run can omit a check, never a load-bearing step. */
   loadBearing: boolean;
+  /** The spine items this step exercises. Absent on a run written before spines. */
+  spine?: string[];
 }
 
 export interface PerformContent {

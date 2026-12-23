@@ -4,9 +4,6 @@
 // Explain, Perform, Retain and the exam — which is what connects the phases and
 // lets a miss anywhere name the item it missed. It is data, not an engine: each
 // phase keeps its own reducer, shape, validator and grader.
-//
-// Types only until WS2 lands the `spine` generator; the ids are what the other
-// workstreams key on.
 
 /** A key idea: something that must be known. Ids `K1`…`K6`. */
 export interface SpineIdea {
@@ -121,3 +118,30 @@ export const spineBucket = (id: string): "K" | "C" | "E" | "M" | null => {
   const b = id.charAt(0);
   return b === "K" || b === "C" || b === "E" || b === "M" ? b : null;
 };
+
+/**
+ * What an earlier concept already taught, as a later one's prompts read it
+ * (docs/PLAN-FLOW.md §3.0): its key ideas and its terms, never its prose.
+ * Stamped by the server alone (`withSpine`), for the concept's ancestors on the
+ * map and for the concepts of sibling maps in its continent.
+ */
+export interface SpineDigest {
+  label: string;
+  /** The sibling map it belongs to; absent for a concept of this same map. */
+  map?: string;
+  ideas: string[];
+  terms: SpineTerm[];
+}
+
+export function digestOf(
+  label: string,
+  s: Pick<Spine, "ideas" | "terms">,
+  map?: string,
+): SpineDigest {
+  return {
+    label,
+    ...(map ? { map } : null),
+    ideas: s.ideas.map((i) => i.text),
+    terms: s.terms,
+  };
+}

@@ -33,6 +33,8 @@ export interface ExplainReply {
 export interface ExplainContent {
   nodeId: string;
   nodeLabel: string;
+  /** The spine trap the listener voices (`M1`), where the pass had a spine. */
+  spine?: string[];
   /** The question this concept answers — where an explanation starts. */
   problem: string;
   analogy: { text: string; breaks: string };

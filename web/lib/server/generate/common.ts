@@ -4,7 +4,7 @@
 // gap offsets are computed here, never trusted from the model.
 
 // ---- tiny validation helpers (throw readable errors for the retry loop) ----
-import type { Domain, NodeKind, PhaseId } from "@/lib/curriculum";
+import type { Domain, NodeKind, PhaseId, Spine, SpineDigest } from "@/lib/curriculum";
 import type { Language } from "@/lib/i18n";
 import type { ChatMessage } from "@/lib/server/openrouter";
 
@@ -220,6 +220,10 @@ export interface Boundary {
   readingLens?: string;
   target?: { kind: string; text: string; date?: string };
   quickLook?: boolean;
+  /** This concept's own spine, and the digests of what was taught before it —
+   *  stamped by the server (`withSpine`). */
+  spine?: Spine;
+  digests?: SpineDigest[];
 }
 
 // The topic-level notes (language, country, target, lens) live in

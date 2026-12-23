@@ -8,6 +8,7 @@ import type {
   ExplainContent,
   PerformContent,
   RetainContent,
+  Spine,
 } from "@/lib/curriculum";
 
 /**
@@ -25,6 +26,9 @@ export interface RunCaches {
   explain: Record<string, ExplainContent>;
   perform: Record<string, PerformContent>;
   retain: RetainContent | null;
+  /** Each concept's ranked inventory, read-only on the client: the server makes
+   *  it (`withSpine`) and the node panel, the reading and the exam name it. */
+  spine: Record<string, Spine>;
 }
 
 export const emptyCaches = (): RunCaches => ({
@@ -33,4 +37,5 @@ export const emptyCaches = (): RunCaches => ({
   explain: {},
   perform: {},
   retain: null,
+  spine: {},
 });
