@@ -8,20 +8,21 @@
 // while a sanity check the learner skipped makes the run thinner, not wrong.
 // The run's form follows the node's kind (`PERFORM_FORM`).
 
+import { generateSalvaging } from "./salvage";
+import { knownIds, runCase, spineNote } from "./spineNote";
 import { ownMethod } from "./verify";
 import { cellNote } from "./cellNote";
-import type { Cell } from "@/lib/curriculum";
 import {
   type Boundary,
   arr,
   boundaryNote,
   fail,
   filled,
+  GIVENS_NOTE,
   domainNote,
   kindNote,
   languageNote,
   obj,
-  rejectEcho,
   user,
 } from "./common";
 import {
@@ -30,7 +31,14 @@ import {
   validateFeynmanJudgement,
   type FeynmanJudgement,
 } from "./judge";
-import type { Domain, NodeKind, PerformContent } from "@/lib/curriculum";
+import {
+  spineIds,
+  type Cell,
+  type Domain,
+  type NodeKind,
+  type PerformContent,
+  type Spine,
+} from "@/lib/curriculum";
 import { Language } from "@/lib/i18n";
 import { ChatMessage, generateJson } from "@/lib/server/openrouter";
 import { StreamFrame } from "@/lib/server/stream";
@@ -38,7 +46,8 @@ import { StreamFrame } from "@/lib/server/stream";
 /** How many steps one run is graded on. */
 export const PERFORM_STEP_BOUNDS = { min: 3, max: 6 } as const;
 
-export function validatePerform(nodeId: string, nodeLabel: string) {
+export function validatePerform(nodeId: string, nodeLabel: string, spine?: Spine) {
+  const known = new Set(spine ? spineIds(spine) : []);
   return (raw: unknown): PerformContent => {
     const root = obj(raw, "payload");
     const steps = arr(
@@ -48,16 +57,15 @@ export function validatePerform(nodeId: string, nodeLabel: string) {
       PERFORM_STEP_BOUNDS.max,
     ).map((v, i) => {
       const s = obj(v, `steps[${i}]`);
+      const exercised = knownIds(s.spine, known);
       return {
         id: `pf-${nodeId}-${i + 1}`,
         step: filled(s.step, `steps[${i}].step`),
         mustShow: arr(s.mustShow, `steps[${i}].mustShow`, 1, 3).map((m, j) =>
-          rejectEcho(
-            filled(m, `steps[${i}].mustShow[${j}]`),
-            `steps[${i}].mustShow[${j}]`,
-          ),
+          filled(m, `steps[${i}].mustShow[${j}]`),
         ),
         loadBearing: s.loadBearing !== false,
+        ...(exercised.length ? { spine: exercised } : null),
       };
     });
     // A run with no load-bearing step has no gate at all — everything would be
@@ -72,6 +80,20 @@ export function validatePerform(nodeId: string, nodeLabel: string) {
       steps,
     };
   };
+}
+
+/** What a run owes its spine: a load-bearing step that names no idea is a miss
+ *  nothing can be traced back from. A check of units may name none. */
+function untagged(run: PerformContent, spine?: Spine): string | null {
+  if (!spine) return null;
+  const at = run.steps.flatMap((s, i) => (s.loadBearing && !s.spine ? [i] : []));
+  return at.length
+    ? `${at.map((i) => `steps[${i}]`).join(", ")} must list in "spine" which of ${spineIds(
+        spine,
+      )
+        .filter((id) => /^[KE]/.test(id))
+        .join(", ")} it puts to work`
+    : null;
 }
 
 export interface PerformParams extends Boundary {
@@ -110,7 +132,7 @@ const PERFORM_FORM: Record<NodeKind, { run: string; steps: string; scaffold: str
   procedure: {
     run: "the learner is given ONE concrete case and carries the procedure out on it end to end, showing their work the way they would for real.",
     steps:
-      'One step per subgoal of the procedure, in order. "step" names the subgoal in 3-6 words, in the vocabulary the lesson used ("Form the augmented matrix", never "Step 2"), so that the report teaches the procedure\'s shape. Its method is the one the concept names and nothing lighter: a case a prerequisite\'s method already cracks (two unknowns solved by substitution when the concept is row reduction) is the wrong case — size it until only this method works (three unknowns, a free variable, an inconsistency).',
+      'One step per subgoal of the procedure, in order. "step" names the subgoal in 3-6 words, in the vocabulary the lesson used ("Form the augmented matrix", never "Step 2"), so that the report teaches the procedure\'s shape. Its method is the one the concept names and nothing lighter: a case a prerequisite\'s method already cracks (two unknowns solved by substitution when the concept is row reduction) is the wrong case — size it until only this method works.',
     scaffold: "the first subgoal to reach",
   },
   concept: {
@@ -148,37 +170,50 @@ const PERFORM_FORM: Record<NodeKind, { run: string; steps: string; scaffold: str
  * - The fixed rules come first and this concept — its form, its notes and the
  *   whole lesson — last, so the rules are a prefix every case shares.
  *
+ * With a spine, WHICH case is not the model's to pick: the first run is the
+ * situation met most often, and each re-run the next one with a boundary in it
+ * (`runCase`). The spine's terms and ideas then say what may be asked for, which
+ * is what the whole lesson's text (`lessonNote`) stands in for without one.
+ *
  * No `interestNote`: a run has no analogy to flavour, and the prompt never
  * used the interests for anything else (they are also out of the key; job.ts).
  */
 async function writePerform(params: PerformParams): Promise<PerformContent> {
   const { topic, nodeLabel, language = "en" } = params;
   // An unclassified node ran as a procedure before kinds reached this prompt.
+  const { spine, rerun = 0 } = params;
   const form = PERFORM_FORM[params.nodeKind ?? "procedure"];
-  return generateJson(
+  return generateSalvaging(
     user(
-      `Write a PERFORM pass for one concept — given at the end under THIS CONCEPT, with what this run is for that kind of concept. The learner works ONE concrete case, showing their work the way they would for real. On a first run they see the step NAMES (never what each must show); on a re-run they see nothing.
+      `Write a PERFORM pass for one concept — given at the end under THIS CONCEPT, with what this run is for that kind of concept. The learner works ONE concrete case, showing their work the way they would for real. Beside the case they see the step NAMES, never what each must show.
 
 THE CASE ("task"):
-- Self-contained and specific: real values and units, or a real situation, with everything needed to work it, in a sentence or two.
+- Self-contained and specific: a real situation with everything needed to work it, in a sentence or two — values with their units wherever it is worked with values. It ends on what the learner has to come up with. "A shop has rising costs; analyse them" is a topic; "A shop pays 900 a month in rent and 4 for each mug it sells at 10. How many mugs cover the month?" is a case.
 - It never names the steps, their order or the method.
 - Sized to be worked in about 5-10 minutes by someone who has the concept: a run, not a project. Choose values that keep the arithmetic clean, so that the hard part is the concept, not the sums.
+${GIVENS_NOTE}
 
-WORK IT FIRST ("work", written before the steps; the learner never sees it): solve the case yourself, end to end, then check the result a second way (substitute it back, or reach it by another method). If the two disagree, fix the case and solve it again. Every value in "mustShow" is copied from this checked work.
+WORK IT FIRST ("work", written before the steps; the learner never sees it): solve the case yourself, end to end, then check the result a second way (substitute it back, or reach it by another method). If the two disagree, fix the case and solve it again. Everything in "mustShow" is copied from this checked work.
 
-THE STEPS are the answer key the run is graded against. A first run shows only each "step" name up front, so a name must never give away its result; afterwards each one is a line of their report.
-- "mustShow": 1-3 specific, checkable things the work must contain at this step, each with its correct value on THIS case wherever the step produces one ("x = 3", "the net force, 14 N") — so the run is checked against a key, not re-derived. Never "understands" or "explains". Prefer values every correct route produces — the quantities the case asks for, each subgoal's result — over artifacts of one route (which row you pivot on, the order you combine terms): the judge counts another valid route as "good", so the key must not depend on yours.
-- "loadBearing": false only when everything after the step would still be correct without it — a units check, a plausibility check, a stated assumption. Every step that feeds the next is load-bearing, and at least one must be. A run fails when a load-bearing step is missing, so a step that only sets up notation — naming the unknowns, choosing a direction, a reference or a sign convention — is never load-bearing: another valid route skips it.
+THE STEPS are the answer key the run is graded against, and each one is a line of the learner's report.
+- "step": they read it before they start, so it names what to reach and never gives away what comes out ("Compare the two rates", not "See that the second rate is higher").
+- "mustShow": 1-3 specific, checkable things the work must contain at this step, each with its correct value or finding on THIS case ("x = 3", "the net force, 14 N", "the letter is later than the council it cites") — so the run is checked against a key, not re-derived. Never "understands", "explains" or "sets up correctly". Prefer what every correct route produces — what the case asks for, each subgoal's result — over artifacts of one route (which row you pivot on, the order you combine terms): the judge counts another valid route as "good", so the key must not depend on yours.
+- "loadBearing": false only when everything after the step would still be correct without it — a units check, a plausibility check, a stated assumption. Every step that feeds the next is load-bearing, and at least one must be. A run fails when a load-bearing step is missing, so a step that only sets up notation — naming the unknowns, choosing a direction or a sign convention — is never load-bearing: another valid route skips it.${
+        spine
+          ? `
+- "spine": the ids, from the <spine> at the end, of what the step puts to work — usually one K, or the E it turns on.`
+          : ""
+      }
 
 "scaffold" is offered ONLY if they stall: one sentence naming where to start, never its result.
 
 Return JSON:
 {
   "task": "…",
-  "work": "…the full solution, then the second-way check",
+  "work": "…",          // the solution, then the second-way check
   "scaffold": "…",
   "steps": [
-    { "step": "…", "mustShow": ["…"], "loadBearing": true },
+    { "step": "…", "mustShow": ["…"], "loadBearing": true${spine ? ', "spine": ["K1"]' : ""} },
     ...
   ]   // ${PERFORM_STEP_BOUNDS.min}-${PERFORM_STEP_BOUNDS.max} steps
 }
@@ -186,16 +221,43 @@ Return JSON:
 THIS CONCEPT: "${nodeLabel}", within "${topic}". For it, ${form.run}
 THE STEPS for it: ${form.steps}
 Its "scaffold" names ${form.scaffold}.${
-        params.rerun
-          ? `\nThe learner has already run this on a case like this ${params.rerun} time(s) and seen the report. Same concept, different values and a different surface — nothing from an earlier case may carry over as an answer.`
+        rerun
+          ? `\nThe learner has already run this on a case like this ${rerun} time(s) and seen the report. Same concept, different values and a different surface — nothing from an earlier case may carry over as an answer.`
           : ""
       }
-${boundaryNote(params)}${kindNote(params.nodeKind, "perform")}${domainNote(params.domain, "perform")}${cellNote(params.cell, "perform")}
-Where a note about this concept differs from the rules above, the note wins — and where two notes differ, the domain note wins over the kind note.${lessonNote(params.lesson)}${languageNote(language)}`,
+${boundaryNote(params, false)}${kindNote(params.nodeKind, "perform")}${domainNote(params.domain, "perform")}${cellNote(params.cell, "perform")}
+Where a note about this concept differs from the rules above, the note wins — and where two notes differ, the domain note wins.${
+        spine
+          ? runNote(
+              spine,
+              rerun,
+              // Judged at its boundary, or hard enough to need one (`cellNote`).
+              params.nodeKind === "concept" || params.cell?.[1] === "3",
+            )
+          : lessonNote(params.lesson)
+      }${languageNote(language)}`,
     ),
-    validatePerform(params.nodeId, nodeLabel),
+    validatePerform(params.nodeId, nodeLabel, spine),
+    (run) => untagged(run, spine),
     { label: "perform" },
   );
+}
+
+/** The run's own case, and the toolkit it is held to. */
+function runNote(spine: Spine, rerun: number, atBoundary: boolean): string {
+  const { situation, edge } = runCase(spine, rerun, atBoundary);
+  return `
+${spineNote(spine, "perform")}
+${
+  situation
+    ? `THE SITUATION for this run, already chosen: "${situation.situation}" Make it one specific case of that, with its own values or particulars.${
+        edge
+          ? ` Build it so that ${edge.id} decides it ("${edge.condition}" → "${edge.whatChanges}"). The task states the fact that triggers this without pointing at it, and the step where it matters is load-bearing.`
+          : ""
+      }
+`
+    : ""
+}THE TOOLKIT: the case is workable, and every mustShow is reachable, with the key ideas and terms above and what was already taught before this concept. Use their notation and method names exactly. Never require a formula, a technique, an option or a name that is in neither: that grades outside knowledge, not the concept.`;
 }
 
 /** The run tests what the lesson taught. Without this the case was written
@@ -252,14 +314,14 @@ Their work also includes a drawing (the attached image). Read it as part of the 
     : ""
 }
 Rule every step, by index. Compare the work against the key, and check the arithmetic and the units yourself: where the key gives a value, the learner's must equal it (an equivalent form — 0.5 for 1/2, a different but valid order of operations — still matches).
-- "good": the work carries this step out and its result is right. A different valid method that reaches the right result is "good" — you are checking the run, not a preferred route.
-- "skipped": the step is missing from the run.
+- "good": the work carries this step out and its result is right. A different valid method that reaches the right result is "good", and so is a step done without being named, when a later correct result could not exist without it — you are checking the run, not a preferred route.
+- "skipped": the step is missing from the run, and nothing in it shows it was done.
 - "confused": the step was carried out and its result is WRONG. A correct method with a wrong number is "confused", and a right final answer reached through a wrong intermediate value is still a wrong intermediate value.
 In each row, write \`quote\` BEFORE \`verdict\`: for a step you are about to rule "confused", the exact fragment of their work, under 20 words, that the ruling rests on; for "skipped" and "good", leave it empty.
 
 Return \`jargon\` as an empty array.
 
-In \`response\`, 2-4 sentences, as someone checking the work. Say where the run holds and where it breaks, naming the step by its name — never by its index or number (the indices above are for the verdicts only; the learner sees no step 0). For the first broken step, say what went wrong and the rule that fixes it — what to do differently next time — without writing out the corrected value: the learner may come back to this same case. On a clean run, name what made it clean. Never smooth over a wrong result.
+In \`response\`, 2-4 sentences, as someone checking the work. First where the run holds, in a clause, then where it first breaks — name the step by its name, never by its index (the learner sees no step 0), quote what they wrote there, and say what is wrong with it. End on the next move: the rule to apply and where to restart from, never the corrected value, because the learner may come back to this same case. On a clean run, name the decision that made it clean. "The sign flips when you move 6 across; redo it from that line" is a next move; "review the concept" is not.
 
 Return JSON: {"verdicts": [{"i": 0, "quote": "...", "verdict": "good" | "skipped" | "confused"}, ...one per step], "response": "...", "jargon": []}${languageNote(language)}`,
     },
