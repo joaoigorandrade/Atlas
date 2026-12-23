@@ -59,6 +59,7 @@ export const ERROR_STRINGS = {
       declined: "Skipped in the background.",
       unknown: "Something went wrong on our side. Try again in a moment.",
     } satisfies Record<ErrorCode, string>,
+    unreachable: "Your atlas couldn't be reached just now. Nothing is lost — try again.",
     context: {
       build: "Couldn't build the map",
       content: "Generation failed",
@@ -114,6 +115,8 @@ export const ERROR_STRINGS = {
       declined: "Ignorado em segundo plano.",
       unknown: "Algo deu errado do nosso lado. Tente de novo em um instante.",
     } satisfies Record<ErrorCode, string>,
+    unreachable:
+      "Não deu para acessar seu atlas agora. Nada foi perdido — tente de novo.",
     context: {
       build: "Não deu para montar o mapa",
       content: "Falha ao gerar",
@@ -156,6 +159,17 @@ export const ERROR_STRINGS = {
   },
 } as const;
 
+/** Work that only reads or writes the learner's own rows: no model is asked, so
+ *  a failure upstream must not be blamed on one. */
+const STORAGE: ReadonlySet<ErrorContext> = new Set([
+  "save",
+  "load",
+  "maps",
+  "openMap",
+  "exclude",
+  "account",
+]);
+
 export type ErrorStrings = (typeof ERROR_STRINGS)["en"];
 
 /** The two lines a failure gets: what failed, and why. */
@@ -183,6 +197,10 @@ export function errorLines(
       : undefined;
   return {
     kicker: context ? strings.context[context] : undefined,
-    message: specific ?? strings.code[code],
+    message:
+      specific ??
+      (code === "upstream" && context && STORAGE.has(context)
+        ? strings.unreachable
+        : strings.code[code]),
   };
 }

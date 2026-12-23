@@ -1,12 +1,12 @@
 "use client";
 
-// A section's pre-taught terms: one pill each, opening its definition inline.
-// Lifted out of ConsumeView to keep that file under its size ceiling.
+// A section's pre-taught terms: the words themselves on one line, each opening
+// its definition under them.
 
 import { STRINGS } from "./shared";
 import type { ConsumeTerm } from "@/lib/curriculum";
 import { useT } from "@/lib/i18n";
-import { color, font, small } from "@/lib/theme";
+import { color, kicker, type } from "@/lib/theme";
 import Rich from "@/components/Rich";
 
 export function TermPills({
@@ -23,64 +23,47 @@ export function TermPills({
 }) {
   const t = useT(STRINGS);
   if (!terms.length) return null;
+  const keyOf = (term: ConsumeTerm) => `${chunkId}:${term.t}`;
+  const open = terms.find((term) => keyOf(term) === openKey);
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 18 }}>
-      {terms.map((term) => {
-        const key = `${chunkId}:${term.t}`;
-        const open = openKey === key;
-        return (
-          <div key={key} style={{ display: "flex", flexDirection: "column" }}>
-            <button
-              className="at-press"
-              onClick={() => onToggle(key)}
-              aria-expanded={open}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 7,
-                padding: "5px 11px",
-                background: color.chipBg,
-                border: `1px solid ${color.hairlineStrong}`,
-                borderRadius: 20,
-                fontSize: 12.5,
-                color: color.inkSoft,
-                cursor: "pointer",
-              }}
-            >
-              <span
-                style={{
-                  fontFamily: font.mono,
-                  fontSize: small(9),
-                  letterSpacing: "0.08em",
-                  textTransform: "uppercase",
-                  color: color.amberInk,
-                }}
-              >
-                {t.term}
-              </span>
-              <Rich text={term.t} />
-            </button>
-            {open && (
-              <div
-                style={{
-                  marginTop: 7,
-                  maxWidth: 340,
-                  fontSize: 13,
-                  lineHeight: 1.5,
-                  color: color.inkSoft,
-                  background: color.amberBg,
-                  border: "1px solid rgba(var(--amber-ink),.2)",
-                  borderRadius: 3,
-                  padding: "9px 12px",
-                  animation: "fadeUp .25s both",
-                }}
-              >
-                <Rich text={term.d} />
-              </div>
-            )}
-          </div>
-        );
-      })}
+    <div style={{ marginBottom: 22 }}>
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "baseline",
+          gap: "6px 20px",
+        }}
+      >
+        <span style={kicker(11.5, "0.1em")}>{t.terms(terms.length)}</span>
+        {terms.map((term) => (
+          <button
+            key={term.t}
+            className="at-press ses-term"
+            onClick={() => onToggle(keyOf(term))}
+            aria-expanded={term === open}
+          >
+            <Rich text={term.t} />
+          </button>
+        ))}
+      </div>
+      {open && (
+        <div
+          key={open.t}
+          style={{
+            ...type.body,
+            fontSize: 16,
+            lineHeight: 1.5,
+            color: color.inkSoft,
+            marginTop: 11,
+            paddingLeft: 15,
+            borderLeft: `2px solid ${color.hairlineStrong}`,
+            animation: "softIn .24s both",
+          }}
+        >
+          <Rich text={open.d} />
+        </div>
+      )}
     </div>
   );
 }

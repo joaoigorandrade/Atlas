@@ -40,7 +40,7 @@ test("spine: the field card keeps what a concept holds, and what was shown of it
   await guess(page, 1);
   await sheet.getByTestId("action-finish").click();
   await page.getByTestId("phase-consume-recap").waitFor();
-  await page.getByRole("button", { name: "Back to the map" }).click();
+  await page.getByRole("button", { name: "← Map" }).click();
   await expect(page.getByTestId("app")).toHaveAttribute("data-screen", "map");
 
   const ledger = async () => {

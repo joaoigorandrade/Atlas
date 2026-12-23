@@ -1,35 +1,29 @@
 "use client";
 
-// The exam's last page: the score, the concepts it found weak, and the key —
-// every question with what they answered, what was right, and why.
+// The exam's last page: the score against its mark, the concepts it found weak,
+// and the key.
 
 import type { ExamAttempt, ExamQuestion, ExamScore } from "@/lib/curriculum";
 import { EXAM_PASS_PCT, STATE_COLOR } from "@/lib/curriculum";
 import Button from "@/components/ui/Button";
-import Plate from "@/components/ui/Plate";
-import Rich from "@/components/Rich";
-import { color, font, kicker } from "@/lib/theme";
+import Meter from "@/components/ui/Meter";
+import AnswerKey from "./AnswerKey";
+import { color, figures, font, kicker, type } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 
 const STRINGS = {
   en: {
-    result: "Result",
+    result: "Your result",
     score: (c: number, n: number) => `${c} of ${n} correct`,
-    passed: (pct: number) =>
-      `Passed — at or above ${pct}%. The map holds up under a paper, not only under its own phases.`,
+    passed: "Passed. The map holds up under a paper, not only under its own phases.",
     notPassed: (pct: number) =>
-      `Below ${pct}% — the concepts below are where to go back to before the real thing.`,
-    byConcept: "By concept · weakest first",
-    open: "Open on map →",
-    key: "The key",
-    yours: "Your answer",
-    wrote: "You wrote",
+      `Under the ${pct}% pass mark. Go back to the weakest concepts before the real thing.`,
+    byConcept: "By concept, weakest first",
+    open: "Open on the map",
     since: (delta: number, pct: number) =>
       delta === 0
         ? `Same as your last paper (${pct}%).`
         : `${delta > 0 ? "Up" : "Down"} ${Math.abs(delta)} points on your last paper (${pct}%).`,
-    noAnswer: "No matching choice",
-    right: "Correct answer",
     retake: "New paper, same settings",
     settings: "Change size or difficulty",
     exit: "Back to the map",
@@ -39,23 +33,17 @@ const STRINGS = {
         : `The ${n} questions you missed are now review cards, due today.`,
   },
   "pt-BR": {
-    result: "Resultado",
+    result: "Seu resultado",
     score: (c: number, n: number) => `${c} de ${n} corretas`,
-    passed: (pct: number) =>
-      `Aprovado — ${pct}% ou mais. O mapa se sustenta numa prova, não só nas próprias fases.`,
+    passed: "Aprovado. O mapa se sustenta numa prova, não só nas próprias fases.",
     notPassed: (pct: number) =>
-      `Abaixo de ${pct}% — os conceitos abaixo são onde voltar antes da prova de verdade.`,
-    byConcept: "Por conceito · os mais fracos primeiro",
-    open: "Abrir no mapa →",
-    key: "O gabarito",
-    yours: "Sua resposta",
-    wrote: "Você escreveu",
+      `Abaixo dos ${pct}% de aprovação. Volte aos conceitos mais fracos antes da prova de verdade.`,
+    byConcept: "Por conceito, os mais fracos primeiro",
+    open: "Abrir no mapa",
     since: (delta: number, pct: number) =>
       delta === 0
         ? `Igual à sua última prova (${pct}%).`
         : `${delta > 0 ? "Subiu" : "Caiu"} ${Math.abs(delta)} pontos desde a última prova (${pct}%).`,
-    noAnswer: "Nenhuma alternativa correspondente",
-    right: "Resposta correta",
     retake: "Nova prova, mesmas configurações",
     settings: "Mudar tamanho ou dificuldade",
     exit: "Voltar ao mapa",
@@ -73,7 +61,6 @@ export default function ExamResults({
   written,
   previous,
   labelOf,
-  accent,
   onOpenNode,
   onRetake,
   onSetup,
@@ -87,162 +74,152 @@ export default function ExamResults({
   /** The paper finished before this one, to read the trend against. */
   previous?: ExamAttempt;
   labelOf: (nodeId: string) => string;
-  accent: string;
   onOpenNode: (nodeId: string) => void;
   onRetake: () => void;
   onSetup: () => void;
   onExit: () => void;
 }) {
   const t = useT(STRINGS);
-  const tone = score.passed ? STATE_COLOR.mastered : STATE_COLOR.shaky;
+  const aside = { ...type.body, color: color.inkMuted, margin: "4px 0 0" } as const;
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-      <Plate
-        data-testid="exam-result"
-        style={{ padding: "28px 30px", textAlign: "center" }}
-      >
-        <div style={kicker(10.5, "0.14em")}>{t.result}</div>
+    <div className="at-stagger ses-column" style={{ gap: 52 }}>
+      <header data-testid="exam-result" style={{ textAlign: "center" }}>
+        <h1 style={{ ...kicker(12, "0.14em"), fontWeight: 400, margin: 0 }}>
+          {t.result}
+        </h1>
         <div
-          style={{ fontFamily: font.display, fontSize: 64, lineHeight: 1, color: tone }}
+          style={{
+            ...figures,
+            fontFamily: font.serif,
+            fontSize: "clamp(76px, 13vw, 112px)",
+            letterSpacing: "-0.03em",
+            lineHeight: 1,
+            margin: "8px 0 6px",
+          }}
         >
           {score.pct}%
         </div>
-        <div style={{ marginTop: 6, fontSize: 17 }}>
+        <div style={{ ...type.lead, ...figures }}>
           {t.score(score.correct, score.total)}
+        </div>
+        {/* The score against the mark it had to reach. */}
+        <div style={{ position: "relative", maxWidth: 340, margin: "20px auto 24px" }}>
+          <Meter
+            value={score.pct / 100}
+            ink={score.passed ? STATE_COLOR.mastered : STATE_COLOR.shaky}
+            label={t.result}
+          />
+          <span
+            aria-hidden
+            style={{
+              position: "absolute",
+              left: `${EXAM_PASS_PCT}%`,
+              top: -5,
+              width: 1,
+              height: 15,
+              background: color.inkSoft,
+            }}
+          />
         </div>
         <p
           style={{
-            margin: "12px auto 0",
-            maxWidth: 460,
-            fontSize: 15,
+            ...type.lead,
+            textWrap: "balance",
+            margin: "0 auto",
+            maxWidth: 500,
             color: color.inkSoft,
           }}
         >
-          {score.passed ? t.passed(EXAM_PASS_PCT) : t.notPassed(EXAM_PASS_PCT)}
+          {score.passed ? t.passed : t.notPassed(EXAM_PASS_PCT)}
         </p>
         {previous && (
-          <p
-            data-testid="exam-trend"
-            style={{ margin: "8px auto 0", fontSize: 14, color: color.inkMuted }}
-          >
+          <p data-testid="exam-trend" style={{ ...aside, ...figures, marginTop: 12 }}>
             {t.since(score.pct - previous.pct, previous.pct)}
           </p>
         )}
         {score.correct < score.total && (
-          <p
-            data-testid="exam-filed"
-            style={{ margin: "8px auto 0", fontSize: 14, color: color.inkMuted }}
-          >
+          <p data-testid="exam-filed" style={{ ...aside, ...figures }}>
             {t.filed(score.total - score.correct)}
           </p>
         )}
-      </Plate>
-
-      <Plate style={{ padding: "22px 24px" }}>
-        <div style={{ ...kicker(10, "0.12em"), marginBottom: 12 }}>{t.byConcept}</div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {score.byConcept.map((row) => {
-            const share = row.correct / row.total;
-            const ink =
-              share === 1
-                ? STATE_COLOR.mastered
-                : share >= 0.5
-                  ? color.amberInk
-                  : STATE_COLOR.gap;
-            return (
-              <div
-                key={row.nodeId}
-                style={{ display: "flex", alignItems: "center", gap: 12 }}
-              >
-                <span style={{ flex: 1, minWidth: 0, fontSize: 15 }}>
-                  {labelOf(row.nodeId)}
-                </span>
-                <span style={{ fontFamily: font.mono, fontSize: 12, color: ink }}>
-                  {row.correct}/{row.total}
-                </span>
-                {share < 1 && (
-                  <Button
-                    variant="quiet"
-                    data-testid={`action-exam-node-${row.nodeId}`}
-                    style={{ fontSize: 13.5 }}
-                    onClick={() => onOpenNode(row.nodeId)}
-                  >
-                    {t.open}
-                  </Button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </Plate>
-
-      <div>
-        <div style={{ ...kicker(10, "0.12em"), margin: "4px 0 12px" }}>{t.key}</div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {questions.map((q, i) => {
-            const pick = picks[q.id];
-            const right = pick === q.correctIndex;
-            return (
-              <Plate key={q.id} style={{ padding: "18px 22px" }}>
-                <div style={{ display: "flex", gap: 10, alignItems: "baseline" }}>
-                  <span
-                    aria-hidden
-                    style={{
-                      color: right ? STATE_COLOR.mastered : STATE_COLOR.gap,
-                      fontSize: 15,
-                    }}
-                  >
-                    {right ? "✓" : "✗"}
-                  </span>
-                  <div style={{ flex: 1, fontSize: 16, lineHeight: 1.5 }}>
-                    <span
-                      style={{
-                        fontFamily: font.mono,
-                        fontSize: 12,
-                        color: color.inkFaint,
-                      }}
-                    >
-                      {i + 1}.{" "}
-                    </span>
-                    <Rich text={q.q} />
-                  </div>
-                </div>
-                <div style={{ margin: "10px 0 0 25px", fontSize: 14.5, lineHeight: 1.5 }}>
-                  {written[q.id] && (
-                    <div style={{ color: color.inkMuted, fontStyle: "italic" }}>
-                      {t.wrote}: “{written[q.id]}”
-                    </div>
-                  )}
-                  {!right && (
-                    <div style={{ color: STATE_COLOR.gap }}>
-                      {t.yours}: {pick >= 0 ? <Rich text={q.opts[pick]} /> : t.noAnswer}
-                    </div>
-                  )}
-                  <div style={{ color: STATE_COLOR.mastered }}>
-                    {t.right}: <Rich text={q.opts[q.correctIndex]} />
-                  </div>
-                  <div style={{ marginTop: 6, color: color.inkMuted }}>
-                    <Rich text={q.explain} />
-                  </div>
-                </div>
-              </Plate>
-            );
-          })}
-        </div>
-      </div>
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <Button data-testid="action-exam-retake" accent={accent} onClick={onRetake}>
-          {t.retake}
-        </Button>
-        <Button
-          variant="secondary"
-          accent={accent}
-          data-testid="action-exam-setup"
-          onClick={onSetup}
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "center",
+            alignItems: "center",
+            gap: "12px 26px",
+            marginTop: 28,
+          }}
         >
-          {t.settings}
-        </Button>
+          <Button full={false} data-testid="action-exam-retake" onClick={onRetake}>
+            {t.retake}
+          </Button>
+          <Button variant="quiet" data-testid="action-exam-setup" onClick={onSetup}>
+            {t.settings}
+          </Button>
+        </div>
+      </header>
+
+      <section>
+        <h2 style={{ ...type.title, fontWeight: 400, margin: "0 0 6px" }}>
+          {t.byConcept}
+        </h2>
+        {score.byConcept.map((row, i) => {
+          const share = row.correct / row.total;
+          return (
+            <div
+              key={row.nodeId}
+              className="ses-concept"
+              style={{ borderTop: i ? `1px solid ${color.hairline}` : "none" }}
+            >
+              <span style={{ ...type.body, lineHeight: 1.35, flex: 1, minWidth: 0 }}>
+                {labelOf(row.nodeId)}
+              </span>
+              {share < 1 && (
+                <Button
+                  variant="quiet"
+                  data-testid={`action-exam-node-${row.nodeId}`}
+                  onClick={() => onOpenNode(row.nodeId)}
+                >
+                  {t.open}
+                </Button>
+              )}
+              <Meter
+                value={share}
+                ink={
+                  share === 1
+                    ? STATE_COLOR.mastered
+                    : share >= 0.5
+                      ? STATE_COLOR.shaky
+                      : STATE_COLOR.gap
+                }
+                height={4}
+                style={{ width: 72, flex: "0 0 auto" }}
+              />
+              <span
+                style={{
+                  ...type.body,
+                  ...figures,
+                  lineHeight: 1.35,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {row.correct}/{row.total}
+              </span>
+            </div>
+          );
+        })}
+      </section>
+
+      <AnswerKey
+        questions={questions}
+        picks={picks}
+        written={written}
+        labelOf={labelOf}
+      />
+
+      <div style={{ textAlign: "center" }}>
         <Button variant="quiet" data-testid="action-exam-exit" onClick={onExit}>
           {t.exit}
         </Button>

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { reviewAside, type ReviewCard } from "@/lib/curriculum";
-import { color, font, small } from "@/lib/theme";
+import { color, kicker, type } from "@/lib/theme";
 import { useLanguage } from "@/lib/i18n";
 import { fetchCardExplain, type CardExplanation } from "@/lib/cardExplain";
 import Rich from "@/components/Rich";
@@ -59,13 +59,12 @@ export default function CardAside({
   return (
     <div
       style={{
-        marginTop: 10,
-        borderLeft: `3px solid ${accent}`,
-        padding: "6px 0 6px 15px",
-        fontSize: 14.5,
-        lineHeight: 1.55,
+        ...type.body,
+        lineHeight: 1.5,
+        marginTop: 12,
+        paddingLeft: 16,
+        borderLeft: `2px solid ${color.hairlineStrong}`,
         color: color.inkSoft,
-        fontFamily: font.serif,
         animation: "fadeUp .25s both",
       }}
     >
@@ -98,15 +97,7 @@ function Body({
       <div style={{ color: color.ink, marginBottom: 8 }}>
         <Rich text={mine.ok.gist} />
       </div>
-      <div
-        style={{
-          fontFamily: font.caps,
-          fontSize: small(11),
-          letterSpacing: ".08em",
-          color: accent,
-          marginBottom: 4,
-        }}
-      >
+      <div style={{ ...kicker(11.5, "0.08em", accent), marginBottom: 4 }}>
         {t.howToThink}
       </div>
       <ol style={{ margin: 0, paddingLeft: 20 }}>

@@ -3,7 +3,7 @@
 // The mock exam sheet: setup → the paper, one question at a time → the result.
 // Presentational — the session lives in `useExam`.
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   examScore,
   examTotal,
@@ -18,7 +18,7 @@ import ExamSetup from "@/components/session/exam/ExamSetup";
 import ExamQuestionCard from "@/components/session/exam/ExamQuestionCard";
 import ExamResults from "@/components/session/exam/ExamResults";
 import ExamHistory from "@/components/session/exam/ExamHistory";
-import { color } from "@/lib/theme";
+import { asText, color, figures, measure, type } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 
 const STRINGS = {
@@ -27,13 +27,13 @@ const STRINGS = {
     kicker: "Mock exam",
     answered: (a: number, n: number) => `${a}/${n} answered`,
     short: (n: number) =>
-      `The rest of this paper didn't come through — it is ${n} questions long.`,
+      `The rest of this paper didn't come through: it is ${n} questions long.`,
   },
   "pt-BR": {
     back: "← Mapa",
     kicker: "Simulado",
     answered: (a: number, n: number) => `${a}/${n} respondidas`,
-    short: (n: number) => `O resto desta prova não chegou — ela tem ${n} questões.`,
+    short: (n: number) => `O resto desta prova não chegou: ela tem ${n} questões.`,
   },
 } as const;
 
@@ -62,6 +62,11 @@ export default function ExamView({
     graph.nodes.filter((n) => !n.gap && isCore(n)).length || graph.nodes.length;
   const question = session.questions[session.index];
   const total = examTotal(session);
+  // Each question, and the result, starts at the top of its own page.
+  const page = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    page.current?.scrollTo(0, 0);
+  }, [session.stage, session.index]);
   const answered = session.questions.filter(
     (q) => session.picks[q.id] !== undefined,
   ).length;
@@ -73,37 +78,38 @@ export default function ExamView({
         onBack={onExit}
         backTestId="action-exit"
         kicker={t.kicker}
-        accent={ACCENT}
+        accent={asText(ACCENT)}
         title={topic}
         meta={
           session.stage === "taking" ? (
-            <span style={{ fontSize: 13, color: color.inkFaint }}>
+            <span style={{ ...type.note, ...figures, color: color.inkMuted }}>
               {t.answered(answered, total)}
             </span>
           ) : undefined
         }
       />
-      <div style={{ flex: 1, overflowY: "auto" }}>
-        <div style={{ maxWidth: 680, margin: "0 auto", padding: "34px 20px 120px" }}>
+      <div className="ses-scroll" ref={page}>
+        <div className="ses-page" style={{ maxWidth: measure }}>
           {(session.stage === "setup" || session.stage === "writing") && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-              <ExamSetup
-                concepts={concepts}
-                count={session.count}
-                difficulty={session.difficulty}
-                writing={session.stage === "writing"}
-                error={session.error}
-                accent={ACCENT}
-                onConfigure={exam.configure}
-                onStart={() => exam.start(session.count, session.difficulty)}
-              />
+            <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
+              <div>
+                <ExamSetup
+                  concepts={concepts}
+                  count={session.count}
+                  difficulty={session.difficulty}
+                  writing={session.stage === "writing"}
+                  error={session.error}
+                  onConfigure={exam.configure}
+                  onStart={() => exam.start(session.count, session.difficulty)}
+                />
+              </div>
               <ExamHistory attempts={exam.attempts} />
             </div>
           )}
           {session.stage === "taking" && session.error === "short" && (
             <div
               data-testid="exam-short"
-              style={{ marginBottom: 14, fontSize: 14, color: color.amberInk }}
+              style={{ ...type.body, marginBottom: 18, color: color.amberInk }}
             >
               {t.short(session.questions.length)}
             </div>
@@ -132,7 +138,6 @@ export default function ExamView({
               written={session.written}
               previous={previousAttempt(exam.attempts, session.paperId)}
               labelOf={labelOf}
-              accent={ACCENT}
               onOpenNode={onOpenNode}
               onRetake={() => exam.start(session.count, session.difficulty)}
               onSetup={exam.toSetup}

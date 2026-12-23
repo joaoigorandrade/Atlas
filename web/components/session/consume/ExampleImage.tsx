@@ -2,14 +2,13 @@
 
 import { QuillMark } from "@/components/Engravings";
 import { useState } from "react";
-import { BLUE } from "./shared";
 import { ConsumeExample } from "@/lib/curriculum";
 import { useT } from "@/lib/i18n";
-import { color, font, small } from "@/lib/theme";
+import { color, radius, type } from "@/lib/theme";
 
 const STRINGS = {
-  en: { show: "Show figure", drawing: "Drawing the figure…" },
-  "pt-BR": { show: "Ver figura", drawing: "Desenhando a figura…" },
+  en: { show: "Draw the figure", drawing: "Drawing the figure…" },
+  "pt-BR": { show: "Desenhar a figura", drawing: "Desenhando a figura…" },
 };
 
 /**
@@ -51,11 +50,12 @@ export function ExampleImage({
   };
 
   const frame = {
-    marginBottom: 14,
+    marginBottom: 20,
     width: "100%",
     aspectRatio: "4 / 3",
-    borderRadius: 3,
+    borderRadius: radius.control,
     border: `1px solid ${color.hairline}`,
+    // The drawings come on white, whatever the scheme.
     background: "#fff",
   } as const;
 
@@ -63,20 +63,9 @@ export function ExampleImage({
     return (
       <button
         type="button"
+        className="at-press ses-link"
         onClick={load}
-        style={{
-          marginBottom: 12,
-          padding: "6px 12px",
-          fontFamily: font.mono,
-          fontSize: small(10.5),
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
-          color: BLUE,
-          background: "transparent",
-          border: `1px solid ${BLUE}`,
-          borderRadius: 3,
-          cursor: "pointer",
-        }}
+        style={{ margin: "-8px 0 18px", color: color.accent }}
       >
         {t.show}
       </button>
@@ -90,8 +79,10 @@ export function ExampleImage({
           display: "grid",
           placeContent: "center",
           gap: 10,
-          fontSize: 13,
-          color: color.inkGhost,
+          ...type.note,
+          fontStyle: "italic",
+          background: color.field,
+          color: color.inkMuted,
           textAlign: "center",
         }}
       >

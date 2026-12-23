@@ -11,32 +11,23 @@ export const STRINGS = {
     back: "← Map",
     sessionLabel: "Session · Consume",
     iKnowThis: "Prove it →",
-    kicker: "The reading",
-    // A diagram is not promised unless the sections actually carry one: a
-    // `procedure` gets a figure only when it carries the order, and a `fact`
-    // gets none at all (`kindNote`), so the old unconditional sentence
-    // described a page the learner was not looking at.
-    intro: (n: number, figures = true) =>
-      n > 0
-        ? `This is the reading. ${n} sections, each with a worked example${figures ? " and a diagram" : ""} — read them straight through.`
-        : "This is the reading —",
-    // Names the rung this node still owes — none once the ladder is walked.
-    introTail: (phase?: string) =>
-      `Rewrite any section to fit how you think, tap a term for its meaning before it’s used, and ask about any passage that doesn’t land. ${phase ? `The practice starts in ${phase}, after this.` : "This reading is all this concept asks of you."}`,
+    contents: "In this reading",
+    extent: (sections: number, min: number) =>
+      `${sections} section${sections === 1 ? "" : "s"}, about ${min} min`,
+    terms: (n: number) => (n === 1 ? "A word to know" : "Words to know"),
+    lenses: "Another way",
     writingFirst: "Writing your first section…",
     workedExample: "Worked example",
     takeaway: "Takeaway",
-    furtherReading: "further reading",
-    modelKicker: "Model view",
+    furtherReading: "Further reading:",
     modelOpening: "Opening this view…",
     modelWriting: "still writing…",
-    modelBeat: (n: number, total: number) => `Beat ${n} of ${total}`,
-    modelNext: "Next beat ↓",
+    modelBeat: (n: number, total: number) => `Part ${n} of ${total}`,
+    modelNext: "Next part ↓",
     modelRevealAll: "Show all",
     modelClose: "Close",
     modelBack: "← Back to the section",
     modelEmpty: "This view came back empty — close it and try another lens.",
-    diagramLabel: "diagram ·",
     finishBegin: (phase?: string) =>
       phase ? `Finish · begin ${phase} →` : "Finish the reading →",
     continueSection: (next: string) => `Continue · ${next} ↓`,
@@ -45,7 +36,6 @@ export const STRINGS = {
     simplifyingBody:
       "Repeatedly reaching for the simpler version usually means an earlier concept is shaky.",
     reviewPrereq: "Review prerequisite →",
-    term: "term",
     readAloud: "Read this section aloud",
     pauseReading: "Pause the reading",
     resumeReading: "Resume the reading",
@@ -53,21 +43,21 @@ export const STRINGS = {
     bufferingReading: "Loading the next part…",
     readingFailed: "Reading failed — tap to try again",
     readingFailedNote: "Couldn't read this aloud",
-    skipSection: "Skip this section",
-    showFullSection: "Show full section →",
-    minLeft: (n: number) => (n > 0 ? `~${n} min left` : ""),
+    skipSection: "Skip",
+    showFullSection: "Show the full section",
+    minLeft: (n: number) => (n > 0 ? `About ${n} min left` : ""),
     askFloating: "Ask about this →",
     jumpTo: (n: number, name: string) => `Jump to section ${n} · ${name}`,
     figureOf: (name: string) => `Diagram: ${name}`,
     yourDefault: "your default",
     // ---- ask about this
-    askSection: "Ask about this section →",
+    askSection: "Ask about this section",
     askAbout: "You asked about",
     askWholeSection: "About this section",
     askPlaceholder: "What didn’t land? Ask in your own words…",
     askSubmit: "Ask →",
     askExplain: "Explain this →",
-    askSuggested: "Not sure what to ask?",
+    askSuggested: "Not sure what to ask? Try",
     askThinking: "Reading the passage…",
     askClose: "Close",
     readingIncomplete:
@@ -76,27 +66,25 @@ export const STRINGS = {
     askFailed: "Couldn’t answer that one.",
     askRetry: "Ask again",
     // ---- the closing beat
-    recapKicker: "Session · Consume — complete",
+    recapKicker: "Reading finished",
     recapTitle: (t: string) => `That was ${t}.`,
     // No phase: a re-read of a concept whose ladder is already walked.
     recapLead: (phase?: string) =>
       phase
-        ? `Everything below came out of the reading you just did. ${phase} starts from here, and works from it without letting you look back.`
+        ? `${phase} starts from these lines, and works from them without letting you look back.`
         : "You have already walked this concept. Review keeps it from fading.",
+    recapKnew: "You knew this before you read it. One real case settles it.",
     recapSections: (n: number) => `${n} section${n === 1 ? "" : "s"} read`,
-    recapMinutes: (n: number) => `~${n} min`,
-    recapTerms: (n: number) => `${n} term${n === 1 ? "" : "s"} met`,
+    recapMinutes: (n: number) => `about ${n} min`,
     recapTakeaways: "What you took away",
     recapSkipped: "skipped",
     recapProvedTag: "proved",
     recapProved: (n: number) => `${n} proved before reading`,
-    recapMissed: "check missed · review this",
-    recapTermsHeading: "Terms you opened",
+    recapMissed: "check missed, worth another look",
+    recapTermsHeading: "Words you looked up",
     recapBegin: (phase?: string) =>
       phase ? `Begin ${phase} →` : "Done — back to the map →",
-    recapProve: (phase: string) => `You knew every section — prove it in ${phase} →`,
-    recapBackToMap: "Back to the map",
-    recapReread: "↑ Re-read",
+    recapProve: (phase: string) => `Prove it in ${phase} →`,
     checkKicker: "Before you continue",
     checkHint: "Answer from what you just read — one try, then the reading goes on.",
     checkAgain: "The right answer is marked above — the recap will name this one.",
@@ -118,18 +106,15 @@ export const STRINGS = {
     back: "← Mapa",
     sessionLabel: "Sessão · Consume",
     iKnowThis: "Provar →",
-    kicker: "A leitura",
-    intro: (n: number, figures = true) =>
-      n > 0
-        ? `Esta é a leitura. ${n} seções, cada uma com um exemplo resolvido${figures ? " e um diagrama" : ""} — leia-as em sequência.`
-        : "Esta é a leitura —",
-    introTail: (phase?: string) =>
-      `Reescreva qualquer seção do jeito que funciona melhor para você, toque em um termo para ver o significado antes de ele ser usado, e pergunte sobre qualquer trecho que não fez sentido. ${phase ? `A prática começa em ${phase}, depois disso.` : "Esta leitura é tudo o que este conceito pede de você."}`,
+    contents: "Nesta leitura",
+    extent: (sections: number, min: number) =>
+      `${sections} ${sections === 1 ? "seção" : "seções"}, cerca de ${min} min`,
+    terms: (n: number) => (n === 1 ? "Uma palavra para saber" : "Palavras para saber"),
+    lenses: "De outro jeito",
     writingFirst: "Escrevendo sua primeira seção…",
     workedExample: "Exemplo resolvido",
     takeaway: "Ideia central",
-    furtherReading: "para ler depois",
-    modelKicker: "Visão do modelo",
+    furtherReading: "Para ler depois:",
     modelOpening: "Abrindo esta visão…",
     modelWriting: "ainda sendo escrito…",
     modelBeat: (n: number, total: number) => `Passo ${n} de ${total}`,
@@ -138,7 +123,6 @@ export const STRINGS = {
     modelClose: "Fechar",
     modelBack: "← Voltar à seção",
     modelEmpty: "Esta visão voltou vazia — feche e tente outra lente.",
-    diagramLabel: "diagrama ·",
     finishBegin: (phase?: string) =>
       phase ? `Concluir · começar ${phase} →` : "Concluir a leitura →",
     continueSection: (next: string) => `Continuar · ${next} ↓`,
@@ -147,7 +131,6 @@ export const STRINGS = {
     simplifyingBody:
       "Recorrer repetidamente à versão mais simples geralmente indica que um conceito anterior está instável.",
     reviewPrereq: "Revisar pré-requisito →",
-    term: "termo",
     readAloud: "Ouvir esta seção",
     pauseReading: "Pausar a leitura",
     resumeReading: "Continuar a leitura",
@@ -155,21 +138,21 @@ export const STRINGS = {
     bufferingReading: "Carregando a próxima parte…",
     readingFailed: "A leitura falhou — toque para tentar de novo",
     readingFailedNote: "Não deu para ler em voz alta",
-    skipSection: "Pular esta seção",
-    showFullSection: "Mostrar seção completa →",
-    minLeft: (n: number) => (n > 0 ? `~${n} min restantes` : ""),
+    skipSection: "Pular",
+    showFullSection: "Mostrar a seção completa",
+    minLeft: (n: number) => (n > 0 ? `Faltam cerca de ${n} min` : ""),
     askFloating: "Perguntar sobre isto →",
     jumpTo: (n: number, name: string) => `Ir para a seção ${n} · ${name}`,
     figureOf: (name: string) => `Diagrama: ${name}`,
     yourDefault: "seu padrão",
     // ---- ask about this
-    askSection: "Perguntar sobre esta seção →",
+    askSection: "Perguntar sobre esta seção",
     askAbout: "Você perguntou sobre",
     askWholeSection: "Sobre esta seção",
     askPlaceholder: "O que não ficou claro? Pergunte com suas palavras…",
     askSubmit: "Perguntar →",
     askExplain: "Explicar isto →",
-    askSuggested: "Não sabe o que perguntar?",
+    askSuggested: "Não sabe o que perguntar? Tente",
     askThinking: "Lendo o trecho…",
     askClose: "Fechar",
     readingIncomplete:
@@ -178,27 +161,25 @@ export const STRINGS = {
     askFailed: "Não consegui responder essa.",
     askRetry: "Perguntar de novo",
     // ---- the closing beat
-    recapKicker: "Sessão · Consume — concluída",
+    recapKicker: "Leitura concluída",
     recapTitle: (t: string) => `Isso foi ${t}.`,
     recapLead: (phase?: string) =>
       phase
-        ? `Tudo abaixo saiu da leitura que você acabou de fazer. ${phase} começa daqui, e trabalha em cima disso sem deixar você olhar de volta.`
+        ? `${phase} parte destas linhas, e trabalha em cima delas sem deixar você olhar de volta.`
         : "Você já percorreu este conceito. A revisão evita que ele se apague.",
+    recapKnew: "Você já sabia isto antes de ler. Um caso real confirma.",
     recapSections: (n: number) => `${n} ${n === 1 ? "seção lida" : "seções lidas"}`,
-    recapMinutes: (n: number) => `~${n} min`,
-    recapTerms: (n: number) => `${n} ${n === 1 ? "termo visto" : "termos vistos"}`,
+    recapMinutes: (n: number) => `cerca de ${n} min`,
     recapTakeaways: "O que você leva daqui",
     recapSkipped: "pulada",
     recapProvedTag: "provada",
     recapProved: (n: number) =>
       `${n} ${n === 1 ? "provada antes da leitura" : "provadas antes da leitura"}`,
-    recapMissed: "pergunta errada · revise esta",
-    recapTermsHeading: "Termos que você abriu",
+    recapMissed: "pergunta errada, vale rever",
+    recapTermsHeading: "Palavras que você consultou",
     recapBegin: (phase?: string) =>
       phase ? `Começar ${phase} →` : "Pronto — voltar ao mapa →",
-    recapProve: (phase: string) => `Você já sabia cada seção — prove no ${phase} →`,
-    recapBackToMap: "Voltar ao mapa",
-    recapReread: "↑ Reler",
+    recapProve: (phase: string) => `Provar no ${phase} →`,
     checkKicker: "Antes de continuar",
     checkHint:
       "Responda com o que você acabou de ler — uma tentativa, e a leitura segue.",

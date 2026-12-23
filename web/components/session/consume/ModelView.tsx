@@ -12,10 +12,14 @@ import {
 } from "@/lib/curriculum";
 import { useLanguage, useT } from "@/lib/i18n";
 import { usePresence } from "@/lib/motion";
-import { color, font, motion, small } from "@/lib/theme";
+import { color, elevation, figures, kicker, motion, radius, type } from "@/lib/theme";
 import { useEffect, useRef, useState } from "react";
+import Button from "@/components/ui/Button";
 import Rich from "@/components/Rich";
 
+/** How long one beat holds the floor before the next reveals itself. Long
+ *  enough to read a couple of sentences, short enough that nobody sits waiting
+ *  — and skippable either way ("Next beat", "Show all"). */
 const BEAT_MS = 3400;
 const MODEL_EXIT_MS = motion.duration.fast;
 
@@ -97,7 +101,7 @@ export function ModelView({
         alignItems: "center",
         justifyContent: "center",
         padding: 24,
-        background: "rgba(33,25,18,0.5)",
+        background: "rgba(var(--shade),.52)",
         animation:
           state === "in"
             ? `softIn ${motion.duration.base}ms ${motion.ease.enter} both`
@@ -113,8 +117,8 @@ export function ModelView({
           flexDirection: "column",
           background: color.card,
           border: `1px solid ${color.hairlineStrong}`,
-          borderRadius: 3,
-          boxShadow: "0 24px 60px rgba(28,25,21,0.28)",
+          borderRadius: radius.sheet,
+          boxShadow: elevation.float,
           overflow: "hidden",
           animation:
             state === "in"
@@ -129,27 +133,14 @@ export function ModelView({
             display: "flex",
             alignItems: "flex-start",
             gap: 16,
-            padding: "18px 22px 14px",
+            padding: "24px 28px 18px",
             borderBottom: `1px solid ${color.hairline}`,
           }}
         >
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div
-              style={{
-                fontFamily: font.mono,
-                fontSize: small(9.5),
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-                color: BLUE,
-                marginBottom: 7,
-              }}
-            >
-              {t.modelKicker} · {sectionName(chunk.kicker)}
-            </div>
-            <div style={{ fontFamily: font.serif, fontSize: 24, lineHeight: 1.2 }}>
-              {label}
-            </div>
-            <div style={{ fontSize: 13, color: color.inkMuted, marginTop: 5 }}>
+            <div style={kicker(11.5, "0.12em")}>{sectionName(chunk.kicker)}</div>
+            <div style={{ ...type.title, marginTop: 5 }}>{label}</div>
+            <div style={{ ...type.body, lineHeight: 1.45, color: color.inkMuted }}>
               {lensNote(lens, language)}
             </div>
           </div>
@@ -162,17 +153,17 @@ export function ModelView({
             title={t.modelClose}
             style={{
               flex: "0 0 auto",
-              width: 30,
-              height: 30,
+              width: 32,
+              height: 32,
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
               padding: 0,
               borderRadius: "50%",
-              border: `1px solid ${color.hairlineStrong}`,
-              background: color.paper,
+              border: "none",
+              background: "rgba(var(--ink),.06)",
               color: color.inkMuted,
-              fontSize: 15,
+              fontSize: 18,
               lineHeight: 1,
               cursor: "pointer",
             }}
@@ -182,21 +173,20 @@ export function ModelView({
         </div>
 
         {/* The beats, on their rail */}
-        <div ref={bodyRef} style={{ flex: 1, overflowY: "auto", padding: "20px 22px" }}>
+        <div ref={bodyRef} style={{ flex: 1, overflowY: "auto", padding: "24px 28px" }}>
           {beats.length === 0 && !streaming ? (
             // Nothing landed and nothing is coming: the generation failed and
             // was already toasted. Say so here rather than leaving a skeleton
             // pulsing at a learner forever.
-            <div style={{ fontSize: 14, lineHeight: 1.6, color: color.inkMuted }}>
-              {t.modelEmpty}
-            </div>
+            <div style={{ ...type.body, color: color.inkMuted }}>{t.modelEmpty}</div>
           ) : beats.length === 0 ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <div
+                role="status"
                 style={{
-                  fontFamily: font.mono,
-                  fontSize: small(11),
-                  color: color.inkGhost,
+                  ...type.note,
+                  fontStyle: "italic",
+                  color: color.inkFaint,
                   marginBottom: 4,
                 }}
               >
@@ -210,8 +200,8 @@ export function ModelView({
                 key={i}
                 style={{
                   display: "flex",
-                  gap: 14,
-                  paddingBottom: i === shown - 1 ? 0 : 18,
+                  gap: 16,
+                  paddingBottom: i === shown - 1 ? 0 : 22,
                   animation: "fadeUp .45s both",
                 }}
               >
@@ -228,10 +218,10 @@ export function ModelView({
                 >
                   <span
                     style={{
-                      width: 9,
-                      height: 9,
-                      borderRadius: "50%",
-                      marginTop: 6,
+                      width: 7,
+                      height: 7,
+                      transform: "rotate(45deg)",
+                      margin: "8px 0 6px",
                       background: BLUE,
                     }}
                   />
@@ -240,38 +230,23 @@ export function ModelView({
                       style={{
                         flex: 1,
                         width: 1,
-                        background: "rgba(var(--state-learning),.32)",
+                        background: color.hairlineStrong,
                       }}
                     />
                   )}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontFamily: font.mono,
-                      fontSize: small(10),
-                      letterSpacing: "0.1em",
-                      textTransform: "uppercase",
-                      color: color.inkFaint,
-                      marginBottom: 6,
-                    }}
-                  >
+                  <div style={{ ...type.body, lineHeight: 1.35, fontWeight: 600 }}>
                     <Rich text={beat.label} />
                   </div>
-                  <div
-                    style={{
-                      fontFamily: font.serif,
-                      fontSize: 17,
-                      lineHeight: 1.62,
-                      color: color.ink,
-                    }}
-                  >
+                  <div style={{ ...type.body, fontSize: 18, textWrap: "pretty" }}>
                     {/* The newest beat is still being written — its words land
                         as they are decoded, with the nib at the end. */}
-                    <StreamingText
-                      text={beat.text}
-                      writing={streaming && i === beats.length - 1}
-                    />
+                    {streaming && i === beats.length - 1 ? (
+                      <StreamingText text={beat.text} writing />
+                    ) : (
+                      <Rich text={beat.text} />
+                    )}
                   </div>
                 </div>
               </div>
@@ -283,11 +258,10 @@ export function ModelView({
             <div
               style={{
                 marginTop: 18,
-                paddingLeft: 24,
-                fontFamily: font.mono,
-                fontSize: small(11),
-                color: color.inkGhost,
-                animation: "breathe 1.8s ease-in-out infinite",
+                paddingLeft: 26,
+                ...type.note,
+                fontStyle: "italic",
+                color: color.inkFaint,
               }}
             >
               {t.modelWriting}
@@ -302,79 +276,41 @@ export function ModelView({
             display: "flex",
             alignItems: "center",
             gap: 12,
-            padding: "13px 22px",
+            minHeight: 62,
+            padding: "11px 20px 11px 28px",
             borderTop: `1px solid ${color.hairline}`,
-            background: color.cardAlt,
           }}
         >
           {beats.length > 0 && (
-            <span
-              style={{
-                fontFamily: font.mono,
-                fontSize: small(10.5),
-                color: color.inkFaint,
-              }}
-            >
+            <span style={{ ...type.note, ...figures, color: color.inkFaint }}>
               {t.modelBeat(shown, beats.length)}
             </span>
           )}
           <div style={{ flex: 1 }} />
           {shown < beats.length && (
             <>
-              <button
-                className="at-press"
-                type="button"
-                onClick={() => setRevealed(beats.length)}
-                style={{
-                  background: "none",
-                  border: "none",
-                  padding: 0,
-                  fontFamily: "inherit",
-                  fontSize: 12.5,
-                  color: color.inkMuted,
-                  cursor: "pointer",
-                }}
-              >
+              <Button variant="quiet" onClick={() => setRevealed(beats.length)}>
                 {t.modelRevealAll}
-              </button>
-              <button
-                className="at-press"
-                type="button"
+              </Button>
+              <Button
+                variant="secondary"
+                full={false}
+                accent={color.ink}
                 onClick={() => setRevealed((n) => n + 1)}
-                style={{
-                  padding: "8px 14px",
-                  borderRadius: 3,
-                  border: `1px solid ${color.hairlineStrong}`,
-                  background: color.card,
-                  fontFamily: "inherit",
-                  fontSize: 13,
-                  color: color.ink,
-                  cursor: "pointer",
-                }}
+                style={{ padding: "9px 15px", fontSize: 14.5 }}
               >
                 {t.modelNext}
-              </button>
+              </Button>
             </>
           )}
           {done && (
-            <button
-              className="at-press"
-              type="button"
+            <Button
+              full={false}
               onClick={onClose}
-              style={{
-                padding: "8px 15px",
-                borderRadius: 3,
-                border: "none",
-                background: color.accent,
-                color: color.accentInk,
-                fontSize: 13,
-                fontFamily: font.caps,
-                letterSpacing: "0.06em",
-                cursor: "pointer",
-              }}
+              style={{ padding: "10px 17px", fontSize: 14.5 }}
             >
               {t.modelBack}
-            </button>
+            </Button>
           )}
         </div>
       </div>

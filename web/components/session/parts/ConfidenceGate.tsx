@@ -1,15 +1,11 @@
 "use client";
 
-// The one-tap "how sure are you?" that opens a run, before anything is shown.
-//
-// Taken before the work on purpose: a rating given after the first item is
-// seen is a rating of that item, not of what the learner thinks they know.
-// Its three answers stand for the felt-% in `CONFIDENCE_FELT`, the scale every
-// phase shares, so a reading here averages with the Crucible's and Predict's.
-// Same buttons, same `action-sure-<i>` handles as Predict's per-forecast tap.
+// The one-tap "how sure are you?" that rides on an answer. Its three answers
+// stand for the felt-% in `CONFIDENCE_FELT`, the scale every phase shares, so
+// a reading here averages with a review card's.
 
 import { useLanguage } from "@/lib/i18n";
-import { color, font } from "@/lib/theme";
+import { type } from "@/lib/theme";
 
 const STRINGS = {
   en: { sure: ["Not sure", "Fairly sure", "Very sure"] },
@@ -26,40 +22,43 @@ export default function ConfidenceGate({
 }) {
   const labels = STRINGS[useLanguage().language].sure;
   return (
-    <div data-testid="confidence-gate" style={{ marginTop: 18 }}>
-      <div
-        style={{
-          fontFamily: font.serif,
-          fontSize: 17,
-          lineHeight: 1.45,
-          color: color.ink,
-          marginBottom: 12,
-        }}
-      >
-        {question}
-      </div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {labels.map((label, i) => (
-          <button
-            key={i}
-            className="at-press"
-            data-testid={`action-sure-${i}`}
-            onClick={() => onPick(i)}
-            style={{
-              padding: "10px 16px",
-              borderRadius: 3,
-              // All three alike: a highlighted answer is a suggested one.
-              border: `1px solid ${color.hairlineStrong}`,
-              background: color.card,
-              color: color.ink,
-              fontSize: 14,
-              cursor: "pointer",
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+    <div data-testid="confidence-gate" style={{ marginTop: 22 }}>
+      <div style={{ ...type.body, lineHeight: 1.4, marginBottom: 12 }}>{question}</div>
+      <SureRow labels={labels} onPick={onPick} />
+    </div>
+  );
+}
+
+/** Three equal answers side by side, on a phone too. All alike: a highlighted
+ *  answer is a suggested one. */
+export function SureRow({
+  labels,
+  ariaSuffix,
+  keys = false,
+  onPick,
+}: {
+  labels: readonly string[];
+  /** What a tap also does, for a screen reader ("— show the answer"). */
+  ariaSuffix?: string;
+  /** Name the 1-3 keys, where there is a keyboard. */
+  keys?: boolean;
+  onPick: (level: number) => void;
+}) {
+  return (
+    <div style={{ display: "flex", gap: 8 }}>
+      {labels.map((label, i) => (
+        <button
+          key={i}
+          type="button"
+          className="at-press ses-sure"
+          data-testid={`action-sure-${i}`}
+          aria-label={ariaSuffix ? `${label} — ${ariaSuffix}` : undefined}
+          onClick={() => onPick(i)}
+        >
+          {label}
+          {keys && <kbd className="ses-key">{i + 1}</kbd>}
+        </button>
+      ))}
     </div>
   );
 }

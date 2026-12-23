@@ -1,2 +1,658 @@
 /* The phases, the review and the exam (components/session).
    Rules only a pseudo-class, a keyframe or a media query can express. */
+
+/* --- the page ----------------------------------------------------------- */
+
+.ses-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable both-edges;
+}
+.ses-page {
+  margin: 0 auto;
+  padding: clamp(28px, 6vh, 64px) 0 clamp(72px, 14vh, 140px);
+  width: calc(100% - 48px);
+}
+@media (max-width: 767px) {
+  .ses-scroll {
+    scrollbar-gutter: auto;
+  }
+  .ses-page {
+    width: calc(100% - 36px);
+    padding-top: 28px;
+  }
+}
+
+@media (min-width: 768px) {
+  .ses-phone-only {
+    display: none;
+  }
+}
+
+/* A stack whose rows may hold a long line without widening it. */
+.ses-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The ladder: beside the title in the masthead, or a strip hung under it. */
+.ses-track {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+  font-family: var(--font-caps), "IM Fell English SC", Georgia, serif;
+  font-size: 13.5px;
+  letter-spacing: 0.03em;
+}
+.ses-track li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ses-track li + li::before {
+  content: "";
+  width: 20px;
+  height: 1px;
+  margin: 0 5px 0 12px;
+  background: var(--at-hairline-strong);
+}
+@media (max-width: 1023px) {
+  .at-mast-end > .ses-track {
+    display: flex;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 38px;
+    padding: 0 18px;
+    font-size: 12.5px;
+    background: var(--at-card);
+    border-bottom: 1px solid var(--at-hairline);
+  }
+  .ses-track li + li {
+    flex: 1;
+  }
+  .ses-track li + li::before {
+    flex: 1;
+    width: auto;
+    margin: 0 4px 0 8px;
+  }
+  .ses-under-track {
+    margin-top: 38px;
+  }
+  /* The reading's contents carry the bar on, so its edge moves below them. */
+  header:has(+ .ses-toc) > .at-mast-end > .ses-track {
+    border-bottom-color: transparent;
+  }
+}
+
+/* --- answering ---------------------------------------------------------- */
+
+.ses-composer {
+  border: 1px solid var(--at-hairline-strong);
+  border-radius: 7px;
+  background: var(--at-field);
+  box-shadow: inset 0 1px 2px rgba(var(--shade), 0.08);
+  transition:
+    border-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ses-composer:has(textarea:focus) {
+  border-color: color-mix(in srgb, var(--at-accent) 70%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--at-accent) 14%, transparent);
+}
+.ses-composer-field {
+  display: block;
+  width: 100%;
+  padding: 15px 17px 11px;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  color: var(--at-ink);
+  font-family: var(--font-serif), "EB Garamond", Georgia, serif;
+  font-size: 17.5px;
+  line-height: 1.55;
+  resize: none;
+  field-sizing: content;
+}
+.ses-composer-field:focus,
+.ses-composer-field:focus-visible {
+  outline: none;
+}
+.ses-composer-field::placeholder {
+  color: var(--at-ink-faint);
+  font-style: italic;
+  opacity: 1;
+}
+.ses-composer[data-busy] .ses-composer-field {
+  opacity: 0.6;
+}
+.ses-composer-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 9px 9px 11px;
+  border-radius: 0 0 7px 7px;
+  background: var(--at-field);
+}
+/* Under a tall answer the foot docks to the bottom of the screen, so the way to
+   hand it in is always there. A short box would only be covered by it. */
+.ses-composer[data-tall] .ses-composer-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+}
+/* Waiting for an answer, the way to hand it in is an outline of itself. */
+.ses-composer-foot button:disabled {
+  background: none !important;
+  box-shadow: none !important;
+}
+/* Nothing to hand in here: the mic sits at the end of the line. */
+.ses-composer[data-inline] {
+  display: flex;
+  align-items: flex-end;
+}
+.ses-composer[data-inline] .ses-composer-field {
+  flex: 1;
+  min-width: 0;
+}
+.ses-composer[data-inline] .ses-composer-foot {
+  max-width: 50%;
+  padding-left: 0;
+  flex-direction: row-reverse;
+}
+.ses-composer-foot:not(:has(button)) {
+  display: none;
+}
+@media (max-width: 767px) {
+  .ses-composer-foot {
+    gap: 8px;
+    padding-bottom: max(9px, env(safe-area-inset-bottom));
+  }
+}
+
+.ses-choice {
+  display: flex;
+  align-items: baseline;
+  gap: 13px;
+  width: 100%;
+  padding: 13px 16px;
+  text-align: left;
+  border: 1px solid var(--at-hairline-strong);
+  border-radius: 6px;
+  background: var(--at-card);
+  color: var(--at-ink);
+  font-family: var(--font-serif), "EB Garamond", Georgia, serif;
+  font-size: 17px;
+  line-height: 1.42;
+  cursor: pointer;
+}
+.ses-choice-letter {
+  font-family: var(--font-caps), "IM Fell English SC", Georgia, serif;
+  font-size: 15px;
+  color: var(--at-ink-faint);
+}
+.ses-choice[data-tone="chosen"] {
+  border-color: var(--at-ink-soft);
+  box-shadow: inset 0 0 0 1px var(--at-ink-soft);
+  background: var(--at-field);
+}
+.ses-choice[data-tone="chosen"] .ses-choice-letter {
+  color: var(--at-ink);
+}
+.ses-choice[data-tone="right"] {
+  border-color: color-mix(in srgb, var(--at-state-mastered) 45%, transparent);
+  background: var(--at-success-bg);
+}
+.ses-choice[data-tone="wrong"] {
+  border-color: color-mix(in srgb, var(--at-state-gap) 40%, transparent);
+  background: none;
+}
+.ses-choice:disabled {
+  cursor: default;
+}
+
+.ses-sure {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border: 1px solid var(--at-hairline-strong);
+  border-radius: 5px;
+  background: var(--at-card);
+  color: var(--at-ink);
+  font-family: var(--font-serif), "EB Garamond", Georgia, serif;
+  font-size: 16.5px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .ses-choice[data-tone="idle"]:hover:not(:disabled),
+  .ses-sure:hover {
+    border-color: color-mix(in srgb, var(--at-ink) 42%, transparent);
+    background: var(--at-field);
+  }
+}
+
+.ses-key {
+  font-family: var(--font-serif), "EB Garamond", Georgia, serif;
+  font-variant-numeric: lining-nums;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--at-ink-faint);
+  border: 1px solid var(--at-hairline-strong);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  padding: 2px 5px 1px;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .ses-key {
+    display: none;
+  }
+}
+
+/* A number chosen from a row of them: Fell has no lining figures. */
+.ses-figs .at-seg {
+  font-family: var(--font-serif), "EB Garamond", Georgia, serif !important;
+  font-size: 18px !important;
+}
+.ses-figs[inert] {
+  opacity: 0.55;
+}
+
+/* --- the reading -------------------------------------------------------- */
+
+/* A section's own tools sit back until the section is being used. */
+@media (hover: hover) {
+  .ses-tools {
+    opacity: 0.62;
+    transition: opacity 240ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .ses-section:hover .ses-tools,
+  .ses-tools:focus-within {
+    opacity: 1;
+  }
+}
+
+/* Contents. A strip under the bar on a narrow screen: one segment a section.
+   In the margin of a wide one, a table of contents. */
+.ses-toc {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px max(18px, calc(50% - 340px)) 8px;
+  background: var(--at-card);
+  border-bottom: 1px solid var(--at-hairline);
+}
+.ses-toc ol {
+  flex: 1;
+  display: flex;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ses-toc li {
+  flex: 1;
+}
+.ses-toc button {
+  display: block;
+  width: 100%;
+  height: 16px;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  color: var(--at-ink-muted);
+  cursor: pointer;
+}
+.ses-toc button:disabled {
+  color: var(--at-ink-faint);
+  cursor: default;
+}
+.ses-toc-bar {
+  display: block;
+  height: 2px;
+  border-radius: 1px;
+  background: rgba(var(--ink), 0.13);
+}
+.ses-toc button:not(:disabled) .ses-toc-bar {
+  background: rgba(var(--ink), 0.42);
+}
+.ses-toc button[aria-current] .ses-toc-bar {
+  background: var(--at-ink-soft);
+}
+.ses-toc-name,
+.ses-toc-title {
+  display: none;
+}
+.ses-toc-left {
+  font-family: var(--font-serif), "EB Garamond", Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 13px;
+  color: var(--at-ink-faint);
+  white-space: nowrap;
+}
+@media (min-width: 1320px) {
+  .ses-toc {
+    position: absolute;
+    top: 122px;
+    left: calc(50% - 340px - 56px - 208px);
+    width: 208px;
+    padding: 0;
+    background: none;
+    border: none;
+    display: block;
+    z-index: 1;
+  }
+  .ses-toc ol {
+    display: block;
+    margin: 12px 0 16px;
+    border-left: 1px solid var(--at-hairline-strong);
+  }
+  .ses-toc button {
+    position: relative;
+    height: auto;
+    padding: 5px 0 5px 16px;
+    font-family: var(--font-serif), "EB Garamond", Georgia, serif;
+    font-size: 15.5px;
+    line-height: 1.3;
+  }
+  .ses-toc button[aria-current] {
+    color: var(--at-ink);
+  }
+  .ses-toc button:not(:disabled):hover {
+    color: var(--at-ink);
+  }
+  .ses-toc-bar {
+    display: none;
+  }
+  .ses-toc button[aria-current] .ses-toc-bar {
+    display: block;
+    position: absolute;
+    left: -2px;
+    top: 7px;
+    bottom: 7px;
+    width: 3px;
+    height: auto;
+  }
+  .ses-toc-name {
+    display: block;
+  }
+  .ses-toc-title {
+    display: block;
+  }
+  .ses-toc-left {
+    font-size: 14px;
+    font-style: italic;
+  }
+}
+
+/* A figure sits in the reading's outer margin where there is one, beside the
+   prose it draws, and in the column where there isn't. */
+.ses-figure {
+  margin: 30px auto;
+  max-width: 420px;
+}
+@media (min-width: 1320px) {
+  .ses-figure {
+    position: absolute;
+    left: calc(100% + 44px);
+    top: 6px;
+    bottom: 0;
+    width: 284px;
+    margin: 0;
+  }
+  .ses-figure > figure {
+    position: sticky;
+    top: 32px;
+  }
+}
+
+/* A worked example's steps hang on one line, numbered down the margin. */
+.ses-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ses-steps > li {
+  position: relative;
+  padding: 0 0 20px 40px;
+}
+.ses-steps > li:last-child {
+  padding-bottom: 0;
+}
+.ses-steps > li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 11.5px;
+  top: 29px;
+  bottom: 3px;
+  width: 1px;
+  background: var(--at-hairline-strong);
+}
+.ses-step-n {
+  position: absolute;
+  left: 0;
+  top: 1px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--at-hairline-strong);
+  font-family: var(--font-serif), "EB Garamond", Georgia, serif;
+  font-variant-numeric: lining-nums;
+  font-size: 13.5px;
+  line-height: 1;
+  color: var(--at-ink-muted);
+}
+
+/* A term to know: the word itself, underlined as a glossed word is. */
+.ses-term {
+  padding: 1px 0;
+  border: none;
+  background: none;
+  color: var(--at-ink-soft);
+  font-family: var(--font-serif), "EB Garamond", Georgia, serif;
+  font-style: italic;
+  font-size: 17px;
+  line-height: 1.35;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--at-ink-ghost);
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+.ses-term[aria-expanded="true"] {
+  color: var(--at-ink);
+  text-decoration-style: solid;
+}
+
+/* A quiet control set in the text. */
+.ses-link {
+  padding: 2px 0;
+  border: none;
+  background: none;
+  color: var(--at-ink-muted);
+  font-family: var(--font-serif), "EB Garamond", Georgia, serif;
+  font-size: 15px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .ses-link:hover {
+    color: var(--at-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+}
+
+/* --- perform's desk ----------------------------------------------------- */
+
+/* The case beside the work on a desk-sized screen, so it is in view for the
+   whole run; above it on anything narrower. */
+.ses-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
+}
+@media (min-width: 1080px) {
+  .ses-desk {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 44px;
+    align-items: start;
+  }
+  .ses-desk > :first-child {
+    position: sticky;
+    top: 28px;
+    max-height: calc(100dvh - 58px - 56px);
+    overflow-y: auto;
+  }
+}
+
+/* --- explain ------------------------------------------------------------ */
+
+/* The five cards, numbered down one line. */
+.ses-rungs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ses-rung {
+  position: relative;
+  padding: 0 0 26px 46px;
+}
+.ses-rung::before {
+  content: "";
+  position: absolute;
+  left: 13.5px;
+  top: 33px;
+  bottom: 3px;
+  width: 1px;
+  background: var(--at-hairline-strong);
+}
+.ses-rung-n {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--at-hairline-strong);
+  border-radius: 50%;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--at-ink-muted);
+}
+.ses-rung[data-on] .ses-rung-n {
+  top: 18px;
+  border-color: var(--at-ink-soft);
+  color: var(--at-ink);
+}
+.ses-rung[data-on]::before,
+.ses-rung:last-child::before {
+  content: none;
+}
+.ses-rung[data-ahead] {
+  padding-bottom: 20px;
+  padding-top: 2px;
+  color: var(--at-ink-faint);
+  font-size: 17px;
+  line-height: 1.4;
+}
+.ses-rung[data-ahead] .ses-rung-n {
+  border-style: dashed;
+  color: var(--at-ink-faint);
+}
+.ses-rung-act {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 0 38px 46px;
+}
+.ses-quiet-count {
+  font-size: 15px;
+  font-style: italic;
+  color: var(--at-ink-faint);
+}
+@media (max-width: 767px) {
+  .ses-rung,
+  .ses-rung-act {
+    padding-left: 38px;
+  }
+  /* The card in hand takes the whole width; its number has done its work. */
+  .ses-rung[data-on] {
+    padding-left: 0;
+  }
+  .ses-rung[data-on] .ses-rung-n {
+    display: none;
+  }
+  .ses-rung-act {
+    padding-left: 0;
+  }
+}
+
+/* --- the exam's results ------------------------------------------------- */
+
+.ses-concept {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 50px;
+  padding: 8px 0;
+}
+
+/* A question answered right, folded to its first line. */
+.ses-fold summary {
+  display: flex;
+  align-items: baseline;
+  gap: 11px;
+  padding: 13px 0;
+  cursor: pointer;
+  list-style: none;
+  font-size: 16.5px;
+  line-height: 1.4;
+}
+.ses-fold summary::-webkit-details-marker {
+  display: none;
+}
+.ses-fold-line {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--at-ink-soft);
+}
+.ses-fold[open] .ses-fold-line {
+  white-space: normal;
+  color: var(--at-ink);
+}
+.ses-fold summary::after {
+  content: "";
+  flex: 0 0 auto;
+  align-self: center;
+  width: 7px;
+  height: 7px;
+  margin: 0 4px 3px;
+  border: solid var(--at-ink-faint);
+  border-width: 0 1.2px 1.2px 0;
+  transform: rotate(45deg);
+}
+.ses-fold[open] summary::after {
+  transform: translateY(3px) rotate(225deg);
+}

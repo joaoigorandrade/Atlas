@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import Button from "@/components/ui/Button";
 import { CompassRose } from "@/components/ui/Ornaments";
-import { color, font, kicker as kickerStyle, motion, radius, type } from "@/lib/theme";
+import { color, kicker as kickerStyle, motion, radius, type } from "@/lib/theme";
 
 const STRINGS = {
   en: { tryAgain: "Try again" },
@@ -147,24 +147,15 @@ export function InlineError({
     >
       <span style={{ flex: 1, minWidth: 180 }}>{message}</span>
       {onRetry && (
-        <button
-          className="at-press"
+        <Button
+          variant="secondary"
+          accent={color.dangerInk}
+          full={false}
           onClick={onRetry}
-          style={{
-            flexShrink: 0,
-            padding: "7px 13px",
-            borderRadius: radius.control,
-            border: "1px solid rgba(var(--danger-ink),.3)",
-            background: "transparent",
-            color: color.dangerInk,
-            fontFamily: font.caps,
-            fontSize: 14,
-            letterSpacing: "0.04em",
-            cursor: "pointer",
-          }}
+          style={{ padding: "7px 13px", fontSize: 13.5 }}
         >
           {retryLabel ?? t.tryAgain}
-        </button>
+        </Button>
       )}
     </div>
   );

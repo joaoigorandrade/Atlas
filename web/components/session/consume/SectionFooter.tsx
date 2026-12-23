@@ -1,7 +1,7 @@
 "use client";
 
 import { InkDots } from "@/components/Pending";
-import { color } from "@/lib/theme";
+import { color, type } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 import Button from "@/components/ui/Button";
 import { STRINGS } from "./shared";
@@ -25,31 +25,28 @@ export function SectionFooter({
   onContinue: () => void;
 }) {
   const t = useT(STRINGS);
-  return next !== null || isLast ? (
-    <div style={{ marginTop: 30 }}>
-      <Button
-        data-testid={isLast ? "action-finish" : "action-continue"}
+  return (
+    <div style={{ marginTop: 34, textAlign: "center" }}>
+      {next !== null || isLast ? (
         // The one way forward, so it wears the primary style on every section,
         // not only the last: an outlined button read as an aside.
-        variant="primary"
-        full={false}
-        onClick={isLast ? onFinish : onContinue}
-      >
-        {isLast ? t.finishBegin(nextLabel) : t.continueSection(next ?? "")}
-      </Button>
-    </div>
-  ) : (
-    // Caught up to the writer — the next section is still
-    // being generated.
-    <div
-      style={{
-        marginTop: 30,
-        fontSize: 13,
-        color: color.inkFaint,
-        fontStyle: "italic",
-      }}
-    >
-      <InkDots size={3.5} /> {t.writingNext}
+        <Button
+          data-testid={isLast ? "action-finish" : "action-continue"}
+          full={false}
+          onClick={isLast ? onFinish : onContinue}
+          style={{ minWidth: "min(300px, 100%)" }}
+        >
+          {isLast ? t.finishBegin(nextLabel) : t.continueSection(next ?? "")}
+        </Button>
+      ) : (
+        // Caught up to the writer — the next section is still being generated.
+        <span
+          role="status"
+          style={{ ...type.note, fontStyle: "italic", color: color.inkFaint }}
+        >
+          <InkDots size={4} /> {t.writingNext}
+        </span>
+      )}
     </div>
   );
 }

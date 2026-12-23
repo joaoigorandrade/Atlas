@@ -4,11 +4,13 @@
 // construction, boxes and arrows. Both go to the checker; the tabs only pick
 // which one is on screen, and neither is cleared by switching.
 
-import { useState, type Ref } from "react";
-import { MicButton } from "@/components/VoiceInput";
+import { useState, type RefObject } from "react";
+import Composer from "@/components/session/parts/Composer";
 import SketchPad from "@/components/session/perform/SketchPad";
-import { performCopy, PERFORM_COLOR } from "@/lib/curriculum";
-import { color, font, kicker } from "@/lib/theme";
+import Button from "@/components/ui/Button";
+import Segmented from "@/components/ui/Segmented";
+import { performCopy } from "@/lib/curriculum";
+import { type } from "@/lib/theme";
 
 type Copy = ReturnType<typeof performCopy>;
 
@@ -17,36 +19,28 @@ export default function PerformWork({
   work,
   sketch,
   busy,
+  nudged,
   field,
   onWork,
   onSketch,
+  onNudge,
   onSubmit,
 }: {
   copy: Copy;
   work: string;
   sketch: string | undefined;
   busy: boolean;
-  field: Ref<HTMLTextAreaElement>;
+  /** The nudge has been taken; it isn't offered twice. */
+  nudged: boolean;
+  field: RefObject<HTMLTextAreaElement | null>;
   onWork: (value: string) => void;
   onSketch: (png: string | undefined) => void;
+  onNudge: () => void;
   onSubmit: () => void;
 }) {
   const [tab, setTab] = useState<"write" | "draw">(
     sketch && !work.trim() ? "draw" : "write",
   );
-  // A two-way segmented switch beside the label, not three look-alike
-  // kickers: on a phone it is the one thumb target the row needs.
-  const tabStyle = (on: boolean) =>
-    ({
-      ...kicker(10, "0.1em", on ? color.accentInk : color.inkMuted),
-      minHeight: 32,
-      padding: "0 14px",
-      background: on ? PERFORM_COLOR.accent : "none",
-      border: "none",
-      borderRadius: 2,
-      cursor: "pointer",
-    }) as const;
-
   return (
     <>
       <div
@@ -55,75 +49,56 @@ export default function PerformWork({
           alignItems: "center",
           justifyContent: "space-between",
           gap: 12,
-          marginBottom: 9,
+          marginBottom: 12,
         }}
       >
-        <span style={kicker(10, "0.1em", color.inkGhost)}>{copy.yourWork}</span>
-        <div
-          role="tablist"
-          style={{
-            display: "flex",
-            padding: 2,
-            borderRadius: 3,
-            border: `1px solid ${color.hairlineStrong}`,
-            background: color.card,
-          }}
-        >
-          {(["write", "draw"] as const).map((t) => (
-            <button
-              key={t}
-              role="tab"
-              aria-selected={tab === t}
-              data-testid={`perform-tab-${t}`}
-              onClick={() => setTab(t)}
-              style={tabStyle(tab === t)}
-            >
-              {copy[t]}
-              {t === "draw" && sketch ? " •" : ""}
-            </button>
-          ))}
-        </div>
-      </div>
-      {tab === "draw" ? (
-        <SketchPad
-          value={sketch}
-          onChange={onSketch}
-          disabled={busy}
-          labels={{ undo: copy.undo, clear: copy.clear }}
+        <span style={type.heading}>{copy.yourWork}</span>
+        <Segmented
+          label={copy.yourWork}
+          value={tab}
+          options={[
+            { value: "write", label: copy.write },
+            { value: "draw", label: `${copy.draw}${sketch ? " •" : ""}` },
+          ]}
+          onChange={setTab}
+          testId={(t) => `perform-tab-${t}`}
         />
-      ) : (
-        <>
-          <textarea
-            ref={field}
-            data-testid="field-answer"
-            value={work}
-            disabled={busy}
-            onChange={(e) => onWork(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                e.preventDefault();
-                if ((work.trim() || sketch) && !busy) onSubmit();
-              }
-            }}
-            placeholder={busy ? copy.judging : copy.placeholder}
-            rows={12}
-            style={{
-              width: "100%",
-              resize: "vertical",
-              padding: "14px 16px",
-              borderRadius: 3,
-              fontSize: 14.5,
-              lineHeight: 1.6,
-              fontFamily: font.serif,
-              border: `1px solid ${color.hairlineStrong}`,
-              background: color.card,
-              color: color.ink,
-              opacity: busy ? 0.6 : 1,
-            }}
-          />
-          <MicButton value={work} onChange={onWork} disabled={busy} />
-        </>
-      )}
+      </div>
+      <Composer
+        value={work}
+        onChange={onWork}
+        fieldRef={field}
+        rows={9}
+        busy={busy}
+        busyLabel={copy.judging}
+        label={copy.yourWork}
+        placeholder={copy.placeholder}
+        hint={copy.hint}
+        submit={{ label: copy.submit, onSubmit, ready: !!(work.trim() || sketch) }}
+        aside={
+          !nudged && (
+            <Button
+              variant="quiet"
+              data-testid="action-nudge"
+              onClick={onNudge}
+              disabled={busy}
+              style={{ whiteSpace: "nowrap" }}
+            >
+              {copy.stuck}
+            </Button>
+          )
+        }
+        pad={
+          tab === "draw" ? (
+            <SketchPad
+              value={sketch}
+              onChange={onSketch}
+              disabled={busy}
+              labels={{ undo: copy.undo, clear: copy.clear }}
+            />
+          ) : undefined
+        }
+      />
     </>
   );
 }

@@ -1,9 +1,9 @@
 "use client";
 
-import { BLUE, STRINGS } from "./shared";
+import { STRINGS } from "./shared";
 import { ConsumeFigure, figureLayers } from "@/lib/curriculum";
 import { useT } from "@/lib/i18n";
-import { color, font } from "@/lib/theme";
+import { color, elevation, font, radius } from "@/lib/theme";
 
 // ---- figure rendering ------------------------------------------------------
 // The model describes each chunk's figure as boxes + arrows; we lay it out as
@@ -13,9 +13,11 @@ import { color, font } from "@/lib/theme";
 const FIG_W = 300;
 const PAD = 12;
 const GAP_X = 12;
-const GAP_Y = 34;
-const LINE_H = 11;
-const CHAR_W = 5.1;
+const GAP_Y = 38;
+const LINE_H = 15;
+/** Garamond at 12.5, as wide as `font-size-adjust` draws it. */
+const CHAR_W = 6.2;
+const TYPE = 12.5;
 
 // SVG <text> can't hold <Rich>'s HTML span — it renders as an unknown element
 // in the SVG namespace, i.e. an empty box. Labels are short, so drop the
@@ -69,7 +71,7 @@ export function Figure({
     if (!row) continue;
     const w = (FIG_W - 2 * PAD - GAP_X * (row.length - 1)) / row.length;
     const laid = row.map((n) => wrap(plain(n.label), w));
-    const h = Math.max(...laid.map((l) => l.length)) * LINE_H + 14;
+    const h = Math.max(...laid.map((l) => l.length)) * LINE_H + 16;
     row.forEach((n, i) => {
       box.set(n.id, { x: PAD + i * (w + GAP_X), y, w, h, lines: laid[i] });
     });
@@ -85,9 +87,10 @@ export function Figure({
       style={{
         width: "100%",
         height: "auto",
-        borderRadius: 3,
+        borderRadius: radius.card,
         border: `1px solid ${color.hairline}`,
         background: color.card,
+        boxShadow: elevation.rest,
         display: "block",
       }}
     >
@@ -103,7 +106,7 @@ export function Figure({
           refY="3"
           orient="auto"
         >
-          <path d="M0,0 L6,3 L0,6 Z" fill={BLUE} />
+          <path d="M0,0.4 L6,3 L0,5.6 Z" fill={color.inkMuted} />
         </marker>
       </defs>
       {figure.edges.map((e, i) => {
@@ -140,8 +143,8 @@ export function Figure({
             <path
               d={`M ${ax} ${ay} Q ${cx} ${cy} ${bx} ${by}`}
               fill="none"
-              stroke={BLUE}
-              strokeWidth={1.4}
+              stroke={color.inkMuted}
+              strokeWidth={1}
               markerEnd={`url(#ah-${id})`}
             />
             {e.label && (
@@ -149,11 +152,12 @@ export function Figure({
                 x={leansRight ? lx + 4 : lx - 4}
                 y={(ay + 2 * cy + by) / 4 + 3}
                 textAnchor={leansRight ? "start" : "end"}
-                fontFamily={font.mono}
-                fontSize={9.5}
+                fontFamily={font.serif}
+                fontStyle="italic"
+                fontSize={TYPE}
                 fill={color.inkMuted}
                 stroke={color.card}
-                strokeWidth={3}
+                strokeWidth={4}
                 paintOrder="stroke"
               >
                 {plain(e.label)}
@@ -172,23 +176,27 @@ export function Figure({
               y={b.y}
               width={b.w}
               height={b.h}
-              rx={7}
-              fill={color.card}
-              stroke={BLUE}
-              strokeWidth={1.2}
+              rx={3}
+              fill={color.field}
+              stroke={color.inkMuted}
+              strokeWidth={0.8}
             />
             <text
               textAnchor="middle"
-              fontFamily={font.sans}
-              fontSize={9.5}
+              fontFamily={font.serif}
+              fontSize={TYPE}
               fill={color.ink}
             >
               {b.lines.map((line, li) => (
                 <tspan
                   key={li}
                   x={b.x + b.w / 2}
+                  // One long word in a narrow box is set tight, never spilled.
+                  {...(line.length * CHAR_W > b.w - 8
+                    ? { textLength: b.w - 8, lengthAdjust: "spacingAndGlyphs" }
+                    : null)}
                   y={
-                    b.y + b.h / 2 - ((b.lines.length - 1) * LINE_H) / 2 + li * LINE_H + 3
+                    b.y + b.h / 2 - ((b.lines.length - 1) * LINE_H) / 2 + li * LINE_H + 4
                   }
                 >
                   {line}
@@ -201,6 +209,3 @@ export function Figure({
     </svg>
   );
 }
-
-/** Kickers arrive numbered ("3 · Where it breaks"); the Continue button already
- *  implies the count, so it names the section alone. */

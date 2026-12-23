@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AtlasError, codeForStatus, isErrorCode, toAtlasError } from "@/lib/errors";
+import { errorLines } from "@/lib/errorCopy";
 import { WarmDeclined } from "@/lib/api";
 import { BadRequest } from "@/lib/server/job";
 
@@ -118,5 +119,15 @@ describe("isErrorCode", () => {
     expect(isErrorCode("teapot")).toBe(false);
     expect(isErrorCode(undefined)).toBe(false);
     expect(isErrorCode(502)).toBe(false);
+  });
+});
+
+describe("errorLines", () => {
+  it("blames the model only for work a model does", () => {
+    expect(errorLines("en", "upstream", "content").message).toContain("model");
+    for (const what of ["load", "maps", "save"] as const) {
+      expect(errorLines("en", "upstream", what).message).not.toContain("model");
+      expect(errorLines("pt-BR", "upstream", what).message).not.toContain("modelo");
+    }
   });
 });

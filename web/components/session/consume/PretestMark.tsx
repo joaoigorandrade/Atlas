@@ -7,10 +7,10 @@
 // won or lost — and, on a miss they were very sure of, why that one matters.
 // Renders nothing for a section whose pretest has nothing to say.
 
-import { BLUE, STRINGS, WRONG } from "./shared";
+import { RIGHT, STRINGS, WRONG } from "./shared";
 import { type ConsumeProgress } from "@/lib/curriculum";
 import { useT } from "@/lib/i18n";
-import { color, kicker } from "@/lib/theme";
+import { asText, color, type } from "@/lib/theme";
 
 export function PretestMark({
   p,
@@ -28,15 +28,14 @@ export function PretestMark({
   if (folded ? !right : right === undefined || p.checks[id]) return null;
   const stake = p.stakes[id];
   return (
-    <div data-testid={right ? "consume-pretest-known" : "consume-pretest-missed"}>
-      <div style={{ ...kicker(9.5, "0.1em", right ? BLUE : WRONG), marginBottom: 6 }}>
+    <div
+      data-testid={right ? "consume-pretest-known" : "consume-pretest-missed"}
+      style={{ ...type.note, color: color.inkMuted, marginBottom: folded ? 5 : 18 }}
+    >
+      <span style={{ color: asText(right ? RIGHT : WRONG), fontStyle: "italic" }}>
         {folded ? t.pretestKnown : right ? t.pretestGuessed : t.pretestMissedMark}
-      </div>
-      {!right && stake === 2 && (
-        <div style={{ fontSize: 14, color: color.inkSoft, marginBottom: 14 }}>
-          {t.confidentMiss}
-        </div>
-      )}
+      </span>
+      {!right && stake === 2 && <div style={{ marginTop: 3 }}>{t.confidentMiss}</div>}
     </div>
   );
 }
