@@ -10,17 +10,21 @@ import { examFixture } from "./fixturesExam";
 import { spineFixture } from "./fixturesSpine";
 import { continentLinksParams } from "./generate/continentLinks";
 import {} from "@/lib/curriculum";
-import type { ExplainContent, PerformContent } from "@/lib/curriculum";
+import type { ExplainContent, PerformContent, Spine } from "@/lib/curriculum";
 
 /** The substitutions every fixture builder shares. */
 export interface Vars {
   nodeId: string;
   nodeLabel: string;
+  /** Stamped on the request (`withSpine`): a payload is tagged only then, as
+   *  the live generators do. */
+  spine?: Spine;
 }
 
 export const explainContent = (v: Vars): ExplainContent => ({
   nodeId: v.nodeId,
   nodeLabel: v.nodeLabel,
+  ...(v.spine ? { spine: ["M1"] } : null),
   problem: `What question does ${v.nodeLabel} answer, before anyone names it?`,
   analogy: {
     text: `${v.nodeLabel} works like a recipe card: the steps hold whoever cooks.`,
@@ -77,6 +81,7 @@ export const performContent = (v: Vars): PerformContent => ({
     // The last step is the skippable one, so a fixture run exercises both
     // halves of `performPassed` rather than only the all-good path.
     loadBearing: i < 2,
+    ...(v.spine ? { spine: [["K1"], ["K2", "E1"], ["K3"]][i] } : null),
   })),
 });
 

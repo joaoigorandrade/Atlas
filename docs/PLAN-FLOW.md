@@ -491,7 +491,11 @@ Landed since (2026-12-04):
   each question targets one K/C/E/M item and carries its id; every miss is
   written back as a card due now. Not yet: the no-setup blueprint sizing, the
   re-offers, and lapsing existing cards instead of adding one.
-- WS3 (Consume, Explain and Perform written on the spine) is still open.
+- **WS3, prompts and validators:** Consume, Explain, Perform and Retain are
+  written on the spine, and on the digests of what was already taught, when the
+  request carries them; sections, steps and cards come back tagged by id.
+  Checked offline only (`tests/promptContract.test.ts`); live output is still to
+  be measured with `tests/spine.eval.test.ts`.
 
 Moved to later workstreams (deliberately not stubbed in Stage A):
 
