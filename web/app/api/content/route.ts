@@ -20,6 +20,7 @@ import { recordUsage } from "@/lib/server/usageLog";
 import { readManyContent } from "@/lib/server/contentCache";
 import { BadRequest, resolveJob, type GenerateBody } from "@/lib/server/job";
 import { withNodeCell, withTopicAxes } from "@/lib/server/store";
+import { withSpine, type SpineMemo } from "@/lib/server/withSpine";
 import { createClient } from "@/lib/supabase/server";
 
 /** A pure cache read — bounded so one request can't sweep the table.
@@ -61,10 +62,15 @@ export async function POST(request: Request) {
   // it hash different rows. One read per topic, however many items share it.
   const memo: Parameters<typeof withTopicAxes>[2] = new Map();
   const cells: Parameters<typeof withNodeCell>[2] = new Map();
+  const spines: SpineMemo = new Map();
   const items = await Promise.all(
     raw.map((item) =>
       withTopicAxes(supabase as never, item, memo)
         .then((b) => withNodeCell(supabase as never, b, cells))
+        // Never generates: an item whose spine is not made yet is a miss.
+        .then((b) =>
+          withSpine(supabase as never, userId, b, { generate: false, memo: spines }),
+        )
         .catch((err: unknown) => {
           logError("content_neighbours_failed", err, { req: requestId });
           return null;

@@ -19,7 +19,10 @@ import { useCallback, useRef } from "react";
 import { recordAttempt } from "@/lib/attempts";
 import {
   afterClose,
+  consumeSignals,
   heldUntil,
+  noteSignals,
+  NOTE_SLOT,
   openGapIds,
   phasePlan,
   planGates,
@@ -27,11 +30,14 @@ import {
   stateFromPlan,
   type ConceptGraph,
   type ConceptNode,
+  type ConsumeChunk,
+  type ConsumeProgress,
   type PhaseId,
   type PhaseProgress,
   type PhasesDoneMap,
   type ProgressState,
   type ShakyReason,
+  type SpineSignal,
   type StateMap,
 } from "@/lib/curriculum";
 
@@ -51,6 +57,9 @@ export function usePhaseLedger(deps: {
   setPhaseProgress: React.Dispatch<React.SetStateAction<Record<string, PhaseProgress>>>;
   /** Written through as well as set: a hand-off reads a hold in the same tick. */
   phaseProgressRef: React.MutableRefObject<Record<string, PhaseProgress>>;
+  /** Read when the reading closes: its checks, and what each one tested. */
+  consumeCacheRef: React.RefObject<Record<string, ConsumeChunk[]>>;
+  consumeProgressRef: React.RefObject<Record<string, ConsumeProgress>>;
   /** Pull the next phase's material forward while the learner is in this one.
    *  Retain is excluded: its draft is the shared review queue's, warmed by
    *  `useRetainDraft` when Perform opens. */
@@ -66,6 +75,8 @@ export function usePhaseLedger(deps: {
     statesRef,
     setPhaseProgress,
     phaseProgressRef,
+    consumeCacheRef,
+    consumeProgressRef,
     warmOne,
   } = deps;
   /** The node under a "prove it" challenge, if any. Session-only on purpose:
@@ -94,6 +105,17 @@ export function usePhaseLedger(deps: {
     [phaseProgressRef, patchSlot],
   );
 
+  /** Keep what a phase showed about the spine (`spineStanding`), and hand back
+   *  the attempt `detail` that carries it to the log. */
+  const evidence = useCallback(
+    (id: string, signals: SpineSignal[]): { signals?: SpineSignal[] } => {
+      if (!signals.length) return {};
+      patchSlot(id, NOTE_SLOT, noteSignals(phaseProgressRef.current[id], signals));
+      return { signals };
+    },
+    [patchSlot, phaseProgressRef],
+  );
+
   const gapsOf = useCallback(
     (id: string) => openGapIds(graphRef.current, id).length,
     [graphRef],
@@ -120,6 +142,13 @@ export function usePhaseLedger(deps: {
       score?: number,
       /** A clean first try, which earns skips (`CREDITS`, W3.2). */
       clean = false,
+      /** What it showed about the spine; the reading's is read off its checks. */
+      signals: SpineSignal[] = phase === "consume"
+        ? consumeSignals(
+            consumeCacheRef.current[node.id],
+            consumeProgressRef.current[node.id],
+          )
+        : [],
     ): ProgressState => {
       const prev = phasesDoneRef.current[node.id] ?? [];
       const challenged = challengeRef.current === node.id;
@@ -133,6 +162,7 @@ export function usePhaseLedger(deps: {
           ...(shaky ? { shaky } : null),
           ...(challenged ? { challenged } : null),
           ...(clean ? { clean } : null),
+          ...evidence(node.id, signals),
         },
       });
       const held = shakyReasonsRef.current[node.id];
@@ -161,6 +191,9 @@ export function usePhaseLedger(deps: {
       setStates,
       statesRef,
       gapsOf,
+      evidence,
+      consumeCacheRef,
+      consumeProgressRef,
     ],
   );
 
@@ -238,6 +271,7 @@ export function usePhaseLedger(deps: {
 
   return {
     completePhase,
+    evidence,
     settle,
     gapsOf,
     markStarted,

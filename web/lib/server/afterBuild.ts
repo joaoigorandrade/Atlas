@@ -18,31 +18,15 @@ import { logError, logEvent } from "@/lib/log";
 import { CACHEABLE_KINDS, readContent, writeContent } from "@/lib/server/contentCache";
 import { ownsTopic, putContent, withTopicAxes } from "@/lib/server/store";
 import { shareable } from "@/lib/server/generate/jev";
+import { logGenerationCalls } from "@/lib/server/modelCalls";
 import { ensureSpine } from "@/lib/server/spineWarm";
+import { withSpine } from "@/lib/server/withSpine";
 import { resolveJob, type GenerateBody, type Job } from "@/lib/server/job";
 import type { createClient } from "@/lib/supabase/server";
 
 type SupabaseLike = Awaited<ReturnType<typeof createClient>>;
 
-/** Record the job's model calls in `generation_log`, stamped with the topic
- *  that caused them. Non-fatal but loudly logged. */
-export async function logGenerationCalls(
-  supabase: SupabaseLike,
-  job: Job,
-  opts: { jobId: string; requestId?: string; topicId?: string },
-): Promise<void> {
-  const calls = Math.max(1, job.cost ?? 1);
-  const { error } = await supabase.from("generation_log").insert(
-    Array.from({ length: calls }, () => ({
-      kind: job.kind.slice(0, 40),
-      job_id: opts.jobId,
-      // Spend, attributable to the topic that caused it. Nulled rather than
-      // deleted when that topic goes — the log outlives the learning data.
-      topic_id: opts.topicId ?? null,
-    })),
-  );
-  if (error) logError("generation_log_insert_failed", error, { req: opts.requestId });
-}
+export { logGenerationCalls };
 
 /**
  * Kinds whose payload belongs to a node of a topic — every cacheable kind but
@@ -110,6 +94,9 @@ export function recordContent(
 ): void {
   const topicId = body.topicId;
   if (!topicId || !RECORDED_KINDS.has(job.kind)) return;
+  // A concept's spine is filed once, by the module that makes it (`makeSpine`):
+  // every phase of the concept is written against that row.
+  if (job.kind === "spine") return;
   // `retain` is drafted from the set of nodes with no card yet, so it is
   // topic-wide and files under the empty node id — the same address the
   // normalization backfill gave it.
@@ -132,10 +119,9 @@ export function recordContent(
       logError("record_content_failed", err, { kind: job.kind, node: nodeId });
     }
   }); // A concept being read is a concept that needs its spine (docs/PLAN-FLOW.md §2).
-  if (job.kind === "consume")
-    ensureSpine(supabase, body, userId, (spine) =>
-      logGenerationCalls(supabase, spine, { jobId: crypto.randomUUID(), topicId }),
-    );
+  // `withSpine` made it before the pass was written; this is the backstop for a
+  // reading that was written without one.
+  if (job.kind === "consume") ensureSpine(supabase, topicId, nodeId, userId, body);
 }
 
 /** Cap on frontier nodes warmed behind a finished build; 0 turns the warm off.
@@ -255,7 +241,11 @@ export function startCurriculumWarm(
         // hash to the row the learner's own request will later address.
         const bare = frontierWarmBody(body, graph, node);
         const wb = topicId
-          ? await withTopicAxes(supabase as never, { ...bare, topicId }, axes)
+          ? ((await withSpine(
+              supabase as never,
+              userId,
+              await withTopicAxes(supabase as never, { ...bare, topicId }, axes),
+            )) as GenerateBody)
           : bare;
         const warm = resolveJob(wb);
         if (!warm.key) continue;

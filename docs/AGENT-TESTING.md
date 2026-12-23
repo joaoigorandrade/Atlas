@@ -88,6 +88,8 @@ event must wait for `html[data-turn]` to clear first (`openRun` does).
 | `map-canvas`                                                                     | the map itself (`role="application"`)                                               |
 | `node-<id>`                                                                      | one concept chip. `data-state` carries its display state                            |
 | `panel-node`                                                                     | the node detail rail. `data-node` carries the selected id                           |
+| `action-spine-toggle` · `panel-spine`                                            | the field card's spine ledger, closed by default                                    |
+| `spine-<id>` (`spine-K1`)                                                        | one spine item. `data-standing` is `held` · `missed` · `untested`                   |
 | `phase-<name>`                                                                   | an open phase surface: `consume` `socratic` `feynman` `connect` `crucible` `retain` |
 | `phase-consume-recap`                                                            | the closing recap — a separate full-screen surface that replaces the reading        |
 | `action-<verb>`                                                                  | a control (see below)                                                               |

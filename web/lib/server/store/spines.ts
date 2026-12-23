@@ -5,9 +5,11 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { spineItems, type Spine, type SpineItem } from "@/lib/curriculum";
+import { logError } from "@/lib/log";
 import type { GenerateBody } from "@/lib/server/jobInput";
 import { readContentRows } from "./content";
 import { ownsTopic } from "./topics";
+import { weakSpines } from "./weakSpines";
 
 /** The items a stored spine row carries, or none for a malformed one. */
 export function itemsOf(payload: unknown): SpineItem[] {
@@ -38,15 +40,25 @@ export async function withSpines<T extends GenerateBody>(
     .map((p) => p?.id)
     .filter((id): id is string => typeof id === "string");
   if (ids.length === 0) return rest as T;
-  const rows = await readContentRows(
-    db,
-    body.topicId,
-    ids.map((nodeId) => ({ nodeId, kind: "spine" })),
-  );
+  const [rows, weak] = await Promise.all([
+    readContentRows(
+      db,
+      body.topicId,
+      ids.map((nodeId) => ({ nodeId, kind: "spine" })),
+    ),
+    // A paper that can't tell what was missed is still a paper.
+    weakSpines(db, body.topicId, ids).catch((err: unknown) => {
+      logError("weak_spines_failed", err, { topic: body.topicId });
+      return new Map<string, Set<string>>();
+    }),
+  ]);
   const spines: Record<string, SpineItem[]> = {};
   for (const r of rows) {
     if (r.kind !== "spine" || !ids.includes(r.nodeId)) continue;
-    const items = itemsOf(r.payload);
+    const missed = weak.get(r.nodeId);
+    const items = itemsOf(r.payload).map((i) =>
+      missed?.has(i.id) ? { ...i, weak: true } : i,
+    );
     if (items.length) spines[r.nodeId] = items;
   }
   return (Object.keys(spines).length ? { ...rest, spines } : rest) as T;

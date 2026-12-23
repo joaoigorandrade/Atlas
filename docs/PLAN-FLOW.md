@@ -483,19 +483,32 @@ Landed (web):
 
 Landed since (2026-12-04):
 
-- **WS2, in part:** the `spine` kind — generator, validator, fixture, cached and
-  recorded — made by the server whenever a node's Consume pass is recorded
-  (`ensureSpine`). Not yet: the Jev re-rank of over-generated candidates (the
-  model's own order stands in) and the material-grounded candidates.
 - **WS5, in part:** the exam is stamped with the map's spines (`withSpines`);
   each question targets one K/C/E/M item and carries its id; every miss is
   written back as a card due now. Not yet: the no-setup blueprint sizing, the
   re-offers, and lapsing existing cards instead of adding one.
+
+Landed since (2026-12-23):
+
+- **WS2:** the writer over-generates and Jev ranks each bucket (the writer's order
+  stands when it has no clear preference); a level II/III spine is written against
+  the levels below it. Spines are made when the map lands, by the first phase that
+  needs one, and as a backstop when a reading is recorded. Not yet:
+  material-grounded candidates — an uploaded outline is an input to the map
+  build only and is not stored on the topic, so there is nothing to ground in.
+- **WS3, the plumbing:** `withSpine` stamps the concept's spine and the digests of
+  its ancestors (8 at most) and of its continent's other maps (12 at most, only
+  those that already have a spine) onto every Consume, Explain and Perform, and
+  a spine per concept onto Retain.
 - **WS3, prompts and validators:** Consume, Explain, Perform and Retain are
   written on the spine, and on the digests of what was already taught, when the
   request carries them; sections, steps and cards come back tagged by id.
   Checked offline only (`tests/promptContract.test.ts`); live output is still to
   be measured with `tests/spine.eval.test.ts`.
+- **Standing:** each phase notes what it showed about each item; the latest
+  evidence decides held / missed / untested, the field card shows it, and the
+  exam puts missed items first in their bucket. A right exam answer leaves no
+  trace yet — only misses are written back.
 
 Moved to later workstreams (deliberately not stubbed in Stage A):
 

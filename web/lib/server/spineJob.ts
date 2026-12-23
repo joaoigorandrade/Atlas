@@ -22,9 +22,12 @@ export function spineJob(
   if (!base.nodeId || !base.nodeLabel)
     throw badRequest("nodeId and nodeLabel are required");
   const { nodeKind, domain } = nodeAxes(body);
+  // Server-stamped (`makeSpine`): what the levels below this one taught.
+  const taught = Object.values(body.spines ?? {}).flat();
   const params = {
     ...base,
     ...boundary(body),
+    ...(taught.length ? { taught: taught.map(({ id, text }) => ({ id, text })) } : {}),
     ...(nodeKind ? { nodeKind } : {}),
     ...(domain ? { domain } : {}),
     level: spineLevel(base.nodeId),

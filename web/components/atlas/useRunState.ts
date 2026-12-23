@@ -35,6 +35,7 @@ import {
   type ConsumeModelBeat,
   type ConsumeProgress,
   type PhaseProgress,
+  type Spine,
   type PerformContent,
   type ExplainContent,
   type GapSpec,
@@ -130,9 +131,8 @@ export function useRunState(opts: {
   const [consumeCache, setConsumeCache] = useState<Record<string, ConsumeChunk[]>>({});
   const [performCache, setPerformCache] = useState<Record<string, PerformContent>>({});
   const [explainCache, setExplainCache] = useState<Record<string, ExplainContent>>({});
-  // Model views (a lens opened over one section of the reading), keyed by
-  // `modelKey`. Per (node, section, lens) rather than per node: a learner opens
-  // one lens on the section that didn't land, not twenty across the pass.
+  const [spineCache, setSpineCache] = useState<Record<string, Spine>>({});
+  // Model views (a lens opened over one section), by `modelKey`.
   const [modelCache, setModelCache] = useState<Record<string, ConsumeModelBeat[]>>({});
   const [retainContent, setRetainContent] = useState<RetainContent | null>(null);
   // Where the learner got to in each node's reading pass, persisted (§6). The
@@ -144,15 +144,12 @@ export function useRunState(opts: {
   // Which lens this learner keeps opening, run-wide — the evidence behind
   // the adaptive-modality default.
   const [modalityTally, setModalityTally] = useState<ModalityTally>({});
-  // …and the same again for every phase built after the catalogue, which park
-  // by phase id in one `phase_progress` column rather than earning a column
-  // and a migration each. Same reason as the four above: a Crucible attempt
-  // and a Perform run are long-form work, and a refresh is not a decision to
-  // throw them away.
+  // What each node's phases parked, by phase id, in one `phase_progress`
+  // column: a Perform run is long-form work, and a refresh is not a decision
+  // to throw it away.
   const [phaseProgress, setPhaseProgress] = useState<Record<string, PhaseProgress>>({});
   // §13 Adherence — starts honest: no fabricated streak, one freeze banked.
   const [adherence, setAdherence] = useState<AdherenceState>(freshAdherence);
-  // Labels of nodes that reached Mastered this session run.
   const [litToday, setLitToday] = useState<string[]>([]);
   // §12 Calibration — live confidence-vs-performance readings, captured from
   // the Crucible's confidence gate and Review's pre-flip taps. Starts empty.
@@ -297,6 +294,7 @@ export function useRunState(opts: {
     [setModelCache, "models"],
     [setPerformCache, "perform"],
     [setExplainCache, "explain"],
+    [setSpineCache, "spine"],
   ] as const).current;
 
   const clearCaches = useCallback(() => {
@@ -619,6 +617,8 @@ export function useRunState(opts: {
     explainCache,
     setExplainCache,
     explainCacheRef,
+    spineCache,
+    setSpineCache,
     retainContent,
     setRetainContent,
     retainContentRef,

@@ -82,6 +82,7 @@ const VERSION = process.env.CONTENT_CACHE_VERSION || "13";
  *    concept had a spine is not kept beside passes made after.
  * curriculum 2, summary 2: the summary sentence is held to what sets a concept
  *    apart from its neighbours.
+ * spine 2: over-generated, then ranked (`generate/spineRank.ts`).
  */
 export const PROMPT_REV: Readonly<Partial<Record<CacheableKind, number>>> = {
   consume: 4,
@@ -91,6 +92,7 @@ export const PROMPT_REV: Readonly<Partial<Record<CacheableKind, number>>> = {
   model: 2,
   curriculum: 2,
   summary: 2,
+  spine: 2,
 };
 
 const revOf = (kind: CacheableKind): string => {

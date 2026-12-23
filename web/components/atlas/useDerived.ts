@@ -28,6 +28,7 @@ import { useEarned } from "@/lib/motion";
 import { CELEBRATE_MS } from "@/components/map/MapCanvas";
 import type { ProfileStat } from "@/components/ProfileScreen";
 import { SHEET_SCREENS, type Screen } from "@/components/atlas/screen";
+import { useSpineStanding } from "@/components/atlas/useSpines";
 import type { RunState } from "@/components/atlas/useRunState";
 import type { SessionState } from "@/components/atlas/useSessionState";
 
@@ -141,13 +142,20 @@ export function useDerived(deps: {
   const selectedDisplayState: NodeState | null = selectedNode
     ? display[selectedNode.id]
     : null;
+  const spineStandingOf = useSpineStanding(run);
   // What the drawer reads about the selected node beside the node itself.
   const at = selectedNode?.id ?? "";
+  const standing = spineStandingOf(at);
   const selectedFacts = {
     reviewed: run.reviewedNodes.includes(at),
     phasesDone: phasesDone[at],
     shakyReason: run.shakyReasons[at],
     consumeProgress: run.consumeProgress[at],
+    spine: standing && {
+      spine: run.spineCache[at],
+      standing,
+      read: !!phasesDone[at]?.includes("consume"),
+    },
   };
 
   // "Learn these first": a selected locked node highlights its unlearned
@@ -299,6 +307,7 @@ export function useDerived(deps: {
     selectedNode,
     selectedDisplayState,
     selectedFacts,
+    spineStandingOf,
     lockedPath,
     allFrontier,
     nextUp,

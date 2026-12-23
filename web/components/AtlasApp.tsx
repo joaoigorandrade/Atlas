@@ -6,6 +6,7 @@ import { useDayRollover } from "@/components/atlas/useDayRollover";
 import { useExam } from "@/components/atlas/useExam";
 import { useDepth } from "@/components/atlas/useDepth";
 import { useLanguageSwitch } from "@/components/atlas/useLanguageSwitch";
+import { useSpineLoad } from "@/components/atlas/useSpines";
 import { usePhaseParking } from "@/components/atlas/phaseParking";
 import {
   calibOverCount,
@@ -211,8 +212,8 @@ export default function AtlasApp({
 
   useLanguageSwitch(run, warm);
 
-  // Every live session mirrored into the record that gets saved.
   usePhaseParking({ run, sessions });
+  useSpineLoad(run, selectedId);
 
   // Getting around outside a session, plus the two account actions.
   const {
@@ -292,8 +293,7 @@ export default function AtlasApp({
    * Hovering a node is 150-400 ms of lead time on the click that usually
    * follows, and the pass in `warmTargets` deliberately settles for 600 ms
    * before it fires. Starting the node's first surface on hover spends nothing
-   * extra — `warm.warm` dedupes by key, so the click joins this request
-   * instead of making a second one — and buys back that settle.
+   * extra (`warm.warm` dedupes by key) and buys back that settle.
    */
   /** A session sheet's breadcrumb draws the node's own ladder, not the
    *  catalogue — a `fact` and a `principle` no longer run the same rungs. */

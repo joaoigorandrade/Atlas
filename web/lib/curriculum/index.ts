@@ -26,3 +26,4 @@ export * from "./confidence";
 export * from "./topicMeta";
 export * from "./ledger";
 export * from "./spine";
+export * from "./spineStanding";

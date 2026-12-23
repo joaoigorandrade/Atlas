@@ -2,11 +2,42 @@
 // `job.ts` resolves the per-node kinds, and this one belongs to no node — it
 // spans the whole pool.
 
-import { asExamDifficulty, asExamSize, type SpineItem } from "@/lib/curriculum";
+import {
+  asExamDifficulty,
+  asExamSize,
+  spineBucket,
+  type SpineItem,
+} from "@/lib/curriculum";
 import type { Language } from "@/lib/i18n";
 import { generateExam, generateExamStream } from "@/lib/server/generate/exam";
 import { badRequest, poolOf, type GenerateBody } from "./jobInput";
 import type { Job } from "./job";
+
+const BUCKETS = ["K", "C", "E", "M"] as const;
+const PER_CONCEPT = 10;
+
+/**
+ * Which of a concept's items a paper may be written on: the ones this learner
+ * missed first within each bucket, then the bucket's own rank, taken from the
+ * buckets in turn so a full spine never crowds out its edges and traps.
+ */
+export function targets(items: SpineItem[]): SpineItem[] {
+  const queues = BUCKETS.map((b) => {
+    const own = items.filter((i) => spineBucket(String(i?.id)) === b);
+    return [...own.filter((i) => i.weak), ...own.filter((i) => !i.weak)];
+  });
+  const taken = BUCKETS.map(() => 0);
+  for (let n = 0, spare = true; n < PER_CONCEPT && spare;) {
+    spare = false;
+    for (let b = 0; b < queues.length && n < PER_CONCEPT; b++)
+      if (taken[b] < queues[b].length) {
+        taken[b]++;
+        n++;
+        spare = true;
+      }
+  }
+  return queues.flatMap((q, b) => q.slice(0, taken[b]));
+}
 
 /** At most ten items per concept, each a line long. */
 export function capSpines(
@@ -16,9 +47,10 @@ export function capSpines(
   const out: Record<string, SpineItem[]> = {};
   for (const { id } of pool)
     if (Array.isArray(spines[id]))
-      out[id] = spines[id].slice(0, 10).map((i) => ({
+      out[id] = targets(spines[id]).map((i) => ({
         id: String(i.id).slice(0, 4),
         text: String(i.text).slice(0, 240),
+        ...(i.weak ? { weak: true } : null),
       }));
   return out;
 }

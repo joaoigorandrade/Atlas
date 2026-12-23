@@ -29,13 +29,13 @@ import { asText, small } from "@/lib/theme";
 import { useCelebrate, usePresence, type PresenceState } from "@/lib/motion";
 import { useLanguage, useT } from "@/lib/i18n";
 
-import Rich from "@/components/Rich";
-import { SkeletonBars } from "@/components/Pending";
 import { STRINGS } from "@/components/map/nodeDetailCopy";
 import NodeSeal from "@/components/map/NodeSeal";
 import { WaxSeal } from "@/components/ui/Ornaments";
 import Button from "@/components/ui/Button";
 import { SkipNudge } from "@/components/map/SkipNudge";
+import NodeSummary from "@/components/map/NodeSummary";
+import { SpineSection, type SpineFacts } from "@/components/map/SpineLedger";
 import DepthLevels from "@/components/map/DepthLevels";
 
 /** The right-aligned small-caps note a row carries. */
@@ -91,6 +91,8 @@ interface NodeDetailProps {
    *  opened it — the phase spiral reads it so a part-read node doesn't get
    *  Consume *and* Socratic ticked off (§6). */
   consumeProgress?: ConsumeProgress;
+  /** Its spine and the learner's standing on it, once this device holds one. */
+  spine?: SpineFacts;
   onSelect: (id: string) => void;
   onPrimaryAction: (node: ConceptNode, displayState: NodeState) => void;
   /** A phase-row action: re-do a done phase, start the current, or jump ahead. */
@@ -144,6 +146,7 @@ function NodeDetailBody({
   phasesDone,
   shakyReason,
   consumeProgress,
+  spine,
   summaryWriting,
   onSelect,
   onPrimaryAction,
@@ -329,30 +332,13 @@ function NodeDetailBody({
         </div>
       </div>
 
-      <div
-        style={{
-          fontFamily: font.serif,
-          fontSize: 16,
-          lineHeight: 1.5,
-          color: color.inkSoft,
-          borderLeft: `2px solid ${stateColor}`,
-          padding: "2px 0 2px 15px",
-          marginBottom: 24,
-          ...(summary || !summaryWriting
-            ? null
-            : { display: "flex", flexDirection: "column", gap: 8 }),
-        }}
-      >
-        {summary ? (
-          <Rich text={summary} />
-        ) : summaryWriting ? (
-          <SkeletonBars widths={["100%", "78%"]} heights={11} />
-        ) : (
-          <Rich text={stateLine} />
-        )}
-      </div>
+      <NodeSummary
+        text={summary || (summaryWriting ? null : stateLine)}
+        ink={stateColor}
+      />
 
       <DepthLevels {...{ node, nodes, display, onSelect, onGoDeeper }} />
+      <SpineSection key={node.id} facts={isGap ? undefined : spine} />
       {isGap ? (
         <>
           <div style={{ ...kicker(10), marginBottom: 10 }}>{t.repair}</div>

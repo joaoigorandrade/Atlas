@@ -44,6 +44,8 @@ import {
   withTopicAxes,
 } from "@/lib/server/store";
 import { asMapMeta } from "@/lib/curriculum";
+import { warmSpines } from "@/lib/server/spineWarm";
+import { withSpine } from "@/lib/server/withSpine";
 import { createClient } from "@/lib/supabase/server";
 import { shareable } from "@/lib/server/generate/jev";
 
@@ -99,6 +101,8 @@ export async function POST(request: Request) {
       supabase as never,
       await withNodeCell(supabase as never, await withTopicAxes(supabase as never, body)),
     );
+    // Null is `/api/content`'s answer alone: here a missing spine is made.
+    body = (await withSpine(supabase as never, userId, body)) ?? body;
     job = resolveJob(body);
   } catch (err) {
     // Every failure here answers, including the ones that used to escape as an
@@ -146,6 +150,7 @@ export async function POST(request: Request) {
       // A hit is content the learner now has, even though nothing was
       // generated for it — record it against their topic exactly as a miss is.
       recordContent(supabase, body, job, userId, hit);
+      if (job.kind === "curriculum") warmSpines(supabase, body, hit.nodes, userId);
       await stampMap(hit);
       // A hit is replayed in whichever format the caller asked for, so the
       // client reads one wire shape whether the content is seconds or weeks old.
@@ -183,6 +188,8 @@ export async function POST(request: Request) {
     // Not for a client that warms its own frontier, nor a quick look: its map
     // opens at once and both clients warm it there, so this only raced them.
     if (job.kind !== "curriculum" || !Array.isArray(payload.nodes)) return;
+    // Every concept's spine, whoever warms the phases: they are written on it.
+    warmSpines(supabase, body, payload.nodes, userId);
     if (body.clientWarms || body.goal === "glance") return;
     // Same derivation the client uses — the map travels as a flat node list and
     // the graph is derived from it on both sides (see `graphFromMapNodes`).
