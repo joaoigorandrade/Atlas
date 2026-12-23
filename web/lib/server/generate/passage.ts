@@ -49,7 +49,9 @@ function passageContext(p: PassageParams): string {
   return `A learner is part-way through the reading pass on "${p.nodeLabel}" within the topic "${p.topic}". They highlighted a passage in the section "${p.kicker}" and asked about it.
 
 THE SECTION THEY ARE READING:
+<section>
 ${p.section}
+</section>
 
 WHAT THEY HIGHLIGHTED:
 ${learnerText("selection", p.selection)}
@@ -58,18 +60,19 @@ THEIR QUESTION:
 ${asked ? learnerText("question", asked) : "(none — they tapped “explain this”, so explain the highlighted passage.)"}
 
 Answer THAT question, about THAT passage. Rules:
-- Answer the question actually asked. Do not restate the passage back at them,
-  do not summarize the section, do not open with a preamble about what a good
-  question it is.
-- Stay grounded in the section above — this is a clarification of material the
-  learner is looking at, not a new lesson. If the honest answer is genuinely
-  outside this section, say so in a sentence and give the short version anyway.
-- If the question rests on a misunderstanding, name the misunderstanding first
-  and plainly, then answer. Never validate faulty reasoning to be agreeable.
-- If the passage is genuinely ambiguous or the sentence is poorly worded, say
-  that rather than inventing a reading of it.
-- Be concrete: a number, a case, the actual mechanism. 2-3 short paragraphs,
-  and stop — they are mid-reading and want to get back to it.${languageNote(p.language)}`;
+- The first sentence answers. No restating the passage, no summary of the
+  section, nothing about what a good question it is.
+- If the question rests on a misunderstanding, the first sentence names it
+  plainly, and the answer follows. Never agree with faulty reasoning.
+- Stay grounded in the section above — this clarifies what the learner is
+  looking at, it is not a new lesson. If the honest answer lies outside this
+  section, say so in a sentence and give the short version anyway.
+- If the passage is ambiguous or badly worded, say that rather than inventing a
+  reading of it.
+- Be concrete: a value, a case, the actual mechanism — a different one from the
+  section's own, which they have just read and not understood.
+- 1-3 short paragraphs, as few as the question needs, and stop: they are
+  mid-reading and want to get back to it.${languageNote(p.language)}`;
 }
 
 export async function generatePassage(params: PassageParams): Promise<string[]> {
@@ -79,7 +82,7 @@ export async function generatePassage(params: PassageParams): Promise<string[]> 
 
 Return JSON:
 {
-  "answer": ["paragraph 1", "paragraph 2"]   // 2-3 short paragraphs
+  "answer": ["…", "…"]   // 1-3 short paragraphs
 }`,
     ),
     validatePassage,
@@ -93,7 +96,7 @@ Return JSON:
  * screen behind it, so first-paint latency is the whole game — a complete
  * answer that arrives in one piece four seconds later reads as a hang.
  *
- * Token-by-token here rather than merely per-paragraph: an answer is 2-3
+ * Token-by-token here rather than merely per-paragraph: an answer is 1-3
  * paragraphs, so paragraph frames alone still leave the panel empty for the
  * seconds it takes to write the first one.
  *
@@ -109,10 +112,10 @@ export async function* generatePassageStream(
       user(
         `${passageContext(params)}
 
-Write the answer as 2-3 SEPARATE top-level JSON objects, one per paragraph, one
+Write the answer as 1-3 SEPARATE top-level JSON objects, one per paragraph, one
 after another — NOT wrapped in an array or an object, no markdown fences, no
 commentary before/after/between them. Each object has this shape:
-{"p": "one paragraph of the answer"}`,
+{"p": "…"}   // one paragraph`,
       ),
       validatePassagePart,
       { label: "passage-stream", partial: draftPassagePart },

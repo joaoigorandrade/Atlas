@@ -8,7 +8,7 @@
 // the same cached section through the same lens share the row, and a section
 // generated at temperature 0.6 can never be handed a walkthrough written for
 // somebody else's wording of it.
-import { arr, interestNote, languageNote, obj, rejectEcho, str, user } from "./common";
+import { arr, filled, interestNote, languageNote, obj, rejectEcho, user } from "./common";
 import { MODEL_BEAT_EXAMPLE, MODEL_BEAT_SHAPE } from "./shapes";
 import {
   AltKey,
@@ -25,20 +25,20 @@ import { StreamFrame } from "@/lib/server/stream";
  *  `lensNote` (lib/curriculum.ts); these are its instructions. */
 const LENS_BRIEF: Record<AltKey, string> = {
   simpler:
-    "Strip the idea to its plainest form. Short sentences, no jargon that isn't defined on the spot, no loss of correctness — a plainer route to the same understanding, never a vaguer one.",
+    "Take the plainest route to the same idea. Short sentences, every technical word defined on the spot or dropped. Keep each number and claim of the section that matters: simplify the route, never the facts.",
   example:
-    "Work a SECOND, different concrete case end to end — never the worked example the section already shows: different numbers, a different setting, the same mechanism. Show the actual work in each beat, never just describe it.",
+    "Work a SECOND, different concrete case end to end — never the worked example the section already shows: different values, a different setting, the same mechanism. Each beat DOES a step and shows its result; none describes what a step would do. The last beat checks the result.",
   analogy:
-    "Build one analogy from something the learner already understands and map it part by part onto the concept. Name where the analogy breaks down in the last beat — an unqualified analogy teaches a misconception.",
+    "Build ONE analogy from something the learner already understands and map it part by part onto the concept, one correspondence a beat. The last beat says where it breaks and what someone would wrongly conclude by pushing it further.",
   deeper:
-    "Go one layer below the reading: the precise statement, the condition that makes it hold, the case that motivates it. This is the small print a textbook would set apart — rigorous, and still explained. Stay inside this concept: when the next layer is another concept on the map, or a harder level of this one, name it in a clause and stop.",
+    "Go one layer below the reading: the precise statement, the condition that makes it hold, and a case where the condition fails. Stay inside this concept: when the next layer is another concept on the map, or a harder level of this one, name it in a clause and stop.",
 };
 
 export function validateConsumeModelBeat(raw: unknown, i: number): ConsumeModelBeat {
   const b = obj(raw, `beats[${i}]`);
   return {
-    label: rejectEcho(str(b.label, `beats[${i}].label`), `beats[${i}].label`),
-    text: rejectEcho(str(b.text, `beats[${i}].text`), `beats[${i}].text`),
+    label: rejectEcho(filled(b.label, `beats[${i}].label`), `beats[${i}].label`),
+    text: rejectEcho(filled(b.text, `beats[${i}].text`), `beats[${i}].text`),
   };
 }
 
@@ -88,10 +88,11 @@ function modelContext(params: ModelParams): string {
   // a button that isn't on their screen.
   const label = new Map(altControls(language)).get(lens) ?? lens;
   return `A learner is reading the section "${kicker}" of the pass on "${nodeLabel}" within "${topic}". This is the section, exactly as it sits on their screen:
-
+<section>
 ${body.join("\n\n")}
 
 Takeaway: ${takeaway}
+</section>
 
 They tapped "${label}" — "${lensNote(lens, language)}" — which opens a MODEL VIEW over that section. ${LENS_BRIEF[lens]}
 

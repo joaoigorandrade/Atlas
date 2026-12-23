@@ -5,7 +5,7 @@ import {
   type StreamFrame,
   type StreamShape,
 } from "@/lib/server/stream";
-import { CONSUME_SECTION_SHAPE, MODEL_BEAT_SHAPE } from "@/lib/server/generate/shapes";
+import { consumeSectionShape, MODEL_BEAT_SHAPE } from "@/lib/server/generate/shapes";
 
 // The assembler is what lets a streamed generation share a cache row with a
 // single-shot one. Two properties matter and nothing else does: a complete set
@@ -22,6 +22,8 @@ const chunkFrames = (n: number): StreamFrame[] =>
     i,
     v: { id: `c${i + 1}` },
   }));
+
+const CONSUME_SECTION_SHAPE = consumeSectionShape(true);
 
 describe("framesToPayload", () => {
   // Token-by-token redraws are rendered, never validated. If one could be

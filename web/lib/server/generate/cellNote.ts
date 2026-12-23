@@ -16,7 +16,7 @@ import { BAR, type Cell, type PhaseId } from "@/lib/curriculum";
 export const DEFAULT_CELL: Cell = "12";
 
 const BAR_NOTE = {
-  use: "THIS CONCEPT IS A WORKING TOOL: the learner must be able to USE it correctly. Spend the words on when to reach for it, how to apply it, and the mistake people make applying it. A derivation, proof or backstory belongs only where using it depends on knowing when it holds, or where the concept IS one. Every field the shape asks for is still written.",
+  use: "THIS CONCEPT IS A WORKING TOOL: the learner must be able to USE it, not to derive it, unless the concept is itself a derivation.",
   recognise:
     "THIS CONCEPT IS PERIPHERAL: the learner only needs to RECOGNISE it when they meet it — what it is, what it looks like, and how to tell it from its neighbours. Leave out derivations and proofs and keep the prose short — but brief is about length, never about the shape: every field it asks for is still written, the closing check included.",
 } as const;
@@ -27,8 +27,8 @@ const BLACK_BOX =
 /** The reading teaches and Explain models teaching: difficulty asks them for
  *  more explanation, or less. */
 const DIFFICULTY_NOTE = {
-  hard: "THIS CONCEPT IS HARD for newcomers — one of the classic stumbling blocks of this topic. Go in smaller steps, make the misconception that trips people up explicit and show exactly why it fails, and work one more example than you otherwise would.",
-  easy: "THIS CONCEPT IS EASY once its prerequisites are in place: say it once, clearly, with one example, and stop — no scaffolding it does not need.",
+  hard: "THIS CONCEPT IS HARD for newcomers — one of the classic stumbling blocks of this topic. Go in smaller steps, make the misconception that trips people up explicit and show exactly why it fails, and let the worked cases climb: a plain one first, the one that catches people last.",
+  easy: "THIS CONCEPT IS EASY once its prerequisites are in place: say each thing once and stop — no scaffolding it does not need.",
 } as const;
 
 /** Perform's own: one case has no items to climb or to cut, and merging a
@@ -55,12 +55,23 @@ export function cellNote(cell: Cell | undefined, phase: PhaseId): string {
 }
 
 /**
- * The reading's section band, by cell. Its validator floor is two sections,
- * so a peripheral concept gets two short ones rather than one; a working tool
- * gets at most three; a hard core concept at least three. The default is the
- * band every reading was written to before the grid.
+ * The reading's section band. With a spine it is read off how much there is to
+ * teach — the key ideas — and how hard they land: an easy concept groups them
+ * in twos and threes, a hard one gives most of them a section of their own.
+ * Without one it is the band of the cell, as before the spine: a peripheral
+ * concept gets two short sections, a working tool at most three, a hard core
+ * concept at least three. The floor is the validator's, two.
  */
-export function consumeBand(cell: Cell | undefined): { min: number; max: number } {
+export function consumeBand(
+  cell: Cell | undefined,
+  ideas?: number,
+): { min: number; max: number } {
+  if (ideas) {
+    const perSection = { "1": [3, 2], "2": [2, 1.5], "3": [1.5, 1] }[cell?.[1] ?? "2"];
+    const [most, least] = perSection ?? [2, 1.5];
+    const min = Math.min(5, Math.max(2, Math.ceil(ideas / most)));
+    return { min, max: Math.min(5, Math.max(min, Math.ceil(ideas / least))) };
+  }
   if (!cell || cell === DEFAULT_CELL) return { min: 2, max: 5 };
   if (cell[0] === "3") return { min: 2, max: 2 };
   if (cell[0] === "2") return { min: 2, max: 3 };
