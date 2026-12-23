@@ -63,26 +63,24 @@ export async function generateImage(
   const model = imageModel();
   if (!model) throw new OpenRouterError("image generation is off", 404);
   const started = Date.now();
-  const res = await fetch(`${BASE_URL}/chat/completions`, {
+  // The images endpoint, not chat: image-only models 404 on /chat/completions.
+  const res = await fetch(`${BASE_URL}/images`, {
     method: "POST",
     headers: authHeaders(apiKey()),
     signal: AbortSignal.timeout(REQUEST_MS),
     body: JSON.stringify({
       model,
-      messages: [{ role: "user", content: `${prompt}\n\n${IMAGE_STYLE}` }],
-      // Image-only model: asking for "text" too routes to no endpoint.
-      modalities: ["image"],
-      image_config: { aspect_ratio: "4:3" },
+      prompt: `${prompt}\n\n${IMAGE_STYLE}`,
+      aspect_ratio: "4:3",
     }),
   });
   if (!res.ok) throw await providerError(res);
   const data = (await res.json()) as {
-    choices?: Array<{ message?: { images?: Array<{ image_url?: { url?: string } }> } }>;
+    data?: Array<{ b64_json?: string; media_type?: string }>;
     usage?: { cost?: number };
   };
-  const url = data.choices?.[0]?.message?.images?.[0]?.image_url?.url ?? "";
-  const m = /^data:([^;]+);base64,(.+)$/.exec(url);
-  if (!m) throw new OpenRouterError("OpenRouter returned no image", 502);
+  const image = data.data?.[0];
+  if (!image?.b64_json) throw new OpenRouterError("OpenRouter returned no image", 502);
   console.log(
     JSON.stringify({
       evt: "generate",
@@ -93,8 +91,8 @@ export async function generateImage(
     }),
   );
   return {
-    mime: m[1],
-    bytes: Buffer.from(m[2], "base64"),
+    mime: image.media_type ?? "image/png",
+    bytes: Buffer.from(image.b64_json, "base64"),
     cost: data.usage?.cost ?? null,
   };
 }
