@@ -95,6 +95,9 @@ export interface SpineSignal {
 export interface SpineItem {
   id: string;
   text: string;
+  /** This learner missed it last (`weakSpines`): the exam asks it before a
+   *  strong item of the same bucket. */
+  weak?: boolean;
 }
 
 /**

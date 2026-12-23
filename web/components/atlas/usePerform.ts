@@ -14,6 +14,7 @@ import {
   performBroken,
   performPassed,
   performReducer,
+  performSignals,
   performStart,
   type ConceptNode,
   type PerformAction,
@@ -68,7 +69,7 @@ export function usePerform(deps: {
   const { setPerform, performRef } = sessions;
   const { generate, warmKey, loadPerform } = gen;
   const { tc, showToast, showError } = toast;
-  const { completePhase, markStarted, warmNext } = ledger;
+  const { completePhase, evidence, markStarted, warmNext } = ledger;
 
   const enterPerform = useCallback(
     (node: ConceptNode) => {
@@ -203,11 +204,18 @@ export function usePerform(deps: {
     const node = graphRef.current.nodes.find((n) => n.id === cur.nodeId);
     const content = performCacheRef.current[cur.nodeId];
     const passed = !!(node && content && performPassed(cur, content));
+    const signals = performSignals(content, cur);
     if (content && !passed)
-      recordAttempt({ nodeId: cur.nodeId, phase: "perform", passed: false });
+      recordAttempt({
+        nodeId: cur.nodeId,
+        phase: "perform",
+        passed: false,
+        detail: { ...evidence(cur.nodeId, signals) },
+      });
     if (node && passed) {
       // Right on the first run, before any fix or re-run, earns Trace (W3.2).
-      completePhase(node, "perform", undefined, undefined, !cur.previous && !cur.fixing);
+      const clean = !cur.previous && !cur.fixing;
+      completePhase(node, "perform", undefined, undefined, clean, signals);
       // Only a run that actually closed the rung is forgotten. A failed one is
       // still the learner's work on a case they will be handed again, and
       // `exitPerform` keeps it for the same reason — a rung that did not close
@@ -241,7 +249,8 @@ export function usePerform(deps: {
       setPerformCache((p) => ({ ...p, [node.id]: fresh }));
       setPerform({ ...performStart(node.id), previous });
     };
-    void postAttempt({ nodeId: node.id, phase: "perform", passed: false })
+    const detail = { ...evidence(node.id, performSignals(content, cur)) };
+    void postAttempt({ nodeId: node.id, phase: "perform", passed: false, detail })
       .then(() =>
         generate(
           warmKey("perform", node.id),

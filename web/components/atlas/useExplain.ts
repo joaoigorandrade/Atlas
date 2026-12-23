@@ -13,6 +13,7 @@ import {
   explainPassed,
   explainReducer,
   explainScore,
+  explainSignals,
   explainStart,
   phaseLabel,
   type ConceptNode,
@@ -95,7 +96,9 @@ export function useExplain(deps: {
     setExplain(null);
     if (!node) return setScreen("map");
     if (explainPassed(cur)) {
-      completePhase(node, "explain", undefined, explainScore(cur), !cur.tried.length);
+      const signals = explainSignals(explainCacheRef.current[node.id], cur);
+      const clean = !cur.tried.length;
+      completePhase(node, "explain", undefined, explainScore(cur), clean, signals);
       return enterOwed(node);
     }
     setScreen("map");

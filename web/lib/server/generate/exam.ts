@@ -258,7 +258,12 @@ function examPrompt(
     .map(
       (p) =>
         `- ${p.id} — "${p.label}": ${plan[p.id]}` +
-        (spines[p.id] ?? []).map((item) => `\n    ${item.id}: ${item.text}`).join(""),
+        (spines[p.id] ?? [])
+          .map(
+            (i) =>
+              `\n    ${i.id}${i.weak ? " (missed before: prefer it in its bucket)" : ""}: ${i.text}`,
+          )
+          .join(""),
     )
     .join("\n");
   const asked = opts.asked.length
