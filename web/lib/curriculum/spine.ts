@@ -83,6 +83,17 @@ export interface CardTrace {
   siblingOf?: string;
 }
 
+/** A card's trace alone, without the fields it does not have. */
+export function traceOf(c: CardTrace): CardTrace {
+  return {
+    ...(c.section ? { section: c.section } : null),
+    ...(c.atoms?.length ? { atoms: c.atoms } : null),
+    ...(c.spine?.length ? { spine: c.spine } : null),
+    ...(c.format ? { format: c.format } : null),
+    ...(c.siblingOf ? { siblingOf: c.siblingOf } : null),
+  };
+}
+
 /** One learner signal, tagged by spine id — what the exam weights and the
  *  personal cards are drafted from. Lands in `phase_attempts.detail`. */
 export interface SpineSignal {

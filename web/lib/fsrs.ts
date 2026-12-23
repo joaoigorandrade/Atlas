@@ -15,7 +15,7 @@ import {
   type Card as FsrsCard,
   type Grade,
 } from "ts-fsrs";
-import { CARD_MINUTES } from "@/lib/curriculum";
+import { CARD_MINUTES, traceOf } from "@/lib/curriculum";
 import type {
   ReviewCard,
   ReviewCardType,
@@ -296,6 +296,7 @@ export function toReviewCard(
     fails: true,
     reExplain: c.reExplain,
     explain: c.explain,
+    ...traceOf(c),
   };
 }
 
