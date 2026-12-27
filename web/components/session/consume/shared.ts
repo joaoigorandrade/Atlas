@@ -63,6 +63,8 @@ export const STRINGS = {
     readingIncomplete:
       "The rest of this reading pass didn’t arrive — what’s above is complete.",
     readingRetry: "Fetch the rest",
+    readingNever: "This reading didn’t arrive.",
+    readingAgain: "Write it again",
     askFailed: "Couldn’t answer that one.",
     askRetry: "Ask again",
     // ---- the closing beat
@@ -158,6 +160,8 @@ export const STRINGS = {
     readingIncomplete:
       "O resto desta leitura não chegou — o que está acima está completo.",
     readingRetry: "Buscar o resto",
+    readingNever: "Esta leitura não chegou.",
+    readingAgain: "Escrever de novo",
     askFailed: "Não consegui responder essa.",
     askRetry: "Perguntar de novo",
     // ---- the closing beat

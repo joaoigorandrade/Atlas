@@ -10,6 +10,7 @@
 
 import { generateSalvaging } from "./salvage";
 import { knownIds, runCase, spineNote } from "./spineNote";
+import { amend, proofread } from "./proof";
 import { ownMethod } from "./verify";
 import { cellNote } from "./cellNote";
 import {
@@ -114,12 +115,22 @@ export interface PerformParams extends Boundary {
 export async function generatePerform(params: PerformParams): Promise<PerformContent> {
   // W2.4: a case a prerequisite's method cracks is written again, once. Only
   // a procedure has a method a prerequisite's could stand in for.
-  if (params.nodeKind && params.nodeKind !== "procedure") return writePerform(params);
-  return ownMethod(
-    params,
-    (c) => c.task,
-    () => writePerform(params),
-  );
+  const run =
+    params.nodeKind && params.nodeKind !== "procedure"
+      ? await writePerform(params)
+      : await ownMethod(
+          params,
+          (c) => c.task,
+          () => writePerform(params),
+        );
+  // A wrong key fails a correct learner, so the case is worked once more by a
+  // reader who did not write it.
+  const text = [
+    run.task,
+    run.scaffold,
+    ...run.steps.flatMap((s) => [s.step, ...s.mustShow]),
+  ].join("\n");
+  return amend(run, await proofread({ ...params, text }));
 }
 
 /**
@@ -234,8 +245,8 @@ Where a note about this concept differs from the rules above, the note wins — 
               // Judged at its boundary, or hard enough to need one (`cellNote`).
               params.nodeKind === "concept" || params.cell?.[1] === "3",
             )
-          : lessonNote(params.lesson)
-      }${languageNote(language)}`,
+          : ""
+      }${lessonNote(params.lesson)}${languageNote(language)}`,
     ),
     validatePerform(params.nodeId, nodeLabel, spine),
     (run) => untagged(run, spine),
@@ -270,7 +281,7 @@ WHAT THE LEARNER READ on this concept — the whole lesson, verbatim:
 """
 ${lesson}
 """
-The run tests THIS lesson. The case must be workable with the commands, operations, rules and notation the lesson (or a concept already taught) actually showed, and every mustShow must be something it taught them to do or read. Never require a command, option, flag, formula or technique it never showed — a run that turns on one grades outside knowledge, not the concept. Change the values and the situation, not the toolkit.`;
+The run tests THIS lesson. The case must be workable with the commands, operations, rules and notation the lesson (or a concept already taught) actually showed, and every mustShow must be something it taught them to do or read. Never require a command, option, flag, formula or technique it never showed — a run that turns on one grades outside knowledge, not the concept. Change the values and the situation, not the toolkit. Where the lesson and anything above disagree on what may be asked for, the lesson wins: an idea or a boundary listed above that it never taught is not tested, and a chosen situation or boundary that needs one gives way to the nearest one it did teach.`;
 }
 
 // ---- the grader ------------------------------------------------------------

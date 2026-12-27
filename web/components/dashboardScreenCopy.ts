@@ -17,6 +17,10 @@ export const STRINGS = {
         : "Nothing due yet",
     startReview: "Review →",
     yourFrontier: "Next on your map",
+    resume: "Continue where you stopped",
+    resumeBody: (subject: string) => `You already started this one in ${subject}.`,
+    completeBody: (subject: string) =>
+      `Every concept in ${subject} is mastered. The mock exam on the map tests them together.`,
     allCaughtUp: "All caught up",
     frontierBody: (subject: string) => `You're ready for this one in ${subject}.`,
     frontierDoneBody: (subject: string) =>
@@ -54,6 +58,10 @@ export const STRINGS = {
         : "Nada pendente ainda",
     startReview: "Revisar →",
     yourFrontier: "A seguir no seu mapa",
+    resume: "Continue de onde parou",
+    resumeBody: (subject: string) => `Você já começou este conceito em ${subject}.`,
+    completeBody: (subject: string) =>
+      `Todo conceito em ${subject} está dominado. O simulado, no mapa, testa todos juntos.`,
     allCaughtUp: "Tudo em dia",
     frontierBody: (subject: string) =>
       `Você já está pronto para este conceito em ${subject}.`,

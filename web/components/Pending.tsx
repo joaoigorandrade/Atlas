@@ -2,6 +2,7 @@
 
 import { color, motion } from "@/lib/theme";
 import { useReducedMotion } from "@/lib/motion";
+import Rich from "@/components/Rich";
 
 /**
  * The app's inline loading mark: a compass needle seeking north in its ring.
@@ -38,6 +39,11 @@ export function InkDots({
   );
 }
 
+/** What has been written so far less a formula still being written: half of
+ *  one is raw LaTeX, not something to read. */
+export const closedMath = (text: string) =>
+  text.replace(/\\(?:\((?![\s\S]*\\\))|\[(?![\s\S]*\\\]))[\s\S]*$/, "");
+
 /**
  * Prose arriving token by token: what has been written so far, with a blinking
  * nib after it — and the ink dots while it is still empty, since a lone caret
@@ -56,11 +62,11 @@ export function StreamingText({
   writing: boolean;
   size?: number;
 }) {
-  if (!writing) return <>{text}</>;
+  if (!writing) return <Rich text={text} />;
   if (!text) return <InkDots size={size} />;
   return (
     <>
-      {text}
+      <Rich text={closedMath(text)} />
       <span
         aria-hidden
         style={{

@@ -13,6 +13,18 @@ type Turning = Document & {
   startViewTransition?: (update: () => Promise<void>) => { finished: Promise<void> };
 };
 
+/** What to run together with the screen change now in flight, or null. */
+let queued: (() => void)[] | null = null;
+
+/** Clear a session once its screen is gone. The turn photographs the outgoing
+ *  page a frame after `setScreen`, so a session cleared beside it left the
+ *  photograph blank paper. Call it after `setScreen`; with no turn in flight
+ *  it runs at once. */
+export function afterTurn(fn: () => void): void {
+  if (queued) queued.push(fn);
+  else fn();
+}
+
 /** How deep into the atlas a screen sits: going deeper settles the new screen up. */
 const depth = (s: Screen) =>
   SHEET_SCREENS.has(s)
@@ -73,6 +85,7 @@ export function usePageTurn(
         depth(to) > depth(from) || (depth(to) === depth(from) && to !== "map")
           ? "fwd"
           : "back";
+      queued ??= [];
       const clear = () => delete html.dataset.turn;
       void doc
         .startViewTransition(
@@ -80,6 +93,8 @@ export function usePageTurn(
             new Promise<void>((resolve) => {
               committed.current = resolve;
               set(to);
+              queued?.forEach((fn) => fn());
+              queued = null;
               // A screen that renders nothing new never commits; don't hold
               // the page frozen waiting for it.
               setTimeout(resolve, 400);

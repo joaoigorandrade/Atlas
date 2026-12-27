@@ -71,8 +71,14 @@ describe("dailyPlan", () => {
   });
 
   it("stops at the day's minutes, but always offers one map", () => {
-    const many = ["A", "B", "C"].map((s) => topic(s, { cards: [dueCard(s)] }));
+    const many = ["A", "B", "C"].map((s) => topic(s));
     expect(dailyPlan(many, 1, now)).toHaveLength(1);
     expect(dailyPlan(many, 200, now)).toHaveLength(3);
+  });
+
+  it("lists every map with overdue cards, however big the backlog", () => {
+    const pile = Array.from({ length: 63 }, (_, i) => dueCard(`a${i}`));
+    const maps = [topic("A", { cards: pile }), topic("B", { cards: [dueCard("b")] })];
+    expect(dailyPlan(maps, 15, now).map((i) => i.subject)).toEqual(["A", "B"]);
   });
 });

@@ -35,7 +35,7 @@ const ASK: {
     say: (c) => `${c.text} (Without it: ${c.why})`,
   },
   cases: {
-    q: "Which of these situations does someone who uses this concept meet MOST OFTEN in practice?",
+    q: "Which of these situations does someone who uses this concept meet MOST OFTEN in practice, and can settle with this concept alone?",
     say: (c) => c.situation,
   },
   edges: {

@@ -16,12 +16,15 @@ export default function Finished({
   adherence,
   litToday,
   onToggleReminder,
+  exitLabel,
   onExit,
 }: {
   litNodes: number;
   adherence: AdherenceState;
   litToday: string[];
   onToggleReminder: () => void;
+  /** Names the page the pass goes back to. */
+  exitLabel: string;
   onExit: () => void;
 }) {
   const t = useT(STRINGS);
@@ -106,7 +109,7 @@ export default function Finished({
       </dl>
 
       <Button full={false} onClick={onExit} style={{ minWidth: "min(260px, 100%)" }}>
-        {t.backToMap}
+        {exitLabel}
       </Button>
 
       <div

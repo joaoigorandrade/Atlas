@@ -128,7 +128,7 @@ export const ABOUT_SHAPE = `{"about": {"domain": "formal|executable|empirical|in
 export const ABOUT_RULE = `The "about" object describes the map as a whole:
 - "domain": the TOPIC's domain (see the domain rule), once.
 - "targetLanguage": ONLY when the topic is learning to speak, hear or read a language — its BCP-47 tag WITH region, the variant the learner most plausibly wants ("es-ES" for Spain, "es-MX", "pt-PT", "en-GB", "fr-FR", "it-IT"). null for every other topic, including one merely written in a language.
-- "jurisdictional": true when what is correct depends on the learner's country — personal finance, law, tax, medicine and prescribing, driving, employment. false for mathematics, science, history, languages, programming.
+- "jurisdictional": true when what is correct depends on the learner's country — personal finance, law, tax, medicine and prescribing, driving, employment, and anything a national code or technical standard governs (electrical, gas and building work, food safety, workplace safety). false for mathematics, science, history, languages, programming.
 - "lenses": [] — except for a confessional or genuinely contested subject (religious history, a scripture, a political ideology), where it names TWO short readings a learner could study it through (e.g. "Academic historiography", "The Church's own reading, with its documents"). Never more than two.`;
 
 /** One node as the model writes it — shared by the single-shot and streamed
@@ -167,7 +167,7 @@ Pick by what the learner must be able to DO, not by subject area. When two fit, 
  */
 export const DOMAIN_RULE = `"domain" is what SETTLES a claim in this corner of the world. It is INDEPENDENT of "kind" — a procedure exists in every domain — and, like kind, is never read off the subject area:
   "formal" — settled by derivation from stated rules. Mathematics, logic, theory.
-  "executable" — settled by running it and watching it fail. Programming, engineering, protocols.
+  "executable" — settled by running it and watching it fail. Programming, software, protocols. A rule about how something must be BUILT or wired is not this: it is settled by a standard, so it is "general".
   "empirical" — settled by measurement, carrying uncertainty. The sciences, medicine, econometrics.
   "interpretive" — settled by a source read in context, and genuinely contested between honest readers. History, religion, law, literature, philosophy.
   "performative" — settled by producing it live, in real time, where fluency is the point. Languages, performance, rhetoric.
@@ -217,7 +217,7 @@ ${DOMAIN_RULE}
 ${ABOUT_RULE}
 ${DEPTH_RULE}
 ${DIFFICULTY_RULE}
-A prerequisite edge means "B cannot be UNDERSTOOD without A" — never "A came earlier" or "A is usually taught first". Concepts that do not need each other are siblings, not a chain.
+A prerequisite edge means "B cannot be UNDERSTOOD without A" — never "A came earlier" or "A is usually taught first". Test it on each concept's own definition or formula: when working B out uses a result that is another concept on this map, that concept is B's prerequisite and comes before it, even when B is the answer the learner asked for (the total probability in the denominator of Bayes' theorem comes first). Concepts that do not need each other are siblings, not a chain.
 Every node is a CONCEPT the learner can be taught and then tested on — never a chapter heading or a container: no "Introduction", "Overview", "Fundamentals", "Advanced Topics", "Applications", "Conclusion". Each concept appears ONCE: never write it again under a reworded label or a synonym ("Ministério Galileu" and "Ministério na Galileia" are one node) — when the distinct concepts run out, stop. Ids are plain ASCII kebab-case, accents dropped ("joao-batista").
 
 ${DOMAIN_MAP_RULE}`;

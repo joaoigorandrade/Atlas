@@ -26,11 +26,12 @@ import {
 import { forecastRows, hasReviewWork, retainContentFromStore } from "@/lib/fsrsQueue";
 import { judgeCardAnswer } from "@/components/atlas/recallJudge";
 import type { Language } from "@/lib/i18n";
-import { createGradeSync, type GradeSync } from "@/components/atlas/gradeSync";
+import { useGradeSync } from "@/components/atlas/useGradeSync";
 import { useRetainDraft } from "@/components/atlas/useRetainDraft";
-import { useRetainUndo, type UndoEntry } from "@/components/atlas/useRetainUndo";
+import { useRetainUndo } from "@/components/atlas/useRetainUndo";
 import { useReviewStore } from "@/components/atlas/useReviewStore";
 import { useLive } from "@/components/atlas/useLive";
+import { afterTurn } from "@/components/atlas/usePageTurn";
 import type { Screen } from "@/components/atlas/screen";
 import type { ToastChannel } from "@/components/atlas/useToast";
 import type { RunState } from "@/components/atlas/useRunState";
@@ -40,6 +41,9 @@ import type { createWarmQueue } from "@/lib/warm";
 
 /** Time on one card past which the measurement is a phone left on a table. */
 const MAX_CARD_MS = 10 * 60_000;
+
+/** Where a pass goes back to, and the screen that is. */
+const HOME = { map: "map", continent: "continent", home: "dashboard" } as const;
 
 export function useRetain(deps: {
   run: RunState;
@@ -71,24 +75,9 @@ export function useRetain(deps: {
   const { generate } = gen;
   const { showToast, tc } = toast;
 
-  // Grades go to the server as grades (`gradeSync`); the store's copy is the
-  // server's to write. When it overrules ours — a stale copy refused, an undo
-  // answered — its card replaces the local one.
-  const syncRef = useRef<GradeSync | null>(null);
   /** Drops an undo the server just overruled (set below, once the undo exists). */
   const forgetUndoRef = useRef<(cardId: string) => void>(() => undefined);
-  useEffect(() => {
-    const sync = createGradeSync((topicId, card, refused) => {
-      const id = storeRef.current.adopt(topicId, card);
-      // A refused grade wrote nothing: its undo would take back another's.
-      if (id && refused) forgetUndoRef.current(id);
-    });
-    syncRef.current = sync;
-    return () => {
-      sync.dispose();
-      syncRef.current = null;
-    };
-  }, [storeRef]);
+  const syncRef = useGradeSync(storeRef, forgetUndoRef);
 
   // The forecast beside an open pass follows the store: it was read once at
   // open, so a draft landing behind it, or a grade, left it counting the old
@@ -202,6 +191,15 @@ export function useRetain(deps: {
     },
     [store, openPass, retainPlan],
   );
+
+  /** The dashboard's review: every map's due cards as one deck. With nothing
+   *  due it is the open map's own review, which drafts the new cards. */
+  const enterLibraryReview = useCallback(() => {
+    const d = store.openContinent(null);
+    if (!hasReviewWork(d.cards)) return enterReview();
+    openPass(d.cards, retainPlan().budgetMin);
+    void draftInBackground();
+  }, [store, openPass, retainPlan, enterReview, draftInBackground]);
 
   /** A dealt card with its grade buttons read off the store as of now. The
    *  labels were computed when the deck opened, and a pass left open for an
@@ -324,15 +322,18 @@ export function useRetain(deps: {
     }
     // A miss never touches the map (docs/PLAN-FLOW.md §5): the card shows its
     // re-explanation and a way back to the section, and FSRS re-deals it.
-    const shaky: UndoEntry["shaky"] = undefined;
     // A leech is pulled from rotation by the grade itself; the fail stage's
     // re-teach is the way back to it.
     if (graded?.leech) showToast(tc().cardLeech(nodeLabel(card.node)));
     setUndo(
-      held
-        ? { kind: "grade", before: cur, card: held, dealt: [], shaky, retained }
-        : null,
+      held ? { kind: "grade", before: cur, card: held, dealt: [], retained } : null,
     );
+  };
+
+  const closePass = () => {
+    store.close();
+    setRetain(null);
+    setUndo(null);
   };
 
   const retainReteach = () => {
@@ -344,9 +345,6 @@ export function useRetain(deps: {
     const other = store.foreignSubject(card.node);
     const own = store.liveNode(card.node);
     const node = graphRef.current.nodes.find((n) => n.id === own);
-    setRetain(null);
-    setUndo(null);
-    store.close();
     if (other) {
       switchMap(other);
     } else if (node) {
@@ -355,14 +353,17 @@ export function useRetain(deps: {
     } else {
       setScreen("map");
     }
+    afterTurn(closePass);
   };
 
+  const backTo: keyof typeof HOME = !deck
+    ? "map"
+    : deck.continentId
+      ? "continent"
+      : "home";
   const exitReview = () => {
-    // A continent's pass goes back to the continent it was opened from.
-    setScreen(store.deckRef.current ? "continent" : "map");
-    store.close();
-    setRetain(null);
-    setUndo(null);
+    setScreen(HOME[backTo]);
+    afterTurn(closePass);
   };
 
   return {
@@ -370,13 +371,14 @@ export function useRetain(deps: {
     warmRetain,
     enterReview,
     enterContinentReview,
+    enterLibraryReview,
     /** Everything the Review sheet calls, under the props it takes them as. */
     reviewActions: {
       // The card's own map's topic, read as the sheet renders — the card
       // aside writes within it.
       topic: store.passTopic(sessions.retain, run.retainContent),
       nodeLabel: store.passLabel(sessions.retain, run.retainContent),
-      backTo: deck ? ("continent" as const) : ("map" as const),
+      backTo,
       onExit: exitReview,
       onFlip: retainFlip,
       onGrade: retainGrade,

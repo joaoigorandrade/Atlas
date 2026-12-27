@@ -214,13 +214,14 @@ export function useReviewStore(run: RunState) {
             logWarning("continent_card_put_failed", err),
           );
       },
-      /** Open a continent's pass: every member map's cards as one deck. */
-      openContinent: (continentId: string): ContinentDeck => {
+      /** Open a continent's pass, or with null the whole library's: every
+       *  member map's cards as one deck. */
+      openContinent: (continentId: string | null): ContinentDeck => {
         const live = topicIdRef.current;
         const d = buildDeck(
           continentId,
           mapsRef.current
-            .filter((t) => t.continent?.id === continentId)
+            .filter((t) => !continentId || t.continent?.id === continentId)
             .map((t) => ({
               topicId: t.id,
               subject: t.subject,

@@ -67,10 +67,15 @@ export interface StoredCard extends CardTrace {
 // the same second and graded alike, stayed due on the same days forever. It is
 // seeded by card id and rep count (not the clock), so the interval printed on
 // a button is the interval that grade really schedules.
-const scheduler = fsrs(generatorParameters({ enable_fuzz: true })).useStrategy(
-  StrategyMode.SEED,
-  GenSeedStrategyWithCardId("cid"),
-);
+// One learning step: the default second step (10 min) left a new card graded
+// Good unfinished at the end of its pass, so only Easy ever cleared one.
+const scheduler = fsrs(
+  generatorParameters({
+    enable_fuzz: true,
+    learning_steps: ["1m"],
+    relearning_steps: ["1m"],
+  }),
+).useStrategy(StrategyMode.SEED, GenSeedStrategyWithCardId("cid"));
 
 const RATING: Record<ReviewGrade, Grade> = {
   again: Rating.Again,
@@ -102,7 +107,9 @@ function fromStored(state: StoredFsrsState, id = ""): FsrsCard {
   // `introduced` stamp) comes back out.
   return {
     ...state,
-    cid: id,
+    // A combined pass keys a card `map::card` (`continentDeck`); the server
+    // grades it by its own id, and the two must fuzz alike.
+    cid: id.split("::").pop(),
     due: new Date(state.due),
     last_review: state.last_review ? new Date(state.last_review) : undefined,
   } as FsrsCard;

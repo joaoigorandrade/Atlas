@@ -24,6 +24,7 @@ import {
   str,
   user,
 } from "./common";
+import { verifiedLines } from "./proof";
 import { rankSpine, type SpineCandidates } from "./spineRank";
 
 /** How many of each bucket a spine holds — the plan's bands. */
@@ -151,15 +152,16 @@ THE LISTS — each written best first:
 - "traps" (${n.traps}): what learners wrongly believe. "belief" in the learner's own words, stated as if true; "tempting" is the true thing it grows out of; "fix" is the one sentence that corrects it by naming the difference.
   Bad: belief "Confusing the formula."
   Good: belief "AB and BA are the same, order is just style", tempting "Numbers multiply in either order", fix "Each matrix is a step, and turning then stretching is not stretching then turning."
-- "terms" (${SPINE_BOUNDS.terms.min}-${SPINE_BOUNDS.terms.max}): the words, symbols and method names every later lesson must use EXACTLY as written here, so one thing never gets two names. "meaning" in plain words; "notation" only where a symbol exists, written the one way it will always be written. Only terms this concept introduces — none it inherits from earlier ones.
+- "terms" (${SPINE_BOUNDS.terms.min}-${SPINE_BOUNDS.terms.max}): the words, symbols and method names every later lesson must use EXACTLY as written here, so one thing never gets two names. "meaning" in plain words; "notation" only where a symbol exists, written the one way it will always be written. Only terms this concept introduces — none it inherits from earlier ones. Use the established name in the output language, the one its textbooks print ("a priori", say), never a literal translation or a name of your own.
 
 RULES:
 - The examples above show the level of detail, for another concept. Never reuse their content.
 - Test every line: with the concept's name removed, could it sit on another concept's spine? Then rewrite it until it cannot.
 - One fact, one place. An edge is not an idea restated with "unless"; a trap is not an idea negated; a case is not an example of an edge. If two lines would be tested by the same question, keep the sharper one and write a different one.
+- Every case is DECIDED by this concept's own ideas: someone who knows only the "ideas" above can work it. One that also needs another concept's method or a specialist's fact is another concept's case.
 - Only what you are sure is true. Never invent a figure, a date, a name or a source.
 - A list that honestly runs out may be shorter, never below ${SPINE_BOUNDS.ideas.min} ideas, ${SPINE_BOUNDS.cases.min} cases, ${SPINE_BOUNDS.edges.min} edges, ${SPINE_BOUNDS.traps.min} trap. Padding is worse than a short list.
-${boundaryNote(params)}
+${boundaryNote(params)}${params.locale ? "This IS the spine: state such figures where the concept needs them, and only ones you are sure of. Each line is then checked against the source.\n" : ""}
 Return JSON:
 {
   "ideas": [{ "text": "…", "why": "…" }],
@@ -178,5 +180,11 @@ export async function generateSpine(params: SpineParams): Promise<Spine> {
     // its 33–52s in production. The order is Jev's to decide, not the writer's.
     think: false,
   });
-  return stampSpine(nodeId, level, await rankSpine({ topic, nodeLabel, level }, written));
+  // Where a law or a standard decides what is right, no line is taught that a
+  // source does not confirm; one short of its floor throws, and there is no spine.
+  const { locale } = params;
+  const sound = locale
+    ? validateCandidates(await verifiedLines({ topic, nodeLabel, locale }, written))
+    : written;
+  return stampSpine(nodeId, level, await rankSpine({ topic, nodeLabel, level }, sound));
 }

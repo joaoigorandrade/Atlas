@@ -16,7 +16,7 @@ export async function generateSalvaging<T>(
   /** What the prompt asked for beyond that, as the correction the model reads —
    *  or null when it is all there. */
   owes: (value: T, raw: unknown) => string | null,
-  opts: { label: string },
+  opts: { label: string; think?: boolean },
 ): Promise<T> {
   let usable: { value: T; missing: string } | null = null;
   try {

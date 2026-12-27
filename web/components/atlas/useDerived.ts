@@ -21,6 +21,7 @@ import {
   freshConcepts,
   isCore,
 } from "@/lib/curriculum";
+import { nextStep } from "@/lib/dailyPlan";
 import { dealableCount } from "@/lib/fsrsQueue";
 import { useLanguage, useT } from "@/lib/i18n";
 import { STRINGS } from "@/components/atlas/dashboardCopy";
@@ -173,8 +174,28 @@ export function useDerived(deps: {
     () => orderedFrontier(display, graph, form.goal),
     [display, graph, form.goal],
   );
+  // …led by what is already under way, which the frontier leaves out: a map
+  // whose one open concept had been started read as "all caught up".
+  const step = useMemo(
+    () =>
+      nextStep({
+        graph,
+        states,
+        goal: form.goal,
+        phasesDone,
+        phaseProgress: run.phaseProgress,
+      }),
+    [graph, states, form.goal, phasesDone, run.phaseProgress],
+  );
   // Only the top 3 are worth naming in the UI ("next up")…
-  const nextUp = useMemo(() => allFrontier.slice(0, 3), [allFrontier]);
+  const nextUp = useMemo(
+    () =>
+      (step?.resuming ? [step.node] : [])
+        .map((node) => ({ node, unlocks: 0 }))
+        .concat(allFrontier)
+        .slice(0, 3),
+    [step, allFrontier],
+  );
 
   // The live calibration readings, resolved against the node labels — read by
   // the Calibration surface and the left-rail "N over" alert.
@@ -241,7 +262,22 @@ export function useDerived(deps: {
     [graph, states, form.goal, phasesDone, cards],
   );
   const queue = { minutes: Math.ceil(dueNow * 1.5), cards: dueNow, fresh };
-  const frontierConcept = nextUp[0]?.node.label ?? null;
+  // The dashboard and the profile speak for the whole library: every map's due
+  // cards, the open one's read live. Reading only the open map hid the backlog.
+  const libraryDue = useMemo(
+    () =>
+      maps.reduce(
+        (n, m) => n + (m.id === run.topicId ? 0 : dealableCount(m.cards ?? [])),
+        dueNow,
+      ),
+    [maps, run.topicId, dueNow],
+  );
+  const library = { ...queue, cards: libraryDue, minutes: Math.ceil(libraryDue * 1.5) };
+  const hero = {
+    concept: step?.node.label ?? null,
+    resuming: !!step?.resuming,
+    complete: masteryPct >= 100,
+  };
   const subject = form.topic.trim() || t.yourMap;
   const goalLabel = t.concepts(graph.nodes.filter(isCore).length);
 
@@ -286,13 +322,13 @@ export function useDerived(deps: {
     { value: `${masteryPct}%`, label: t.mapMastered },
   ];
   // "Clear" has to mean the queue is empty, not that the budget is spent.
-  const reviewSummary = !queue.cards
+  const reviewSummary = !library.cards
     ? fresh
       ? t.queueFresh(fresh)
       : t.queueClear
     : adherence.metToday
-      ? t.queueWaiting(queue.cards)
-      : t.queueDue(queue.cards, queue.minutes);
+      ? t.queueWaiting(library.cards)
+      : t.queueDue(library.cards, library.minutes);
 
   return {
     isMap,
@@ -323,8 +359,9 @@ export function useDerived(deps: {
     dateLabel,
     dueNow,
     queue,
+    library,
     frontierTotal,
-    frontierConcept,
+    hero,
     subject,
     goalLabel,
     mapCards,

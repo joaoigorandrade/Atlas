@@ -19,6 +19,7 @@ import { ConsumePrediction } from "@/lib/curriculum";
 import { useT } from "@/lib/i18n";
 import { asText, color, kicker, type } from "@/lib/theme";
 import { useEffect, useRef, useState } from "react";
+import { useAnnounce } from "@/lib/announce";
 import Rich from "@/components/Rich";
 import Plate from "@/components/ui/Plate";
 import Choice, { VerdictMark } from "@/components/session/parts/Choice";
@@ -87,6 +88,8 @@ export function SectionCheck({
       : pretest
         ? t.pretestKicker
         : t.checkKicker;
+
+  useAnnounce(answer ? `${status}. ${passed ? check.right : check.wrong}` : null);
 
   return (
     <div ref={slot} style={{ minHeight: 1, marginTop: pretest ? 22 : 38 }}>

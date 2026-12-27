@@ -232,9 +232,7 @@ export function useSpiral(deps: {
       streaming.add(node.id);
       setLiveConsume({ nodeId: node.id, chunks: [] });
       open();
-      let receivedAny = false;
       const show = (chunk: ConsumeChunk, index: number) => {
-        receivedAny = true;
         setLiveConsume((prev) => {
           if (!prev || prev.nodeId !== node.id) return prev;
           // Frames address slots by index, so a section re-sent for any
@@ -257,11 +255,10 @@ export function useSpiral(deps: {
           // What changes is that the learner is told the rest isn't coming and
           // handed the retry, instead of being left to work out that a reading
           // pass which simply stopped was supposed to have more in it.
-          if (receivedAny)
-            setConsumeFailed({
-              nodeId: node.id,
-              retry: () => enterSessionRef.current?.(node),
-            });
+          setConsumeFailed({
+            nodeId: node.id,
+            retry: () => enterSessionRef.current?.(node),
+          });
           showError(err, {
             context: "content",
             retry: () => enterSessionRef.current?.(node),
@@ -611,7 +608,6 @@ export function useSpiral(deps: {
    *  ledger empty, so the rail kept offering a reading already finished. */
   const leaveConsume = (go: (node: ConceptNode) => void) => {
     const s = consumeRef.current;
-    setConsume(null);
     const node = s && graphRef.current.nodes.find((n) => n.id === s.nodeId);
     if (!node) return setScreen("map");
     if (s.finished) completePhase(node, "consume");
@@ -648,7 +644,6 @@ export function useSpiral(deps: {
    *  merely learning) via the same session each state opens from the map. */
   const consumeRoutePrereq = () => {
     const node = graphRef.current.nodes.find((n) => n.id === consume?.nodeId);
-    setConsume(null);
     const prereqs = node ? prereqNodesOf(node.id) : [];
     const weakest =
       prereqs.find((n) => statesRef.current[n.id] === "shaky") ??

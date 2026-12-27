@@ -252,7 +252,9 @@ export function fixtureTable(name: string) {
         const row: Row = { user_id: FIXTURE_USER_ID, ...incoming };
         const existing = rowsOf(name).find((r) => keys.every((k) => r[k] === row[k]));
         if (existing) {
-          if (!opts?.ignoreDuplicates) Object.assign(existing, row);
+          // `DO NOTHING` returns no row for the one it skipped, as Postgres does.
+          if (opts?.ignoreDuplicates) continue;
+          Object.assign(existing, row);
           written.push(existing);
         } else {
           if (!row.id && name === "topics") row.id = crypto.randomUUID();

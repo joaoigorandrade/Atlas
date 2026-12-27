@@ -1,4 +1,4 @@
-// One Review pass over every map of a continent.
+// One Review pass over every map of a continent, or of the whole library.
 //
 // The pass machinery (`retainReducer`, `todaysQueue`) works over one flat card
 // store, and card and node ids are only unique within a map. So a continent
@@ -19,7 +19,8 @@ export interface DeckOwner {
 }
 
 export interface ContinentDeck {
-  continentId: string;
+  /** Null: every map there is (the dashboard's review). */
+  continentId: string | null;
   /** Map id → the map, for labels, the judge's topic and routing writes. */
   owners: Record<string, DeckOwner>;
   /** Every member map's cards, ids namespaced (`keyCard`). */
@@ -58,7 +59,7 @@ export function unkeyCard(card: StoredCard): StoredCard {
 }
 
 export function buildDeck(
-  continentId: string,
+  continentId: string | null,
   members: (DeckOwner & { cards: StoredCard[] })[],
 ): ContinentDeck {
   return {

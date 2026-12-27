@@ -25,6 +25,7 @@ import {
 import { fetchJudgePerform, type FeynmanJudgement } from "@/lib/api";
 import { dropParked, parkedSession } from "@/components/atlas/phaseParking";
 import type { Language } from "@/lib/i18n";
+import { afterTurn } from "@/components/atlas/usePageTurn";
 import type { Screen } from "@/components/atlas/screen";
 import type { Generation } from "@/components/atlas/useGeneration";
 import type { RunState } from "@/components/atlas/useRunState";
@@ -190,7 +191,7 @@ export function usePerform(deps: {
 
   const leaveTo = (nodeId: string | undefined) => {
     setScreen("map");
-    setPerform(null);
+    afterTurn(() => setPerform(null));
     if (!nodeId) return;
     setSelectedId(nodeId);
     later(() => centerOn(nodeId), 30);
@@ -221,7 +222,6 @@ export function usePerform(deps: {
       // `exitPerform` keeps it for the same reason — a rung that did not close
       // is something to come back to, which is Crucible's rule too.
       dropParked(setPhaseProgress, cur.nodeId, "perform");
-      setPerform(null);
       setSelectedId(cur.nodeId);
       onLearned(node);
       return;

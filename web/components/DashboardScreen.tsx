@@ -34,15 +34,16 @@ interface DashboardScreenProps {
   /** The streak (honest, never fabricated), and whether today's target is
    *  met — then the queue reads clear. */
   adherence: Pick<AdherenceState, "streak" | "metToday">;
-  /** The honest review queue: minutes budget + cards due now. */
+  /** The honest review queue, over every map: minutes budget + cards due now. */
   queue: DailyQueue;
   /** The subject of the current run (map title). */
   subject: string;
   /** Which map (by subject) is the live one — highlights its card and skips
    *  the reload when its own card is opened. */
   activeSubject: string;
-  /** The top frontier concept, or null when nothing is on the frontier yet. */
-  frontierConcept: string | null;
+  /** What to open next on the live map — work under way before new ground —
+   *  or null when nothing is open; `complete` once all of it is mastered. */
+  hero: { concept: string | null; resuming: boolean; complete: boolean };
   /** How many concepts sit on the frontier right now. Not shown: the hero names
    *  the one to open. */
   frontierTotal: number;
@@ -79,7 +80,7 @@ export default function DashboardScreen({
   queue,
   subject,
   activeSubject,
-  frontierConcept,
+  hero,
   maps,
   today,
   onOpenMap,
@@ -131,10 +132,16 @@ export default function DashboardScreen({
             <HeroCard
               compact={phone}
               onOpen={onOpenMap}
-              label={t.yourFrontier}
-              title={frontierConcept ?? t.allCaughtUp}
+              label={hero.resuming ? t.resume : t.yourFrontier}
+              title={hero.concept ?? (hero.complete ? t.mapComplete : t.allCaughtUp)}
               body={
-                frontierConcept ? t.frontierBody(subject) : t.frontierDoneBody(subject)
+                hero.concept
+                  ? hero.resuming
+                    ? t.resumeBody(subject)
+                    : t.frontierBody(subject)
+                  : hero.complete
+                    ? t.completeBody(subject)
+                    : t.frontierDoneBody(subject)
               }
               progress={{ pct: activePct, label: t.masteredPct(activePct) }}
               chart={{
@@ -150,6 +157,7 @@ export default function DashboardScreen({
             onOpen={onReview}
             cards={queue.cards}
             fresh={queue.fresh}
+            done={metToday}
             label={t.todaysReview}
             caption={
               queue.cards > 0
@@ -164,7 +172,7 @@ export default function DashboardScreen({
         </div>
       )}
 
-      {maps.length > 1 && today.length > 0 && (
+      {today.some((i) => i.subject !== activeSubject) && (
         <TodayPlan items={today} onOpen={onSelectMap} compact={phone} />
       )}
     </>

@@ -260,6 +260,14 @@ boundary check that keeps an overlapping pass out of `content_cache`, the map's
 kind/cell backstop, a new map's continent). Jev writes no prose: every word a
 learner reads is still the LLM's. `DECIDE_MODEL=off` turns it all off.
 
+**What is written is read back.** `generate/proof.ts` runs over every Consume
+section, Perform key and card deck: a second model returns exact corrections,
+applied in place, and it fails open. On a topic a country's law or standard
+governs (`locale` set) the reader searches the web, and the spine is checked
+line by line first, failing **closed**: a line no source confirms is dropped,
+and with no check there is no spine, so no phase states a regulated figure
+(`topicNote`). `generate/cardCheck.ts` asks Jev about each card on its own.
+
 ## Never make a screen wait on a model
 
 Generation is seconds; a screen entry should be milliseconds. Three layers keep
@@ -364,15 +372,16 @@ kind, where latency is dominated by sequential output decoding:
 groups them into _jobs_ (the surfaces a learner asked for). A job that fans out
 declares `Job.cost`, which is how many rows it writes.
 
-**Nothing sits on that table as a ceiling.** There is no daily quota and no
-monthly spend ceiling: the log meters generation, it does not gate it. A
-signed-in learner may generate as much as they ask for, the server-side
-frontier warm spends whatever `CURRICULUM_WARM_NODES` asks for, and the only
-brakes on the bill are the shared `content_cache`, the input caps in
-`lib/server/job.ts` and the model the chain picks. There is also still no
-`max_tokens` on model calls. `generation_jobs_today()` and
-`generation_calls_this_month()` are still in the database and still correct —
-they are how you read the spend, and what any future ceiling would count.
+**One learner, 500 jobs a day.** `lib/server/quota.ts` counts the day's distinct
+jobs with `generation_jobs_today()` (`GENERATION_DAILY_LIMIT` overrides the
+number) and refuses paid work past it with a 429, reason `daily_limit`: in
+`/api/generate`, `/api/speech` and `/api/example-image`, the last two of which
+log a row of their own. It is checked after the cache, so content that already
+exists always opens, and a counter that cannot be read refuses nobody. There is
+still no monthly ceiling: `generation_calls_this_month()` is how you read the
+spend. The other brakes are the shared `content_cache`, the input caps in
+`lib/server/job.ts` and the models in `lib/server/modelChain.ts`, whose chain
+always ends on `DEFAULT_MODEL` so a retired fallback slug cannot empty it.
 
 ## Logs
 

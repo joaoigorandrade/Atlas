@@ -18,6 +18,7 @@ import {
 } from "@/lib/curriculum";
 import { InkDots, StreamingText } from "@/components/Pending";
 import { VerdictMark } from "@/components/session/parts/Choice";
+import { useAnnounce } from "@/lib/announce";
 import Rich from "@/components/Rich";
 import Button from "@/components/ui/Button";
 import Plate from "@/components/ui/Plate";
@@ -72,6 +73,14 @@ export default function RunReport({
   const reveal = !passed && !!session.fixing && broken.length > 0;
   const owed = new Set(broken.map((s) => s.id));
 
+  const verdict = passed
+    ? t.passed
+    : broken.length
+      ? t.broke(broken[0].step)
+      : t.missing(missed[0]?.step ?? "", missed.length);
+  // Once the checker is done: the steps land one by one while it writes.
+  useAnnounce(session.pending ? null : `${verdict} ${session.response ?? ""}`, true);
+
   // Submitting leaves the page wherever the work was; the verdict is above it.
   const top = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -116,15 +125,7 @@ export default function RunReport({
         data-testid="perform-verdict"
         style={{ ...type.title, fontWeight: 400, textWrap: "balance", margin: "6px 0 0" }}
       >
-        <Rich
-          text={
-            passed
-              ? t.passed
-              : broken.length
-                ? t.broke(broken[0].step)
-                : t.missing(missed[0]?.step ?? "", missed.length)
-          }
-        />
+        <Rich text={verdict} />
       </h2>
 
       {(session.response || session.pending) && (
@@ -149,11 +150,11 @@ export default function RunReport({
 
       <Plate style={{ marginTop: 24, padding: "6px clamp(16px, 3vw, 26px)" }}>
         {content.steps.map((step, i) => {
-          const verdict: TeachVerdict = session.ran[step.id] ?? "skipped";
+          const mark: TeachVerdict = session.ran[step.id] ?? "skipped";
           return (
             <div
               key={step.id}
-              data-testid={`perform-step-${verdict}`}
+              data-testid={`perform-step-${mark}`}
               style={{
                 display: "flex",
                 gap: 14,
@@ -192,16 +193,14 @@ export default function RunReport({
                       alignItems: "center",
                       gap: 7,
                       color:
-                        verdict === "skipped"
-                          ? color.inkMuted
-                          : asText(VERDICT_COLOR[verdict]),
+                        mark === "skipped" ? color.inkMuted : asText(VERDICT_COLOR[mark]),
                     }}
                   >
-                    {verdict !== "skipped" && <VerdictMark right={verdict === "good"} />}
-                    {verdictLabel(verdict, lang)}
+                    {mark !== "skipped" && <VerdictMark right={mark === "good"} />}
+                    {verdictLabel(mark, lang)}
                   </span>
                 </div>
-                {step.loadBearing && verdict !== "good" && (
+                {step.loadBearing && mark !== "good" && (
                   <div style={{ ...type.note, color: color.inkFaint }}>{t.pivotal}</div>
                 )}
                 {session.quotes[step.id] && (

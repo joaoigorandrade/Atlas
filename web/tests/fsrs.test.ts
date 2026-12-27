@@ -306,19 +306,30 @@ describe("nodeRetention", () => {
 // ---- Anki's queues and learning steps ---------------------------------------
 
 describe("learning steps inside the pass", () => {
-  it("moves a card new → learning → review as the scheduler steps it", () => {
+  it("sends a new card's Good out for days, and only a miss through learning", () => {
     const fresh = card("a");
     expect(queueOf(fresh)).toBe("new");
-    const stepped = gradeStoredCard(fresh, "good", now);
+    // Good used to be a 10-minute step no pass ever waited for, so every new
+    // card came back the next time Review opened, right or not.
+    const good = gradeStoredCard(fresh, "good", now);
+    expect(queueOf(good)).toBe("review");
+    expect(Date.parse(good.fsrs.due) - now.getTime()).toBeGreaterThan(86_400_000);
+    expect(returnsThisPass(good, now)).toBe(false);
+    const stepped = gradeStoredCard(fresh, "again", now);
     expect(queueOf(stepped)).toBe("learning");
-    // A new card's Good is a 10-minute step: it waits for its time, rather
-    // than being answered again a minute later in a short deck.
-    expect(returnsThisPass(stepped, now)).toBe(false);
     const later = new Date(Date.parse(stepped.fsrs.due));
     const graduated = gradeStoredCard(stepped, "good", later);
     expect(queueOf(graduated)).toBe("review");
     // Graduated to days: done for today.
     expect(returnsThisPass(graduated, later)).toBe(false);
+  });
+
+  it("schedules a card the same in a cross-map deck as in its own map", () => {
+    const start = gradeStoredCard(card("a"), "good", now);
+    const at = new Date(Date.parse(start.fsrs.due) + 20 * 86_400_000);
+    const plain = gradeStoredCard(start, "good", at);
+    const keyed = gradeStoredCard({ ...start, id: `topic::${start.id}` }, "good", at);
+    expect(keyed.fsrs.due).toBe(plain.fsrs.due);
   });
 
   it("brings a miss back, and lets an Easy go", () => {

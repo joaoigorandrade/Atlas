@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { layout } from "@/lib/theme";
 
-export function useViewport() {
+export function useViewport(selectedId: string | null) {
   const [vw, setVw] = useState(1440);
   const [railOpen, setRailOpen] = useState(true);
   const [detailOpen, setDetailOpen] = useState(true);
@@ -33,6 +33,12 @@ export function useViewport() {
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   }, []);
+
+  // Picking a concept asks what it is: below the rails' width the panel that
+  // says so sat behind a toggle. A phone's sheet opens by itself.
+  useEffect(() => {
+    if (selectedId && window.innerWidth >= layout.phone) setDetailOpen(true);
+  }, [selectedId]);
 
   return { vw, railOpen, setRailOpen, detailOpen, setDetailOpen };
 }

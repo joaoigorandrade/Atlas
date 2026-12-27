@@ -11,6 +11,21 @@ import type { NodeState } from "@/lib/curriculum";
 import { useLanguage } from "@/lib/i18n";
 import { TOAST_STRINGS } from "@/lib/toastCopy";
 
+/** How long a move to a node takes. */
+const GLIDE_MS = 380;
+
+/** Zoom per wheel step, by how far it travelled: a trackpad sends dozens of
+ *  small deltas where a mouse sends one of ~100, and a fixed step per event
+ *  made the trackpad race. A pinch (`ctrlKey`) reports far smaller ones. */
+export function wheelFactor(
+  e: Pick<WheelEvent, "deltaX" | "deltaY" | "deltaMode" | "ctrlKey">,
+): number {
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return 1;
+  const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+  const step = -px * (e.ctrlKey ? 0.01 : 0.0012);
+  return Math.exp(Math.max(-0.25, Math.min(0.25, step)));
+}
+
 interface DragState {
   id: string;
   startX: number;
@@ -29,6 +44,17 @@ interface PanState {
   originY: number;
   /** The territory pressed on, selected if the press never became a pan. */
   id?: string;
+}
+
+/** The part of the window no panel covers once a node is selected. */
+function freeBand() {
+  const { innerWidth: w, innerHeight: h } = window;
+  const phone = w < layout.phone;
+  return {
+    left: w >= layout.railsMin ? layout.leftRail : 0,
+    right: phone ? w : w - layout.nodePanel,
+    bottom: phone ? h * 0.45 : h,
+  };
 }
 
 export function useCanvas(opts: {
@@ -56,7 +82,8 @@ export function useCanvas(opts: {
   // React sees at most one commit per frame.
   const viewRef = useRef(view);
   const frame = useRef(0);
-  const setView = useCallback((next: React.SetStateAction<ViewTransform>) => {
+  const glide = useRef(0);
+  const moveTo = useCallback((next: React.SetStateAction<ViewTransform>) => {
     viewRef.current = typeof next === "function" ? next(viewRef.current) : next;
     if (frame.current) return;
     frame.current = requestAnimationFrame(() => {
@@ -64,13 +91,40 @@ export function useCanvas(opts: {
       commitView(viewRef.current);
     });
   }, []);
+  /** Any other move — a pan, a wheel, a fit — takes over from a glide. */
+  const setView = useCallback(
+    (next: React.SetStateAction<ViewTransform>) => {
+      cancelAnimationFrame(glide.current);
+      moveTo(next);
+    },
+    [moveTo],
+  );
+  const glideTo = useCallback(
+    (to: ViewTransform) => {
+      cancelAnimationFrame(glide.current);
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+        return moveTo(to);
+      const from = viewRef.current;
+      const start = performance.now();
+      const step = (now: number) => {
+        const t = Math.min(1, Math.max(0, (now - start) / GLIDE_MS));
+        const k = 1 - Math.pow(1 - t, 3);
+        const at = (key: keyof ViewTransform) => from[key] + (to[key] - from[key]) * k;
+        moveTo(t < 1 ? { x: at("x"), y: at("y"), scale: at("scale") } : to);
+        if (t < 1) glide.current = requestAnimationFrame(step);
+      };
+      glide.current = requestAnimationFrame(step);
+    },
+    [moveTo],
+  );
+  useEffect(() => () => cancelAnimationFrame(glide.current), []);
   const dragRef = useRef<DragState | null>(null);
   const panRef = useRef<PanState | null>(null);
 
   const onWheel = useCallback(
     (e: WheelEvent) => {
       e.preventDefault();
-      setView(zoomAt(viewRef.current, e.deltaY < 0 ? 1.08 : 0.926, e.clientX, e.clientY));
+      setView(zoomAt(viewRef.current, wheelFactor(e), e.clientX, e.clientY));
     },
     [setView],
   );
@@ -105,6 +159,29 @@ export function useCanvas(opts: {
     [positionsRef],
   );
 
+  /**
+   * Bring a node into view — into the *free* band, not the middle of the
+   * window. The plan rail (262) and the node detail (356) are opaque and
+   * always up above 1280, so centring on `innerWidth / 2` parked the node the
+   * learner had just selected underneath one of them; the lit node of a fresh
+   * map opened behind the rail every time. Below that the detail still opens
+   * with the selection. On a phone it is a sheet over the bottom half, so the
+   * free band is the top of the screen.
+   */
+  const centerOn = useCallback(
+    (id: string, scale = 0.85) => {
+      const pos = positionsRef.current[id];
+      if (!pos) return;
+      const { left, right, bottom } = freeBand();
+      glideTo({
+        x: (left + right) / 2 - pos.x * scale,
+        y: layout.topBar + (bottom - layout.topBar) / 2 - pos.y * scale,
+        scale,
+      });
+    },
+    [positionsRef, glideTo],
+  );
+
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
       const drag = dragRef.current;
@@ -136,6 +213,9 @@ export function useCanvas(opts: {
       const id = drag && !drag.moved ? drag.id : still ? pan.id : undefined;
       if (id) {
         setSelectedId(id);
+        // The panel this opens may cover what was just clicked.
+        const { left, right } = freeBand();
+        if (e.clientX < left || e.clientX > right) centerOn(id, viewRef.current.scale);
         if (displayRef.current[id] === "unknown")
           showToast(TOAST_STRINGS[language].locked);
       }
@@ -148,33 +228,7 @@ export function useCanvas(opts: {
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onUp);
     };
-  }, [showToast, setSelectedId, displayRef, setPositions, language, setView]);
-
-  /**
-   * Bring a node into view — into the *free* band, not the middle of the
-   * window. The plan rail (262) and the node detail (356) are opaque and
-   * always up above 1280, so centring on `innerWidth / 2` parked the node the
-   * learner had just selected underneath one of them; the lit node of a fresh
-   * map opened behind the rail every time. On a phone the detail is a sheet
-   * over the bottom half, so the free band is the top of the screen.
-   */
-  const centerOn = useCallback(
-    (id: string, scale = 0.85) => {
-      const pos = positionsRef.current[id];
-      if (!pos) return;
-      const { innerWidth: w, innerHeight: h } = window;
-      const rails = w >= layout.railsMin;
-      const free = w - layout.leftRail - layout.nodePanel;
-      const cx = rails ? layout.leftRail + free / 2 : w / 2;
-      const bottom = w < layout.phone ? h * 0.45 : h;
-      setView({
-        x: cx - pos.x * scale,
-        y: layout.topBar + (bottom - layout.topBar) / 2 - pos.y * scale,
-        scale,
-      });
-    },
-    [positionsRef, setView],
-  );
+  }, [showToast, setSelectedId, displayRef, setPositions, language, setView, centerOn]);
 
   /** A tap on a touch screen: select what it landed on, keeping the zoom the
    *  learner pinched to, or clear the selection on open ground. */

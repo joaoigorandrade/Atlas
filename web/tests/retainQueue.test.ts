@@ -161,8 +161,28 @@ describe("which nodes still need a factory card", () => {
   ];
 
   it("counts only the factory's own cards as covering a node", () => {
-    expect(uncoveredNodes(nodes, cards).map((n) => n.id)).toEqual(["a", "b"]);
+    expect(uncoveredNodes(nodes, cards, 1).map((n) => n.id)).toEqual(["a", "b"]);
     expect(isFactoryCard({ source: "Connect" })).toBe(false);
+  });
+
+  it("tops up a deck cut short, without repeating what it holds", () => {
+    const held = [{ ...fresh("1", "a", "Consume"), front: "Q0" }];
+    expect(uncoveredNodes([{ id: "a" }], held)).toHaveLength(1);
+    const deck = Array.from({ length: 7 }, (_, i) => ({
+      id: `${i}`,
+      type: "recall" as const,
+      source: "Consume",
+      node: "a",
+      front: `Q${i}`,
+      back: "A",
+    }));
+    const seeded = seedDrafted({ budgetMin: 5, cards: deck }, held, now);
+    expect(seeded.map((c) => c.front)).toEqual(["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"]);
+    // Whole now: nothing owed, and a second draft files nothing.
+    const full = [...held, ...seeded];
+    expect(uncoveredNodes([{ id: "a" }], full)).toEqual([]);
+    const other = [{ ...deck[0], front: "Another" }];
+    expect(seedDrafted({ budgetMin: 5, cards: other }, full, now)).toEqual([]);
   });
 
   it("agrees with the queue chip: no card until the rungs are done", () => {
@@ -198,7 +218,8 @@ describe("which nodes still need a factory card", () => {
         { id: "r2", type: "why", source: "Consume", node: "c", front: "?", back: "!" },
       ],
     };
-    const seeded = seedDrafted(content, cards, now);
+    const deck = Array.from({ length: 7 }, (_, i) => fresh(`c${i}`, "c", "Consume"));
+    const seeded = seedDrafted(content, [...cards, ...deck], now);
     expect(seeded.map((c) => c.nodeId)).toEqual(["a"]);
     expect(seeded[0].fsrs.reps).toBe(0);
   });

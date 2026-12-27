@@ -20,12 +20,8 @@ import {
   type UsageFrame,
 } from "@/lib/server/generationLog";
 import * as json from "@/lib/server/streamingJson";
+import { modelChain, type ModelRole } from "@/lib/server/modelChain";
 import { toWire } from "@/lib/server/vision";
-
-/** Cheap default that reliably produces the structured JSON this app needs.
- *  `deepseek/deepseek-chat` is OpenRouter's alias for DeepSeek's latest V3
- *  flagship chat model — cheap and strong at structured JSON. */
-export const DEFAULT_MODEL = "deepseek/deepseek-chat";
 
 export const BASE_URL = process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1";
 
@@ -54,10 +50,6 @@ export interface ChatMessage {
   image?: string; // a PNG data URL sent with this message (./vision.ts)
 }
 
-/** Which model role a call wants: bulk content, the stricter judge (#28), the
- *  blind solver that checks a closed item's key, or content with web search. */
-export type ModelRole = "content" | "judge" | "verify" | "search";
-
 /**
  * Content is writing; judging is classification.
  *
@@ -79,16 +71,6 @@ export class OpenRouterError extends Error {
     this.name = "OpenRouterError";
     this.status = status;
   }
-}
-
-function modelChain(role: ModelRole): string[] {
-  const content = process.env.OPENROUTER_MODEL || DEFAULT_MODEL;
-  const judge = process.env.OPENROUTER_JUDGE_MODEL || content;
-  const verify = process.env.OPENROUTER_VERIFY_MODEL || judge;
-  const primary = { content, judge, verify, search: `${content}:online` }[role];
-  const fallbacks = (process.env.OPENROUTER_FALLBACK_MODEL ?? "").split(",");
-  const chain = fallbacks.map((s) => s.trim()).filter((m) => m && m !== primary);
-  return [primary, ...chain];
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

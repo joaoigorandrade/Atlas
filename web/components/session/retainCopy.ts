@@ -6,6 +6,7 @@ export const STRINGS = {
   en: {
     map: "← Map",
     continent: "← Continent",
+    home: "← Home",
     thisNode: "This node",
     retainReview: "Retain · Review",
     doneForToday: "Done for today",
@@ -16,7 +17,11 @@ export const STRINGS = {
     nodesAlive: (n: number) => (n === 1 ? "concept held" : "concepts held"),
     freezesBanked: (n: number) =>
       `${n} freeze${n === 1 ? "" : "s"} banked: miss a day and the streak still holds.`,
-    backToMap: "Back to the map →",
+    leave: {
+      map: "Back to the map →",
+      continent: "Back to the continent →",
+      home: "Back to the dashboard →",
+    },
     explainAside: "Explain it, a quick aside",
     failedReexplainLead: "Here it is again, another way",
     reteachNow: "Read the concept again now",
@@ -42,6 +47,7 @@ export const STRINGS = {
   "pt-BR": {
     map: "← Mapa",
     continent: "← Continente",
+    home: "← Início",
     thisNode: "Este nó",
     retainReview: "Retain · Revisão",
     doneForToday: "Terminado por hoje",
@@ -52,7 +58,11 @@ export const STRINGS = {
     nodesAlive: (n: number) => (n === 1 ? "conceito retido" : "conceitos retidos"),
     freezesBanked: (n: number) =>
       `${n} congelamento${n === 1 ? "" : "s"} guardado${n === 1 ? "" : "s"}: perder um dia não quebra a sequência.`,
-    backToMap: "Voltar ao mapa →",
+    leave: {
+      map: "Voltar ao mapa →",
+      continent: "Voltar ao continente →",
+      home: "Voltar ao início →",
+    },
     explainAside: "Explicar, um aparte rápido",
     failedReexplainLead: "De novo, de outro jeito",
     reteachNow: "Reler o conceito agora",

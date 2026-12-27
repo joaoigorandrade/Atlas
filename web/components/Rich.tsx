@@ -48,6 +48,9 @@ function content(token: RichToken, speak: SpeakRange | null): ReactNode {
   );
 }
 
+/** LaTeX longer than this may not fit a line. */
+const LONG_INLINE = 45;
+
 /** A formula, typeset; its Unicode reading if temml refuses it. Read-aloud
  *  marks the whole formula while any of it is being said. */
 function Formula({ token, spoken }: { token: RichToken; spoken: boolean }) {
@@ -62,7 +65,17 @@ function Formula({ token, spoken }: { token: RichToken; spoken: boolean }) {
           overflowX: "auto",
           overflowY: "hidden",
         }
-      : null),
+      : // A long one in a sentence scrolls too: a card cut it off. Short ones
+        // stay plain inline, on the text's own baseline.
+        (token.tex?.length ?? 0) > LONG_INLINE
+        ? {
+            display: "inline-block",
+            maxWidth: "100%",
+            overflowX: "auto",
+            overflowY: "hidden",
+            verticalAlign: "middle",
+          }
+        : null),
     ...(spoken ? spokenStyle : null),
   };
   if (!html) return <span style={{ ...style, fontStyle: "italic" }}>{token.text}</span>;

@@ -26,7 +26,12 @@ import type { Language } from "@/lib/i18n";
  * server (`AtlasError.reason`, on the wire as `reason`), never by prose.
  */
 export type ErrorReason =
-  "no_file" | "file_too_big" | "unsupported_type" | "no_text" | "unreadable";
+  | "no_file"
+  | "file_too_big"
+  | "unsupported_type"
+  | "no_text"
+  | "unreadable"
+  | "daily_limit";
 
 export type ErrorContext =
   | "build"
@@ -76,6 +81,8 @@ export const ERROR_STRINGS = {
       crash: "This screen hit a snag",
     } satisfies Record<ErrorContext, string>,
     reason: {
+      daily_limit:
+        "You've reached today's limit for new content. Everything already made still opens; more can be made tomorrow.",
       no_file: "No file came through — pick one and try again.",
       file_too_big:
         "That file is over 10 MB — trim it to the outline pages and try again.",
@@ -133,6 +140,8 @@ export const ERROR_STRINGS = {
       crash: "Esta tela travou",
     } satisfies Record<ErrorContext, string>,
     reason: {
+      daily_limit:
+        "Você chegou ao limite de conteúdo novo de hoje. O que já foi criado continua abrindo; amanhã dá para criar mais.",
       no_file: "Nenhum arquivo chegou — escolha um e tente de novo.",
       file_too_big:
         "Esse arquivo passa de 10 MB — corte para as páginas do sumário e tente de novo.",

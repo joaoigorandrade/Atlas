@@ -1,15 +1,15 @@
 {
   "default": 400,
   "files": {
-    "components/AtlasApp.tsx": 797,
+    "components/AtlasApp.tsx": 786,
     "components/analytics/CalibrationView.tsx": 595,
     "components/atlas/useGeneration.ts": 486,
     "components/atlas/useRunState.ts": 675,
-    "components/atlas/useSpiral.ts": 833,
+    "components/atlas/useSpiral.ts": 828,
     "components/map/NodeDetail.tsx": 409,
     "lib/api.ts": 545,
     "lib/server/job.ts": 413,
-    "lib/server/openrouter.ts": 526,
+    "lib/server/openrouter.ts": 508,
     "lib/speech.ts": 720
   }
 }

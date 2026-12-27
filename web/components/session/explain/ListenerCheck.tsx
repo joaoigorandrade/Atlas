@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { explainCopy, type ExplainContent, type ExplainSession } from "@/lib/curriculum";
 import { AnswerModeToggle, OpenAnswer, type AnswerMode } from "@/components/OpenAnswer";
 import Choice, { VerdictMark } from "@/components/session/parts/Choice";
+import { useAnnounce } from "@/lib/announce";
 import Rich from "@/components/Rich";
 import Plate from "@/components/ui/Plate";
 import Button from "@/components/ui/Button";
@@ -52,6 +53,13 @@ export default function ListenerCheck({
   const { replies, says } = content.listener;
   const open = replies.map((_, i) => i).filter((i) => !session.tried.includes(i));
   const picked = session.picked === undefined ? undefined : replies[session.picked];
+  useAnnounce(
+    picked
+      ? `${picked.correct ? copy.works : copy.fails} ${picked.why}`
+      : session.read
+        ? `${session.read} ${copy.tryAgain}`
+        : null,
+  );
   const top = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (arriving) top.current?.scrollIntoView({ block: "start", behavior: "smooth" });

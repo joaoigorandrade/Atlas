@@ -187,8 +187,16 @@ export function useEarned<T extends string>(
     if (!visible || reduced) return;
     const ready = pending.current;
     if (!Object.keys(ready).length) return;
-    pending.current = {};
-    setShown(ready);
+    // While the page is still fading in (`usePageTurn`) the mark would play
+    // under the fade: wait it out.
+    const t = setTimeout(
+      () => {
+        pending.current = {};
+        setShown(ready);
+      },
+      document.documentElement.dataset.turn ? 260 : 0,
+    );
+    return () => clearTimeout(t);
   }, [visible, values, reduced]);
 
   // The clear is keyed on what's shown, not on `values`. Keyed on `values` a

@@ -308,8 +308,10 @@ export const nodeAxes = (
     // The default cell writes the pre-grid prompt, so it keys to its old row.
     ...(cell === DEFAULT_CELL ? {} : { cell }),
     // The spine and the digests before it (`withSpine`), omitted when absent.
-    // Only Perform is stamped with a lesson, and on a spine it needs none.
-    ...(body.spine ? { spine: body.spine } : lessonAxis(body)),
+    // Only Perform is stamped with a lesson: the spine is what COULD be taught,
+    // the lesson what was, and a run may ask for nothing else.
+    ...(body.spine ? { spine: body.spine } : {}),
+    ...lessonAxis(body),
     ...(body.digests?.length ? { digests: body.digests } : {}),
     ...topicAxes(body),
   };

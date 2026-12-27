@@ -5,12 +5,11 @@
 // hobby. This reads the whole library the bootstrap already returned (every
 // topic's graph, ledger, cards and goal date) and says, per map, what today
 // asks of it: the cards due, then the next rung that is actually open. Maps
-// are ranked by what is due and how close their date is, and taken until the
-// learner's daily minutes are spent.
+// are ranked by what is due and how close their date is; new work is taken
+// until the learner's daily minutes are spent, overdue cards always.
 //
-// Planning only: each row opens its map, where the review and the rung run as
-// they always have. ponytail: a cross-map review deck is the upgrade, when one
-// screen for all of it proves worth the write path it needs.
+// Planning only: each row opens its map; the review deck beside it deals every
+// map's due cards at once (`enterLibraryReview`).
 
 import {
   CARD_MINUTES,
@@ -22,6 +21,7 @@ import {
   orderedFrontier,
   phasePlan,
   primaryPhase,
+  type ConceptNode,
   type GoalKind,
   type PhaseId,
 } from "@/lib/curriculum";
@@ -52,8 +52,12 @@ type PlanTopic = Pick<
   | "cards"
 >;
 
-function itemFor(t: PlanTopic, now: Date): DayItem {
-  const due = dealableCount(t.cards ?? [], now);
+/** What to open next on a map: work under way first, then the frontier in goal
+ *  order, skipping a gate held until tomorrow. Null when nothing is open. */
+export function nextStep(
+  t: Pick<PlanTopic, "graph" | "states" | "goal" | "phasesDone" | "phaseProgress">,
+  now: Date = new Date(),
+): { node: ConceptNode; phase: PhaseId; resuming: boolean } | null {
   const display = displayStates(t.states, t.graph);
   const inFlight = t.graph.nodes.filter(
     (n) =>
@@ -62,7 +66,6 @@ function itemFor(t: PlanTopic, now: Date): DayItem {
   const frontier = orderedFrontier(display, t.graph, t.goal as GoalKind).map(
     (e) => e.node,
   );
-  let next: DayItem["next"] = null;
   for (const node of [...inFlight, ...frontier]) {
     const phase = primaryPhase(
       phasePlan(node),
@@ -70,9 +73,15 @@ function itemFor(t: PlanTopic, now: Date): DayItem {
       display[node.id],
     );
     if (!phase || heldUntil(t.phaseProgress?.[node.id]?.[phase], now.getTime())) continue;
-    next = { label: node.label, phase };
-    break;
+    return { node, phase, resuming: inFlight.includes(node) };
   }
+  return null;
+}
+
+function itemFor(t: PlanTopic, now: Date): DayItem {
+  const due = dealableCount(t.cards ?? [], now);
+  const step = nextStep(t, now);
+  const next = step && { label: step.node.label, phase: step.phase };
   const days = t.examDate ? daysUntil(t.examDate, now) : 0;
   return {
     subject: t.subject,
@@ -96,10 +105,11 @@ export function dailyPlan(
     .map((t) => itemFor(t, now))
     .filter((i) => i.due > 0 || i.next)
     .sort((a, b) => urgency(b) - urgency(a));
-  // The day's budget: maps in order until the minutes are spent — always one.
+  // The day's budget cuts new work only. Overdue cards are always listed: a
+  // backlog bigger than the budget used to push every other map off the page.
   let spent = 0;
   return items.filter((i, k) => {
-    const keep = k === 0 || spent + i.minutes <= targetMinutes;
+    const keep = k === 0 || i.due > 0 || spent + i.minutes <= targetMinutes;
     if (keep) spent += i.minutes;
     return keep;
   });

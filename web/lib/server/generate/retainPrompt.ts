@@ -3,7 +3,7 @@
 
 import { GIVENS_NOTE, languageNote, learnerText, user } from "./common";
 import { spineNote } from "./spineNote";
-import type { ReviewCard, Spine } from "@/lib/curriculum";
+import { CARDS_PER_SECTION, type ReviewCard, type Spine } from "@/lib/curriculum";
 import type { Language } from "@/lib/i18n";
 import type { ChatMessage } from "@/lib/server/openrouter";
 
@@ -54,10 +54,12 @@ export function retainPrompt(
   language: Language,
   written: readonly ReviewCard[] = [],
   owed: readonly string[] = [],
+  /** Sections still under their floor, and by how many cards. */
+  short: ReadonlyArray<{ section: number; missing: number }> = [],
 ): ChatMessage[] {
   const { spine } = node;
   const ideas = node.takeaways?.length
-    ? `\nIts key ideas, one per section of the reading:\n${node.takeaways.map((k) => `· ${k}`).join("\n")}`
+    ? `\nIts key ideas, one per section of the reading, numbered as the sections are:\n${node.takeaways.map((k, i) => `${i + 1}. ${k}`).join("\n")}`
     : node.summary
       ? `\nWhat it is: ${node.summary.slice(0, 400)}`
       : "";
@@ -68,8 +70,8 @@ WHAT TO ASK. Only what this concept teaches: its rules, conditions, exceptions a
 ${GIVENS_NOTE}
 
 WHAT MAKES A CARD WORK:
-- One detail per card. Never a list or a set.
-- One right answer, the same on every review: any careful reviewer would mark the same answer right.
+- One detail per card. Never a list or a set, and never two questions joined by "and": what it is AND why is two cards.
+- One right answer, the same on every review: any careful reviewer would mark the same answer right. If a second name or a second reading fits, add the word that rules it out.
 - It has to be retrieved: no yes/no, nothing readable off the question's own wording, nothing common sense fills in. Before keeping a card, ask whether someone who never studied this could answer it from the wording or from everyday sense; if so, ask about the condition, the value or the exception instead.
 - It stands alone: weeks from now, out of context, the learner must know what it asks, so the card names the topic or states the case.
 - Short: a question under about 20 words, an answer of a few words. A case that has to state its givens may take twice that.
@@ -77,7 +79,7 @@ WHAT MAKES A CARD WORK:
 THE THREE TYPES — pick by what the fact is:
 - "recall" for a name, a value, a symbol or a condition. A cloze: "cloze" is one sentence split around ONE blank, and "answer" fills it. Blank the term, value or condition a learner forgets, never a function word, with only one possible fill. The blank never falls inside \\( \\): each half closes the math it opens, so to ask for part of a formula, name that part in words or blank the whole formula. "back" is the answer alone, since the filled blank already shows the sentence.
 - "why" for a cause, a mechanism or a reason: "front" asks why or how; "back" is the reason, in one sentence.
-- "apply" for a rule or a method, on a fresh case that is not one of the reading's: "front" gives the case with every given and exactly one reading, and asks for the result, the verdict or the next move; it takes the idea itself to answer, never a one-step lookup. Write "work" first: solve it, then check it a second way, and fix the case if they disagree. "back" is the checked result only.
+- "apply" for a rule or a method, on a fresh case that is not one of the reading's — its own situation and its own numbers, none carried over from a worked example, and never the case of another card asked differently: "front" gives the case with every given and exactly one reading, and asks for the result, the verdict or the next move; it takes the idea itself to answer, never a one-step lookup. Write "work" first: solve it, then check it a second way, and fix the case if they disagree. "back" is the checked result only.
 Arbitrary facts and vocabulary are learned by recall, so there most cards are; anywhere else at most a third are, and a definition's own wording is never the blank.
 Every card but a cloze also names its "format": "qa", unless it is one of these three —
 - "reversed": a "recall" card with a "front" instead of a cloze, which gives a term's meaning and asks for the term; write it beside the card that asks the other way.
@@ -85,8 +87,13 @@ Every card but a cloze also names its "format": "qa", unless it is one of these 
 - "contrast": the front puts this next to its look-alike and asks which one applies when.
 
 "back" is the key a typed answer is graded against, so it holds only what the learner must produce, under 25 words, with nothing added to explain it.
-"reExplain" is shown when the card is missed: under 60 words, it points at what forces the answer — the earlier idea it rests on, or one concrete case traced through — rather than restating the back, and it ends with one question.
-"atom" names the one fact a card asks about in 1-3 words; cards that ask the same fact from different angles share it exactly.${
+"reExplain" is shown when the card is missed: under 60 words, it points at what forces the answer — the earlier idea it rests on, or one concrete case traced through — rather than restating the back, and it ends with one question. It never states the answer, and what it does state is true: work out any number in it.
+${
+  node.takeaways?.length
+    ? `"section" is the number of the key idea below that the card belongs to. Every section gets at least ${CARDS_PER_SECTION} cards of its own.
+`
+    : ""
+}"atom" names the one fact a card asks about in 1-3 words; cards that ask the same fact from different angles share it exactly.${
       spine
         ? `
 "spine" lists the ids, from the <spine> at the end, of what the card asks. Every K, E and M there needs at least one card: an E is asked as the case where the rule bends, an M as a question the misconception answers wrongly.`
@@ -105,7 +112,7 @@ Return JSON:
   "cards": [
     {
       "type": "recall" | "why" | "apply",
-      "node": "…",                       // the concept's id, given below${spine ? '\n      "spine": ["K1"],' : ""}
+      "node": "…",                       // the concept's id, given below${node.takeaways?.length ? '\n      "section": 1,' : ""}${spine ? '\n      "spine": ["K1"],' : ""}
       "cloze": ["…", "…"],               // a cloze only: before and after the blank
       "answer": "…",                     // a cloze only
       "format": "qa" | "reversed" | "step" | "contrast",   // every card but a cloze
@@ -125,6 +132,10 @@ SIZE: write ${band.min}-${band.max} cards, so that nothing that matters here is 
         ? `\nThese cards are already written. Write ${band.min}-${band.max} MORE that ask what they do not — never one of these again:\n${written.map((c) => `- ${c.front ?? c.cloze?.join(" ___ ")}`).join("\n")}${
             owed.length
               ? `\nNone of them asks ${owed.join(", ")}: write those first.`
+              : ""
+          }${
+            short.length
+              ? `\nStill owed: ${short.map((x) => `${x.missing} for section ${x.section}`).join(", ")}.`
               : ""
           }`
         : ""

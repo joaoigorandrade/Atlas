@@ -15,6 +15,7 @@ import { STATE_COLOR, type RetainSession } from "@/lib/curriculum";
 import Composer from "@/components/session/parts/Composer";
 import { VerdictMark } from "@/components/session/parts/Choice";
 import { InkDots } from "@/components/Pending";
+import Rich from "@/components/Rich";
 
 const STRINGS = {
   en: {
@@ -86,7 +87,11 @@ export function Suggestion({ session }: { session: RetainSession }) {
         {!s ? t.judging : good ? t.came : t.missed}
       </div>
       <div style={{ fontStyle: "italic" }}>“{session.said}”</div>
-      {s?.read && <div style={{ marginTop: 3 }}>{s.read}</div>}
+      {s?.read && (
+        <div style={{ marginTop: 3 }}>
+          <Rich text={s.read} />
+        </div>
+      )}
     </div>
   );
 }

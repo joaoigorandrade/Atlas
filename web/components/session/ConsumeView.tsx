@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { InlineError } from "@/components/ErrorState";
+import { announce } from "@/lib/announce";
 import {
   LADDER,
   type PhaseId,
@@ -231,7 +232,7 @@ export default function ConsumeView({
             title={title}
             sections={streaming ? 0 : chunks.length}
             minutes={totalReadMinutes(chunks)}
-            empty={chunks.length === 0}
+            empty={chunks.length === 0 && !incomplete}
           />
 
           {visible.map((c, i) => {
@@ -281,7 +282,10 @@ export default function ConsumeView({
                     topic={topic}
                     nodeLabel={title}
                     check={c.check}
-                    onAnswer={(oi, correct, stake) => onPretest(c.id, oi, correct, stake)}
+                    onAnswer={(oi, correct, stake) => {
+                      announce(correct ? t.pretestKnown : t.pretestMissedMark);
+                      onPretest(c.id, oi, correct, stake);
+                    }}
                   />
                 )}
 
@@ -366,8 +370,8 @@ export default function ConsumeView({
           {incomplete && (
             <div style={{ margin: "8px 0 28px" }}>
               <InlineError
-                message={t.readingIncomplete}
-                retryLabel={t.readingRetry}
+                message={chunks.length ? t.readingIncomplete : t.readingNever}
+                retryLabel={chunks.length ? t.readingRetry : t.readingAgain}
                 onRetry={incomplete.onRetry}
               />
             </div>

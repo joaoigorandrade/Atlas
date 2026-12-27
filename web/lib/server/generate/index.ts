@@ -20,3 +20,5 @@ export * from "./continentLinks";
 export * from "./verify";
 export * from "./judgeRecall";
 export * from "./spine";
+export * from "./consumeSection";
+export * from "./deckRules";

@@ -21,7 +21,8 @@ import {
   type as scale,
 } from "@/lib/theme";
 import { useLanguage, useT } from "@/lib/i18n";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useAnnounce } from "@/lib/announce";
 
 import Rich from "@/components/Rich";
 import Button from "@/components/ui/Button";
@@ -80,6 +81,17 @@ export default function ActiveCard({
   const revealed = session.stage === "reveal" || session.stage === "aside";
   const failed = session.stage === "failed";
   const shown = revealed || failed;
+  // A double-click on a grade lands its second press where the next card's
+  // "show the answer" now is: a pointer waits a moment after a deal.
+  const settled = useRef(false);
+  useEffect(() => {
+    settled.current = false;
+    const timer = setTimeout(() => (settled.current = true), 300);
+    return () => clearTimeout(timer);
+  }, [card.id, session.idx]);
+  const flipByHand = (sure?: number) => {
+    if (settled.current) onFlip(sure, said);
+  };
   // The answer written before showing — one per dealt card.
   const [said, setSaid] = useState("");
   useEffect(() => setSaid(""), [card.id, session.idx]);
@@ -121,6 +133,8 @@ export default function ActiveCard({
     onContinue,
     said,
   ]);
+
+  useAnnounce(shown ? [card.answer, card.back].filter(Boolean).join(". ") : null);
 
   const pad = compact ? 18 : 40;
   const qSize = compact ? 22 : 28;
@@ -228,7 +242,7 @@ export default function ActiveCard({
             >
               {t.showAnswer}
             </div>
-            <TurnOver onFlip={(sure) => onFlip(sure, said)} />
+            <TurnOver onFlip={flipByHand} />
           </div>
         )}
 

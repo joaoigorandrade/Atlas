@@ -13,7 +13,7 @@ public func cellBudget(_ importance: NodeImportance, _ difficulty: NodeDifficult
     case (.core, .medium): 35
     case (.core, .hard): 50
     case (.working, .easy): 8
-    case (.working, .medium): 12
+    case (.working, .medium): 24
     case (.working, .hard): 18
     case (.peripheral, .easy): 4
     case (.peripheral, .medium), (.peripheral, .hard): 6

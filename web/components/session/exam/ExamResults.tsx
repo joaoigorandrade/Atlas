@@ -3,6 +3,7 @@
 // The exam's last page: the score against its mark, the concepts it found weak,
 // and the key.
 
+import { useAnnounce } from "@/lib/announce";
 import type { ExamAttempt, ExamQuestion, ExamScore } from "@/lib/curriculum";
 import { EXAM_PASS_PCT, STATE_COLOR } from "@/lib/curriculum";
 import Button from "@/components/ui/Button";
@@ -80,6 +81,7 @@ export default function ExamResults({
   onExit: () => void;
 }) {
   const t = useT(STRINGS);
+  useAnnounce(`${t.result}: ${score.pct}%. ${t.score(score.correct, score.total)}`, true);
   const aside = { ...type.body, color: color.inkMuted, margin: "4px 0 0" } as const;
   return (
     <div className="at-stagger ses-column" style={{ gap: 52 }}>

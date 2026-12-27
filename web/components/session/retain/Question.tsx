@@ -73,6 +73,7 @@ export function Question({
         style={{
           display: "inline-block",
           minWidth: 96,
+          maxWidth: "100%",
           borderBottom: `2px solid ${filled ? STATE_COLOR.mastered : "rgba(var(--ink),.28)"}`,
           textAlign: "center",
         }}
@@ -82,6 +83,7 @@ export function Question({
             style={{
               color: STATE_COLOR.mastered,
               display: "inline-block",
+              maxWidth: "100%",
               animation: `clozeReveal .34s ${motion.ease.spring} both`,
             }}
           >

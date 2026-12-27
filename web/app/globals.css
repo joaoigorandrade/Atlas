@@ -105,6 +105,16 @@ textarea {
    its own.
    ------------------------------------------------------------------------ */
 
+/* Read by a screen reader, seen by nobody. */
+.at-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Rag paper: light falling from the head of the page, a darkening toward the
    edges, and the grain. */
 .at-paper {
@@ -858,9 +868,14 @@ textarea {
    `fwd` (deeper into the atlas): the new screen settles up into place.
    `back`: it settles down into place.
    ------------------------------------------------------------------------ */
+/* The snapshots cover the page: a click during the fade belongs to the page. */
+::view-transition {
+  pointer-events: none;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 340ms;
+  animation-duration: 220ms;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   mix-blend-mode: normal;
 }

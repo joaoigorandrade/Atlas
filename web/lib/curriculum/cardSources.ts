@@ -14,13 +14,23 @@ export function isFactoryCard(card: { source: string }): boolean {
   return !PHASE_SOURCES.has(card.source);
 }
 
-/** Touched nodes still without a factory card of their own — what the next
- *  Retain draft is for. A node with only Connect or Drill cards still needs
- *  the card that asks for the node itself. */
+/** The fewest cards a section of the reading is owed (docs/PLAN-FLOW.md §5),
+ *  and so the fewest any concept's deck can be. */
+export const CARDS_PER_SECTION = 7;
+
+/** Touched nodes whose factory deck is missing or was cut short — what the
+ *  next Retain draft is for. A node with only Connect or Drill cards still
+ *  needs the cards that ask for the node itself. One card used to count as
+ *  covered, so a tab closed while the deck was being written left it at
+ *  whatever had landed, for good. */
 export function uncoveredNodes<N extends { id: string }>(
   nodes: readonly N[],
   cards: ReadonlyArray<{ nodeId: string; source: string }>,
+  /** A deck shorter than this is still owed. 1 asks for nodes with no card. */
+  floor = CARDS_PER_SECTION,
 ): N[] {
-  const covered = new Set(cards.filter(isFactoryCard).map((c) => c.nodeId));
-  return nodes.filter((n) => !covered.has(n.id));
+  const held = new Map<string, number>();
+  for (const c of cards)
+    if (isFactoryCard(c)) held.set(c.nodeId, (held.get(c.nodeId) ?? 0) + 1);
+  return nodes.filter((n) => (held.get(n.id) ?? 0) < floor);
 }

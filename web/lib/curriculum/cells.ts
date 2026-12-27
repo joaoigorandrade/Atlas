@@ -75,7 +75,8 @@ export const CELL_BUDGET: Record<Cell, number> = {
   "12": 35,
   "13": 50,
   "21": 8,
-  "22": 12,
+  // Measured: a median of 23 min over the 15 production nodes timed by 2026-12-27.
+  "22": 24,
   "23": 18,
   "31": 4,
   "32": 6,

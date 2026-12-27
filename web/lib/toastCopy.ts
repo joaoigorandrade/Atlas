@@ -23,6 +23,7 @@ const EN = {
   nameTopicFirst: "Name a topic first — the map is generated from it",
   nameTopicNext: "Name a topic to build your next map.",
   excluded: (subject: string) => `“${subject}” excluded`,
+  conceptsPlaced: (n: number) => `${n} concept${n === 1 ? "" : "s"} placed`,
   readingFile: (name: string) => `Reading ${name}…`,
   groundedIn: (name: string) => `Grounded in ${name} ✓ — the map will follow its outline`,
   unreadableFile: "Couldn't read that file",
@@ -130,6 +131,8 @@ export const TOAST_STRINGS: Record<Language, typeof EN> = {
     nameTopicFirst: "Dê um nome ao tema primeiro — o mapa é gerado a partir dele",
     nameTopicNext: "Dê um nome ao tema para construir seu próximo mapa.",
     excluded: (subject: string) => `“${subject}” excluído`,
+    conceptsPlaced: (n: number) =>
+      n === 1 ? "1 conceito no mapa" : `${n} conceitos no mapa`,
     readingFile: (name: string) => `Lendo ${name}…`,
     groundedIn: (name: string) => `Baseado em ${name} ✓ — o mapa vai seguir esse roteiro`,
     unreadableFile: "Não consegui ler esse arquivo",

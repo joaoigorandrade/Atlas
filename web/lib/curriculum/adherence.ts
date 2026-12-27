@@ -187,7 +187,8 @@ export function freshConcepts(
   phasesDone: Done,
   cards: ReadonlyArray<{ nodeId: string; source: string }>,
 ): number {
-  return uncoveredNodes(reviewableNodes(nodes, states, goal, phasesDone), cards).length;
+  return uncoveredNodes(reviewableNodes(nodes, states, goal, phasesDone), cards, 1)
+    .length;
 }
 
 /**

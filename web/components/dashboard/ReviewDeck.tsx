@@ -26,6 +26,8 @@ interface Props {
   /** Concepts learned and awaiting their first review: work waiting, so the
    *  face counts them rather than wearing a "done" tick. */
   fresh?: number;
+  /** Today's target was met: an empty queue wears the tick, not a zero. */
+  done?: boolean;
   onOpen: () => void;
   label: ReactNode;
   /** Under the count: what it counts, or why there is none. */
@@ -71,6 +73,7 @@ export function ReviewDeck({
 function Deck({
   cards,
   fresh = 0,
+  done = true,
   onOpen,
   label,
   caption,
@@ -141,7 +144,7 @@ function Deck({
               color: color.ink,
             }}
           >
-            {cards > 0 ? (cards > 99 ? "99+" : cards) : fresh > 0 ? fresh : "✓"}
+            {cards > 0 ? (cards > 99 ? "99+" : cards) : fresh > 0 || !done ? fresh : "✓"}
           </div>
           {!mini && (
             <div>

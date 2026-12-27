@@ -9,7 +9,7 @@
 // learner's first tap on a given example pays for a draw.
 
 import { createHash } from "node:crypto";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { logError, logEvent } from "@/lib/log";
 import {
@@ -19,6 +19,7 @@ import {
   withRequestId,
 } from "@/lib/server/apiError";
 import { generateImage, generateSvg, imageModel, svgPlan } from "@/lib/server/image";
+import { countPaid, overDailyLimit } from "@/lib/server/quota";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseUrl } from "@/lib/supabase/config";
 
@@ -93,8 +94,13 @@ export async function POST(request: Request) {
     }
 
     const key = folder + hash;
+    // Asked before looking for a draw in flight, never between looking and
+    // starting one: a double tap would slip through the wait and draw twice.
+    if (await overDailyLimit(supabase, userId))
+      return apiError("rate_limit", { requestId, reason: "daily_limit" });
     let draw = inFlight.get(key);
     if (!draw) {
+      after(() => countPaid(supabase, "example-image"));
       draw = (async () => {
         // Jev routes line schematics to an SVG (cheaper, crisp, exact labels);
         // anything it isn't sure of — or an SVG that fails — draws as before.

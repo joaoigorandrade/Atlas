@@ -19,6 +19,7 @@ import MapEdges from "@/components/map/MapEdges";
 import { regionsOf, seedOf } from "@/components/map/atlasTerrain";
 import { Fog, Land, Terrain } from "@/components/map/MapTerrain";
 import { useBox, useTerritory } from "@/components/map/useMapPointer";
+import { useWheelZoom } from "@/components/map/useWheelZoom";
 import { useMapTouch } from "@/components/map/useMapTouch";
 import { useFraming, useNames, useSharpLayer } from "@/components/map/useMapView";
 import { mapBounds, stageBands, type ViewTransform } from "@/components/map/mapGeometry";
@@ -169,13 +170,7 @@ function MapCanvas({
   const land = useTerritory(elRef, view, screen === "map");
   useMapTouch(elRef, { view, onView, at: land.at, handlers: on });
 
-  useEffect(() => {
-    const el = elRef.current;
-    if (!el) return;
-    const handler = (e: WheelEvent) => on.current.onWheel(e);
-    el.addEventListener("wheel", handler, { passive: false });
-    return () => el.removeEventListener("wheel", handler);
-  }, []);
+  useWheelZoom(elRef, on);
 
   const highlighted = useMemo(
     () => (hoverId ? ancestorsOf(hoverId, edges) : null),

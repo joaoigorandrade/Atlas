@@ -49,6 +49,8 @@ const STRINGS = {
       `${label} — on your frontier. Starting it opens ${unlocks} ${
         unlocks === 1 ? "concept" : "concepts"
       } downstream.`,
+    underWayHint: (label: string) =>
+      `${label} — you already started it. Finish it first.`,
     nextUpHintLeaf: (label: string) =>
       `${label} — on your frontier. Nothing is waiting on it; it stands on its own.`,
   },
@@ -71,6 +73,7 @@ const STRINGS = {
       `${label} — na sua fronteira. Começar abre ${unlocks} ${
         unlocks === 1 ? "conceito" : "conceitos"
       } adiante.`,
+    underWayHint: (label: string) => `${label} — você já começou. Termine este primeiro.`,
     nextUpHintLeaf: (label: string) =>
       `${label} — na sua fronteira. Nada depende dele; ele se sustenta sozinho.`,
   },
@@ -127,8 +130,13 @@ function LeftRail({
     count("unknown") > 0 && t.ahead(count("unknown")),
   ].filter(Boolean);
   const [lead, ...rest] = nextUp;
+  const stateOf = ({ node }: PlanEntry) => display[node.id] ?? "frontier";
   const hintFor = ({ node, unlocks }: PlanEntry) =>
-    unlocks > 0 ? t.nextUpHint(node.label, unlocks) : t.nextUpHintLeaf(node.label);
+    stateOf({ node, unlocks }) !== "frontier"
+      ? t.underWayHint(node.label)
+      : unlocks > 0
+        ? t.nextUpHint(node.label, unlocks)
+        : t.nextUpHintLeaf(node.label);
 
   return (
     <div
@@ -213,7 +221,11 @@ function LeftRail({
               onClick={() => onPickNode(lead.node.id)}
               style={{ ...plateStyle, boxShadow: elevation.raised }}
             >
-              <StateMark state="frontier" size={18} importance={lead.node.importance} />
+              <StateMark
+                state={stateOf(lead)}
+                size={18}
+                importance={lead.node.importance}
+              />
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span
                   style={{
@@ -263,7 +275,7 @@ function LeftRail({
                       onClick={() => onPickNode(entry.node.id)}
                     >
                       <StateMark
-                        state="frontier"
+                        state={stateOf(entry)}
                         size={14}
                         importance={entry.node.importance}
                       />

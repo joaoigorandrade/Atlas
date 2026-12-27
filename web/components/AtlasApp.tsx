@@ -53,18 +53,17 @@ import { useDerived } from "@/components/atlas/useDerived";
 import { useNavigation } from "@/components/atlas/useNavigation";
 import type { Screen } from "@/components/atlas/screen";
 import { usePageTurn } from "@/components/atlas/usePageTurn";
+import { useBackButton } from "@/components/atlas/useBackButton";
 import { usePhaseClock } from "@/components/atlas/usePhaseClock";
 import { exportCardsCsv, exportCardsJson, exportMap } from "@/components/atlas/exporters";
 import NodeDetail from "@/components/map/NodeDetail";
 import TopBar from "@/components/map/TopBar";
 import Toast from "@/components/Toast";
 import ScreenTimer from "@/components/ScreenTimer";
-import ErrorBoundary from "@/components/ErrorBoundary";
-import { ErrorState } from "@/components/ErrorState";
+import SheetBoundary from "@/components/session/SheetBoundary";
 import OfflineBanner, { SaveFailedPill } from "@/components/OfflineBanner";
 import { ERROR_STRINGS } from "@/lib/errorCopy";
 import RailToggle from "@/components/map/RailToggle";
-import { logWarning } from "@/lib/log";
 import { useOnline } from "@/lib/online";
 
 export default function AtlasApp({
@@ -108,7 +107,8 @@ export default function AtlasApp({
   // between the delete landing and the local run being cleared.
   const [excluding, setExcluding] = useState(false);
   // Viewport width drives the minimum responsive pass (#8).
-  const { vw, railOpen, setRailOpen, detailOpen, setDetailOpen } = useViewport();
+  const { vw, railOpen, setRailOpen, detailOpen, setDetailOpen } =
+    useViewport(selectedId);
   /** A reading pass whose stream died after some sections had landed. What
    *  arrived stays on screen; this is the notice pinned under it. */
   const [consumeFailed, setConsumeFailed] = useState<{
@@ -350,7 +350,6 @@ export default function AtlasApp({
     consumeAskPassage,
     consumeToggleCollapse,
     exitConsume,
-    enterReview,
     reviewActions,
     enterCalib,
     exitCalib,
@@ -406,7 +405,8 @@ export default function AtlasApp({
     dateLabel,
     queue,
     frontierTotal,
-    frontierConcept,
+    hero,
+    library,
     subject,
     goalLabel,
     mapCards,
@@ -427,6 +427,22 @@ export default function AtlasApp({
   });
   const goDeeper = useDepth(run, setSelectedId, onPrimaryAction);
 
+  // The browser's Back is the open screen's own way out, down to the dashboard.
+  const home = screen === "welcome" ? !run.maps.length : screen === "dashboard";
+  const exits: Partial<Record<Screen, () => void>> = {
+    building: () => {}, // a map on its way: nothing to go back to yet
+    consume: exitConsume,
+    explain: spiral.explain.exitExplain,
+    perform: spiral.exitPerform,
+    review: reviewActions.onExit,
+    calibration: exitCalib,
+    exam: () => setScreen("map"),
+    settings: exitSettings,
+  };
+  useBackButton(hydrated && (!home || !!loading), () =>
+    (loading ? gen.cancelGenerate : (exits[screen] ?? enterDashboard))(),
+  );
+
   // Hold the paper blank until the saved-run fetch settles — a resumed run
   // must open on the map, never flash the welcome screen first. The mark is
   // delayed past a fast hydration so a quick resume never flashes a spinner.
@@ -438,39 +454,10 @@ export default function AtlasApp({
   const pickNode = (id: string) => (setSelectedId(id), centerOn(id), closePlan());
   const errorStrings = ERROR_STRINGS[language];
 
-  /**
-   * Wrap one session sheet so a throw inside it costs that sheet and nothing
-   * else. This is the whole reason `ErrorBoundary` exists here: `AtlasApp`
-   * holds the entire run in memory and persists it on a debounce, so before
-   * this an unhandled render error in any phase view took all of it down to
-   * Next's default error page. Now the map is still behind you and the way
-   * back is a button. `resetKeys` on the open sheet and the selected node
-   * means leaving and re-entering clears the error without a reload.
-   */
   const sheetBoundary = (children: ReactNode) => (
-    <ErrorBoundary
-      resetKeys={[openSheet, selectedId]}
-      onError={(err) => logWarning("session_view_crashed", err, { openSheet })}
-      fallback={(_err, reset) => (
-        <ErrorState
-          compact
-          kicker={errorStrings.context.crash}
-          message={errorStrings.code.unknown}
-          body={errorStrings.crashBody}
-          retryLabel={errorStrings.retry}
-          onRetry={reset}
-          secondary={{
-            label: errorStrings.backToMap,
-            onClick: () => {
-              reset();
-              setScreen("map");
-            },
-          }}
-        />
-      )}
-    >
+    <SheetBoundary sheet={openSheet} nodeId={selectedId} onMap={() => setScreen("map")}>
       {children}
-    </ErrorBoundary>
+    </SheetBoundary>
   );
 
   return (
@@ -481,6 +468,7 @@ export default function AtlasApp({
       data-screen={screen}
       data-sheet={openSheet ?? "none"}
       data-hydrated={hydrated ? "1" : "0"}
+      tabIndex={-1} // where focus lands when a sheet closes
       className="at-paper"
       style={{
         position: "relative",
@@ -489,6 +477,7 @@ export default function AtlasApp({
         // clip (not hidden) forbids programmatic scrolling — scrollIntoView on
         // off-screen canvas content can never drag the UI off-screen (#7).
         overflow: "clip",
+        outline: "none",
         color: color.ink,
         fontFamily: font.serif,
         fontSize: 16,
@@ -635,16 +624,16 @@ export default function AtlasApp({
           dateLabel={dateLabel}
           initials={initials}
           adherence={adherence}
-          queue={queue}
+          queue={library}
           subject={subject}
           activeSubject={runSubject}
-          frontierConcept={frontierConcept}
+          hero={hero}
           frontierTotal={frontierTotal}
           maps={mapCards}
           today={dailyPlan(run.maps, form.target)}
           onOpenMap={openMap}
           onSelectMap={switchMap}
-          onReview={enterReview}
+          onReview={spiral.enterLibraryReview}
           onProfile={enterProfile}
           onNewMap={newMap}
           onExcludeTopic={excludeTopic}
@@ -686,7 +675,7 @@ export default function AtlasApp({
           interests={interests}
           reviewSummary={reviewSummary}
           onHome={enterDashboard}
-          onReview={enterReview}
+          onReview={spiral.enterLibraryReview}
           onSettings={enterSettings}
           onSignOut={signOut}
         />

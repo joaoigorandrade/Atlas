@@ -581,14 +581,14 @@ describe("nodeDeckBand", () => {
 });
 
 describe("retainNodes", () => {
-  it("keys a node without ideas exactly as before, and caps the ideas", () => {
+  it("keys a node without ideas exactly as before, and keeps one idea a section", () => {
     const plain = { id: "a", label: "A", state: "learning", summary: "s" };
     expect(retainNodes([plain, { id: 1 }], 40)).toEqual([plain]);
     const [n] = retainNodes(
-      [{ ...plain, takeaways: ["x", 3, " ", "y", "z", "w", "v"] }],
+      [{ ...plain, takeaways: ["x", 3, " ", "y", "z", "w", "v", "u", "t"] }],
       40,
     );
-    expect(n.takeaways).toEqual(["x", "y", "z", "w"]);
+    expect(n.takeaways).toEqual(["x", "y", "z", "w", "v", "u"]);
     expect(retainNodes([{ ...plain, takeaways: [] }], 40)[0]).toEqual(plain);
   });
 

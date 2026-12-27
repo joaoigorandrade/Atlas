@@ -37,14 +37,8 @@ export async function loadCards(
  *  store already holds. */
 type ServerOwned = { fsrs: StoredCard["fsrs"]; suspended: boolean };
 
-const cardRow = (
-  userId: string,
-  topicId: string,
-  card: StoredCard,
-  owned: ServerOwned,
-) => {
-  // The client's own `fsrs` and `suspended` are dropped here: `owned` decides.
-  const { id, nodeId, type, source, fsrs: _fsrs, suspended: _sus, ...content } = card;
+const cardRow = (userId: string, topicId: string, card: StoredCard) => {
+  const { id, nodeId, type, source, fsrs, suspended: _sus, ...content } = card;
   return {
     topic_id: topicId,
     id,
@@ -53,9 +47,9 @@ const cardRow = (
     type,
     source,
     content,
-    fsrs: owned.fsrs,
-    due: owned.fsrs.due,
-    suspended: owned.suspended,
+    fsrs,
+    due: fsrs.due,
+    suspended: false,
   };
 };
 
@@ -64,14 +58,15 @@ const cardRow = (
  * and re-uploaded in full on every grade, which is what
  * `docs/ios-audit/06-review-calibration.md` flagged as the scaling problem.
  *
- * Upsert on the card's own id so a phase redone (Connect re-confirming the same
+ * Keyed on the card's own id so a phase redone (Connect re-confirming the same
  * link) rewrites in place instead of stacking a duplicate with a fresh
  * scheduler state.
  *
- * A card the store already holds keeps its own scheduler state and suspension:
- * those change only through a grade. Taking them from the client let a browser
- * tab loaded this morning write its stale copy over a review the phone made at
- * noon. A card new to the store starts from the state the client minted.
+ * A card the store already holds has only its content updated: the statement
+ * never names `fsrs`, `due` or `suspended`, which change through a grade. This
+ * used to read them and upsert the copy back, so a grade landing between the
+ * read and the write was erased (prod, 2026-12-23: a review lost for good). A
+ * card new to the store starts from the state the client minted.
  */
 export async function putCards(
   db: SupabaseClient,
@@ -80,28 +75,30 @@ export async function putCards(
   cards: StoredCard[],
 ): Promise<void> {
   if (cards.length === 0) return;
-  const { data: held, error: readError } = await db
+  // One write per id: a card listed twice would race its own update.
+  const unique = [...new Map(cards.map((c) => [c.id, c])).values()];
+  const rows = unique.map((c) => cardRow(userId, topicId, c));
+  // Insert what is new; `DO NOTHING` on what is held, returning only the former.
+  const { data: added, error } = await db
     .from("cards")
-    .select("id, fsrs, suspended")
-    .eq("topic_id", topicId)
-    .in(
-      "id",
-      cards.map((c) => c.id),
-    );
-  if (readError) fail("putCards/read", readError);
-  const owned = new Map(
-    ((held ?? []) as Array<{ id: string } & Partial<ServerOwned>>).map((r) => [
-      r.id,
-      { fsrs: r.fsrs!, suspended: !!r.suspended },
-    ]),
-  );
-  const { error } = await db.from("cards").upsert(
-    cards.map((c) =>
-      cardRow(userId, topicId, c, owned.get(c.id) ?? { fsrs: c.fsrs, suspended: false }),
-    ),
-    { onConflict: "topic_id,id" },
-  );
+    .upsert(rows, { onConflict: "topic_id,id", ignoreDuplicates: true })
+    .select("id");
   if (error) fail("putCards", error);
+  const fresh = new Set(((added ?? []) as Array<{ id: string }>).map((r) => r.id));
+  const now = new Date().toISOString();
+  const updates = await Promise.all(
+    rows
+      .filter((r) => !fresh.has(r.id))
+      .map(({ node_id, type, source, content, id }) =>
+        db
+          .from("cards")
+          .update({ node_id, type, source, content, updated_at: now })
+          .eq("topic_id", topicId)
+          .eq("id", id),
+      ),
+  );
+  const failed = updates.find((u) => u.error);
+  if (failed?.error) fail("putCards/update", failed.error);
 }
 
 async function readCard(

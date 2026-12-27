@@ -185,6 +185,22 @@ describe("cards, stored by topic", () => {
     expect(held.suspended).toBeUndefined();
   });
 
+  it("never touches a held card's schedule, even with a grade mid-save", async () => {
+    // The save read the card, the phone's grade landed, the save wrote back
+    // what it had read: the review was gone while its log row stayed.
+    const topic = await makeTopic();
+    await putCards(db(), FIXTURE_USER_ID, topic.id, [card("c1", "a")]);
+    const rows = seededTables.get("cards")!;
+    const before = { ...rows[0] };
+    await putCards(db(), FIXTURE_USER_ID, topic.id, [
+      { ...card("c1", "a"), back: "new" } as StoredCard,
+      card("c2", "a"),
+    ]);
+    const held = rows.find((r) => r.id === "c1") ?? seededTables.get("cards")![0];
+    expect(held.fsrs).toBe(before.fsrs);
+    expect(seededTables.get("cards")).toHaveLength(2);
+  });
+
   it("rewrites a card in place rather than stacking a duplicate", async () => {
     // Connect mints a card per confirmed link under the link's own id; redoing
     // the phase must not reset the scheduler state by adding a second one.

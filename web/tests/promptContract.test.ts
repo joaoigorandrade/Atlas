@@ -2,6 +2,11 @@
 // answer to — with a spine (docs/PLAN-FLOW.md §2) and without one. The model
 // call is a stub: it records the messages, then answers from a queue through
 // the real validator, with the real one corrective retry.
+import {
+  deckProblems,
+  givesItselfAway,
+  nodeDeckBand,
+} from "@/lib/server/generate/deckRules";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatMessage } from "@/lib/server/openrouter";
 
@@ -72,11 +77,8 @@ import {
 import { generateExplain, validateExplain } from "@/lib/server/generate/explain";
 import { generatePerform, validatePerform } from "@/lib/server/generate/perform";
 import {
-  deckProblems,
   generateRetain,
   generateRetainStream,
-  givesItselfAway,
-  nodeDeckBand,
   retainNodes,
   validateRetain,
 } from "@/lib/server/generate/retain";
@@ -384,7 +386,7 @@ describe("Perform on a spine", () => {
     expect(again).toContain("E1 decides it");
   });
 
-  it("holds the run to the lesson only when there is no spine", async () => {
+  it("holds the run to the lesson, with a spine or without", async () => {
     const lesson = "THE WHOLE LESSON TEXT";
     const run = (extra: object) =>
       ask("perform", () =>
@@ -392,7 +394,8 @@ describe("Perform on a spine", () => {
       );
     expect(await run({})).toContain(lesson);
     const grounded = await run({ spine });
-    expect(grounded).not.toContain(lesson);
+    expect(grounded).toContain(lesson);
+    expect(grounded).toContain("the lesson wins");
     expect(grounded).toContain("THE TOOLKIT");
   });
 

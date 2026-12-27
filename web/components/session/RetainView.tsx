@@ -46,8 +46,8 @@ interface RetainViewProps {
   litToday: string[];
   /** Arm / disarm the right-moment reminder from the flame + done surface. */
   onToggleReminder: () => void;
-  /** Where exit goes: the map, or the continent a cross-map pass opened from. */
-  backTo?: "map" | "continent";
+  /** Where exit goes: the map, or the page a cross-map pass opened from. */
+  backTo?: "map" | "continent" | "home";
   onExit: () => void;
   /** Turn the card over. */
   onFlip: (sure?: number) => void;
@@ -79,7 +79,7 @@ export default function RetainView({
   adherence,
   litToday,
   onToggleReminder,
-  backTo,
+  backTo = "map",
   onExit,
   onFlip,
   onGrade,
@@ -105,7 +105,7 @@ export default function RetainView({
   return (
     <Sheet data-testid="phase-retain" aria-label="Retain">
       <Masthead
-        back={backTo === "continent" ? t.continent : t.map}
+        back={t[backTo]}
         onBack={onExit}
         kicker={t.retainReview}
         accent={color.accent}
@@ -149,6 +149,7 @@ export default function RetainView({
                   adherence={adherence}
                   litToday={litToday}
                   onToggleReminder={onToggleReminder}
+                  exitLabel={t.leave[backTo]}
                   onExit={onExit}
                 />
                 {/* The last answer of the pass can be taken back too. */}

@@ -19,6 +19,7 @@ import {
   type ConceptNode,
   type ExplainAction,
 } from "@/lib/curriculum";
+import { afterTurn } from "@/components/atlas/usePageTurn";
 import type { Screen } from "@/components/atlas/screen";
 import type { Generation } from "@/components/atlas/useGeneration";
 import type { RunState } from "@/components/atlas/useRunState";
@@ -93,7 +94,6 @@ export function useExplain(deps: {
     const cur = explainRef.current;
     if (!cur) return;
     const node = graphRef.current.nodes.find((n) => n.id === cur.nodeId);
-    setExplain(null);
     if (!node) return setScreen("map");
     if (explainPassed(cur)) {
       const signals = explainSignals(explainCacheRef.current[node.id], cur);
@@ -107,7 +107,7 @@ export function useExplain(deps: {
   const exitExplain = () => {
     const id = explainRef.current?.nodeId;
     setScreen("map");
-    setExplain(null);
+    afterTurn(() => setExplain(null));
     if (!id) return;
     setSelectedId(id);
     later(() => centerOn(id), 30);

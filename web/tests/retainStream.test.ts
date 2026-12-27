@@ -55,18 +55,22 @@ describe("generateRetainStream", () => {
 
   it("sends each card as it lands, then the whole deck for the cache", async () => {
     streams(cards("n0", 0, 8));
+    generateJson.mockResolvedValue([{ quote: "Because 3.", fix: "Since 3." }]);
     const frames = await collect();
     expect(frames.filter((f) => f.p === "cards")).toHaveLength(8);
     expect(frames[0]).toMatchObject({ p: "cards", i: 0, v: { id: "r1", node: "n0" } });
     const last = frames.at(-1)!;
     expect(last.p).toBe("content");
     expect((last.v as { cards: unknown[] }).cards).toHaveLength(8);
-    expect(generateJson).not.toHaveBeenCalled();
+    // Read back once, whole: what the cache stores is the corrected deck.
+    expect(generateJson).toHaveBeenCalledTimes(1);
+    expect((last.v as { cards: { back: string }[] }).cards[3].back).toBe("Since 3.");
   });
 
   it("tops a short node up to the floor, telling the model what it has", async () => {
     streams(cards("n0", 0, 10), 3);
     generateJson.mockImplementation(async (messages, validate) => {
+      if (JSON.stringify(messages).includes("last reader")) return [];
       expect(JSON.stringify(messages)).toContain("already written");
       return validate({ cards: cards("n0", 100, 4) });
     });

@@ -9,9 +9,8 @@
 //
 // Protection (#18): requires a signed-in Supabase session, caps every input
 // length (in lib/server/job.ts), and logs every call that actually generates to
-// the generation_log table. There is deliberately no quota and no spend
-// ceiling: generation is metered by the log, not gated by it, so the only
-// brakes on cost are the cache, the prompt caps and the model chosen.
+// the generation_log table. One learner may have `DAILY_LIMIT` jobs generated a
+// day (lib/server/quota.ts); what is already cached is never refused.
 
 import { NextResponse, after } from "next/server";
 import { graphFromMapNodes, type MapNode } from "@/lib/curriculum";
@@ -29,6 +28,7 @@ import {
   startCurriculumWarm,
 } from "@/lib/server/afterBuild";
 import { resolveJob, type GenerateBody, type Job } from "@/lib/server/job";
+import { overDailyLimit } from "@/lib/server/quota";
 import { recordUsage } from "@/lib/server/usageLog";
 import {
   framesToPayload,
@@ -93,6 +93,7 @@ export async function POST(request: Request) {
     return apiError("invalid", { requestId, reason: "body" });
   }
 
+  const limited = overDailyLimit(supabase, userId);
   let job;
   try {
     // Topic-level axes (the continent's other maps, the target language, …)
@@ -102,7 +103,9 @@ export async function POST(request: Request) {
       await withNodeCell(supabase as never, await withTopicAxes(supabase as never, body)),
     );
     // Null is `/api/content`'s answer alone: here a missing spine is made.
-    body = (await withSpine(supabase as never, userId, body)) ?? body;
+    // Not for a learner over the day's limit: making one is a paid call too.
+    const generate = !(await limited);
+    body = (await withSpine(supabase as never, userId, body, { generate })) ?? body;
     job = resolveJob(body);
   } catch (err) {
     // Every failure here answers, including the ones that used to escape as an
@@ -161,6 +164,11 @@ export async function POST(request: Request) {
         requestId,
       );
     }
+  }
+
+  if (await limited) {
+    if (prefetch) return new NextResponse(null, { status: 204 });
+    return apiError("rate_limit", { requestId, reason: "daily_limit" });
   }
 
   // Accounting in one place — the background warm in startCurriculumWarm goes

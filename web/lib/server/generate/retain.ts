@@ -1,9 +1,13 @@
 // ---- kind: retain ----------------------------------------------------------
+import { flawedCards } from "./cardCheck";
 import { arr, fail, filled, obj, oneOf, slug } from "./common";
+import { amend, proofread } from "./proof";
+import { bandOf, deckProblems, flaw, owedBy, owing, shortSections } from "./deckRules";
 import { type CardBand, type RetainNode, retainPrompt } from "./retainPrompt";
 import { generateSalvaging } from "./salvage";
-import { knownIds, uncovered } from "./spineNote";
+import { knownIds } from "./spineNote";
 import {
+  CONSUME_SECTION_BOUNDS,
   type CardFormat,
   RETAIN_DRAFT_NODES,
   RetainContent,
@@ -40,81 +44,6 @@ const CARD_SOURCE = "Consume";
 /** The validator's default band: any card count a draft may legally carry.
  *  The band a draft is asked for is per node — see `nodeDeckBand`. */
 export const RETAIN_CARD_BOUNDS = { min: 1, max: RETAIN_DRAFT_NODES } as const;
-
-/** The most cards one node may carry. Each node is drafted in its own call,
- *  so a big deck never has to fit one model request's timeout. */
-export const RETAIN_NODE_CARD_MAX = 36;
-
-/** Every section of the reading gets at least this many cards (docs/PLAN-FLOW
- *  §5) — the user's rule, with no ceiling but the per-call cap above. */
-export const CARDS_PER_SECTION = 7;
-
-/** One node's band: Jev's pick, never under seven a section, and never under
- *  one card per spine item owed. A node sent without its key ideas counts as
- *  one section. */
-export function nodeDeckBand(
-  sections: number,
-  picked?: [number, number],
-  owed = 0,
-): CardBand {
-  const floor = Math.max(owed, CARDS_PER_SECTION * Math.max(1, sections));
-  const min = Math.min(RETAIN_NODE_CARD_MAX, Math.max(floor, picked?.[0] ?? 0));
-  const max = Math.min(
-    RETAIN_NODE_CARD_MAX,
-    Math.max(min + Math.ceil(min / 3), picked?.[1] ?? 0),
-  );
-  return { min, max };
-}
-
-const bandOf = (n: RetainNode, picked?: [number, number]) =>
-  nodeDeckBand(n.takeaways?.length ?? 1, picked, owedBy(n, []).length);
-
-/** The spine items a deck owes a card and has none for yet: every key idea,
- *  boundary and misconception. A situation is a setting, not a thing to recall. */
-const owedBy = (node: RetainNode, cards: readonly ReviewCard[]): string[] =>
-  node.spine
-    ? uncovered(
-        spineIds(node.spine),
-        cards.map((c) => c.spine),
-        "KEM",
-      )
-    : [];
-
-/** A cloze whose own sentence contains the answer, as a whole word, asks nothing. */
-export function givesItselfAway(c: ReviewCard): boolean {
-  const words = (t: string) =>
-    ` ${t
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}]+/gu, " ")
-      .trim()} `;
-  const answer = words(c.answer ?? "");
-  return answer.length > 5 && !!c.cloze?.some((half) => words(half).includes(answer));
-}
-
-/** The longest a `back` may run: a typed answer is graded against all of it. */
-const BACK_WORDS = 40;
-
-/** What a whole deck owes beyond its shape, as the correction to make. */
-export function deckProblems(
-  cards: readonly ReviewCard[],
-  node: RetainNode,
-  /** Cards a stream already sent: they count for coverage, not as mistakes. */
-  written: readonly ReviewCard[] = [],
-): string | null {
-  const owed = owedBy(node, [...written, ...cards]);
-  const at = (test: (c: ReviewCard) => boolean) =>
-    cards.flatMap((c, i) => (test(c) ? [`cards[${i}]`] : [])).join(", ");
-  const leaks = at(givesItselfAway);
-  const long = at((c) => c.back.split(/\s+/).length > BACK_WORDS);
-  const problems = [
-    owed.length ? `no card asks ${owed.join(", ")} — write one for each` : "",
-    leaks ? `${leaks}: the cloze sentence contains its own answer — reword it` : "",
-    long
-      ? `${long}: "back" is graded whole — cut it to the one sentence that counts`
-      : "",
-  ].filter(Boolean);
-  return problems.length ? problems.join("; ") : null;
-}
 
 /**
  * The Retain generation is a card FACTORY, not the queue.
@@ -179,6 +108,10 @@ function retainCard(
   // angle are dealt apart (`spreadSiblings`), or one cues the next.
   if (typeof c.atom === "string" && c.atom.trim())
     card.atoms = [`${node}:${c.atom.trim().toLowerCase().slice(0, 40)}`];
+  // The reading's own section id (`c1`…), so a floor can be counted per section.
+  const section = Number(c.section);
+  if (section >= 1 && section <= CONSUME_SECTION_BOUNDS.max)
+    card.section = `c${Math.trunc(section)}`;
   const spine = knownIds(c.spine, known);
   if (spine.length) card.spine = spine;
   card.format = hasCloze
@@ -202,7 +135,7 @@ function retainCard(
   return card;
 }
 
-/** A draft's nodes as keyed: learned nodes only, each with at most four of its
+/** A draft's nodes as keyed: learned nodes only, each with its
  *  reading's key ideas — a section each (`nodeDeckBand` counts them) — and
  *  the reading itself, capped at `readingCap`. A node sent without either keys
  *  exactly as it did before they existed. */
@@ -219,7 +152,7 @@ export function retainNodes(raw: unknown, cap: number, readingCap = 0): RetainNo
     .map(({ takeaways, reading, ...rest }) => {
       const ideas = (Array.isArray(takeaways) ? takeaways : [])
         .filter((x): x is string => typeof x === "string" && !!x.trim())
-        .slice(0, 4)
+        .slice(0, CONSUME_SECTION_BOUNDS.max)
         .map((x) => x.slice(0, 300));
       const text = typeof reading === "string" ? reading.trim().slice(0, readingCap) : "";
       return {
@@ -244,7 +177,7 @@ export async function generateRetain(params: {
   // learner on a lesson was the opposite of the rule.
   const sized = await sizeDeck(topic, nodes);
   const drafts = await Promise.allSettled(
-    nodes.map((n) => draftCards(topic, budgetMin, n, bandOf(n, sized?.[n.id]), language)),
+    nodes.map((n) => soundDeck(topic, budgetMin, n, bandOf(n, sized?.[n.id]), language)),
   );
   drafts.forEach((d, i) => {
     if (d.status === "rejected")
@@ -286,7 +219,66 @@ export async function* generateRetainStream(params: {
     yield { p: "cards", i, v: cards[i] };
   }
   if (!cards.length) throw new Error("retain: every node failed");
-  yield { p: "content", v: { budgetMin, cards } satisfies RetainContent };
+  // The deck every later learner gets, read back whole. The cards already on
+  // this learner's screen were each checked as they landed (`streamNode`).
+  const sound = await proofDeck(topic, nodes, cards, language);
+  yield { p: "content", v: { budgetMin, cards: sound } satisfies RetainContent };
+}
+
+/** A deck with the errors a second reader found in it put right. */
+async function proofDeck(
+  topic: string,
+  nodes: readonly RetainNode[],
+  cards: ReviewCard[],
+  language: Language,
+): Promise<ReviewCard[]> {
+  const text = cards
+    .map((c) =>
+      [
+        `Question: ${c.front ?? c.cloze?.join(" ___ ")}`,
+        `Answer: ${c.back}`,
+        `Hint: ${c.reExplain}`,
+      ].join("\n"),
+    )
+    .join("\n\n");
+  const nodeLabel = nodes.map((n) => n.label).join(", ");
+  return amend(cards, await proofread({ topic, nodeLabel, language, text }));
+}
+
+/** One node's deck, checked: a card that fails is dropped, and what the deck
+ *  then owes is written once more. */
+async function soundDeck(
+  topic: string,
+  budgetMin: number,
+  node: RetainNode,
+  band: CardBand,
+  language: Language,
+): Promise<RetainContent> {
+  const sound = async (cards: ReviewCard[], held: ReviewCard[] = []) => {
+    const bad = await flawedCards(topic, node, cards);
+    const kept: ReviewCard[] = [];
+    cards.forEach((c, i) => {
+      if (!bad.has(i) && !flaw(c, node, [...held, ...kept])) kept.push(c);
+    });
+    return kept;
+  };
+  const { cards } = await draftCards(topic, budgetMin, node, band, language);
+  let kept = await sound(cards);
+  const owed = owing(node, kept, band);
+  if (owed)
+    try {
+      const more = await draftCards(topic, budgetMin, node, owed, language, kept);
+      kept = [...kept, ...(await sound(more.cards, kept))];
+    } catch (err) {
+      logWarning("retain_topup_failed", err, { topic, node: node.id });
+    }
+  // The floor outranks a doubt: rather than file a short deck, the cards only
+  // the checker objected to come back.
+  for (const c of cards) {
+    if (kept.length >= band.min) break;
+    if (!flaw(c, node, kept)) kept.push(c);
+  }
+  return { budgetMin, cards: await proofDeck(topic, [node], kept, language) };
 }
 
 async function* streamNode(
@@ -299,6 +291,10 @@ async function* streamNode(
   const ids = new Set([node.id]);
   const known = new Set(node.spine ? spineIds(node.spine) : []);
   const got: ReviewCard[] = [];
+  // Every card is on screen the moment it is sent, so each is checked before
+  // it goes: about half a second a card, while the next one is being written.
+  const keep = async (card: ReviewCard) =>
+    !flaw(card, node, got) && !(await flawedCards(topic, node, [card])).size;
   try {
     for await (const card of streamJsonObjects(
       retainPrompt(topic, node, band, language),
@@ -306,7 +302,7 @@ async function* streamNode(
       { label: "retain-stream" },
     )) {
       if (got.length >= band.max) break;
-      if (givesItselfAway(card)) continue;
+      if (!(await keep(card))) continue;
       got.push(card);
       yield card;
     }
@@ -314,11 +310,16 @@ async function* streamNode(
     logWarning("retain_stream_short", err, { topic, node: node.id, got: got.length });
   }
   const uncarded = owedBy(node, got);
-  if (got.length >= band.min && !uncarded.length) return;
+  const owed = owing(node, got, band);
+  if (!owed) return;
   try {
-    const min = Math.max(band.min - got.length, uncarded.length);
-    const owed = { min, max: Math.max(min, band.max - got.length) };
-    yield* (await draftCards(topic, budgetMin, node, owed, language, got)).cards;
+    for (const card of (await draftCards(topic, budgetMin, node, owed, language, got))
+      .cards) {
+      // The floor outranks a doubt, as in `soundDeck`.
+      if (got.length >= band.min && !(await keep(card))) continue;
+      got.push(card);
+      yield card;
+    }
   } catch (err) {
     // Nothing sent for this node: drop it, as `generateRetain` does. Cards sent
     // but a floor not met: fail, so a short deck is never cached.
@@ -357,7 +358,15 @@ function draftCards(
   written: ReviewCard[] = [],
 ): Promise<RetainContent> {
   return generateSalvaging(
-    retainPrompt(topic, node, band, language, written, owedBy(node, written)),
+    retainPrompt(
+      topic,
+      node,
+      band,
+      language,
+      written,
+      owedBy(node, written),
+      shortSections(node, written),
+    ),
     // The floor is the band's own: a draft asked for 14 that returns 5 goes
     // back through the corrective retry with the count it owes.
     validateRetain(

@@ -1,182 +1,21 @@
 // ---- kind: consume ---------------------------------------------------------
+import { amend, proofread } from "./proof";
 import { verifyChunkCheck } from "./verify";
-import { arr, fail, filled, obj, str, user } from "./common";
+import { arr, fail, obj, user } from "./common";
 import { type ConsumeParams, consumeContext } from "./consumePrompt";
+import { draftConsumeSection, sectionReader } from "./consumeSection";
 import { generateSalvaging } from "./salvage";
 import { knownIds, uncovered } from "./spineNote";
 import {
   CONSUME_SECTION_BOUNDS,
   ConsumeChunk,
-  ConsumeFigure,
-  ConsumePrediction,
+  sectionText,
   type Spine,
   spineIds,
 } from "@/lib/curriculum";
 import { logWarning } from "@/lib/log";
-import { streamJsonObjectsProgressive } from "@/lib/server/openrouter";
+import { generateJson, streamJsonObjectsProgressive } from "@/lib/server/openrouter";
 import { StreamFrame } from "@/lib/server/stream";
-
-export function validateFigure(raw: unknown, name: string): ConsumeFigure {
-  const f = obj(raw, name);
-  const nodes = arr(f.nodes, `${name}.nodes`, 2, 8).map((v, i) => {
-    const n = obj(v, `${name}.nodes[${i}]`);
-    return {
-      id: str(n.id, `${name}.nodes[${i}].id`),
-      label: str(n.label, `${name}.nodes[${i}].label`),
-    };
-  });
-  const ids = new Set(nodes.map((n) => n.id));
-  if (ids.size !== nodes.length) fail(`${name}.nodes have duplicate ids`);
-  const edges = arr(f.edges, `${name}.edges`, 1, 12).map((v, i) => {
-    const e = obj(v, `${name}.edges[${i}]`);
-    const from = str(e.from, `${name}.edges[${i}].from`);
-    const to = str(e.to, `${name}.edges[${i}].to`);
-    if (!ids.has(from) || !ids.has(to))
-      fail(`${name}.edges[${i}] references a node id that is not in nodes`);
-    if (from === to) fail(`${name}.edges[${i}] points a node at itself`);
-    return {
-      from,
-      to,
-      label: typeof e.label === "string" && e.label.trim() ? e.label.trim() : undefined,
-    };
-  });
-  return { nodes, edges };
-}
-
-/** Fisher-Yates. The answer's slot has to carry no information — see the note
- *  in `validatePrediction`. Not seeded: the shuffle happens once, on the way
- *  into the cache, so the learner sees one stable order either way. */
-function shuffle<T>(items: readonly T[]): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-
-/** A multiple-choice question with verdict copy — a section's closing check. */
-function validatePrediction(raw: unknown, name: string): ConsumePrediction {
-  const pred = obj(raw, name);
-  const opts = arr(pred.opts, `${name}.opts`, 3, 3).map((o, j) => {
-    const opt = obj(o, `${name}.opts[${j}]`);
-    return {
-      label: filled(opt.label, `${name}.opts[${j}].label`),
-      correct: opt.correct === true,
-    };
-  });
-  if (opts.filter((o) => o.correct).length !== 1)
-    fail(`${name}.opts must have exactly one correct option`);
-  return {
-    q: filled(pred.q, `${name}.q`),
-    // Shuffled here rather than at either client, because this is the one
-    // place both of them go through and because the order is what gets cached:
-    // a section shuffled per render would move the options under a learner
-    // re-reading it. Measured over the runs already generated, the model put
-    // the answer in slot 2 of 3 in 73% of checks and never once in slot 3 —
-    // "it's the middle one" was a strictly better strategy than reading.
-    opts: shuffle(opts),
-    right: filled(pred.right, `${name}.right`),
-    wrong: filled(pred.wrong, `${name}.wrong`),
-  };
-}
-
-/** One section of the reading pass. Every lens a learner can open over it is
- *  its own on-demand generation (see "kind: model" below), so a section
- *  validates — and renders — the moment its own material is written. */
-const sectionReader = (spine?: Spine) => {
-  const known = new Set(spine ? spineIds(spine) : []);
-  return (raw: unknown, i: number): ConsumeChunk => {
-    // An id the spine does not have is dropped, never a reason to lose the
-    // section: it is a tag, and the prose under it is still the lesson.
-    const covers = knownIds((raw as { covers?: unknown } | null)?.covers, known);
-    const { id, ...section } = validateConsumeSection(raw, i);
-    return { id, ...(covers.length ? { covers } : null), ...section };
-  };
-};
-
-function validateConsumeSection(raw: unknown, i: number): ConsumeChunk {
-  const c = obj(raw, `chunks[${i}]`);
-  const ex = obj(c.example, `chunks[${i}].example`);
-  // The model omits both together when a section isn't structural — a
-  // definition or comparison doesn't get an invented box-and-arrow graph.
-  const hasFigure = c.figure != null;
-  return {
-    id: `c${i + 1}`,
-    kicker: str(c.kicker, `chunks[${i}].kicker`),
-    terms: arr(c.terms ?? [], `chunks[${i}].terms`, 0, 3).map((t, j) => {
-      const term = obj(t, `chunks[${i}].terms[${j}]`);
-      return {
-        t: str(term.t, `chunks[${i}].terms[${j}].t`),
-        d: filled(term.d, `chunks[${i}].terms[${j}].d`),
-      };
-    }),
-    // Empty paragraphs are dropped before the bound, not rejected by it. A
-    // trailing "" carries nothing, and `str` throwing on it cost the whole
-    // section — the most expensive unit this generator produces — over a
-    // blank the learner would never have seen. The 2-5 bound then applies to
-    // real paragraphs, so a section that is genuinely too thin still fails.
-    body: arr(
-      Array.isArray(c.body)
-        ? c.body.filter((p) => typeof p !== "string" || p.trim())
-        : c.body,
-      `chunks[${i}].body`,
-      2,
-      5,
-    ).map((p, j) => filled(p, `chunks[${i}].body[${j}]`)),
-    example: {
-      title: str(ex.title, `chunks[${i}].example.title`),
-      steps: arr(ex.steps, `chunks[${i}].example.steps`, 2, 6).map((s, j) =>
-        filled(s, `chunks[${i}].example.steps[${j}]`),
-      ),
-      visual: ex.visual ? str(ex.visual, `chunks[${i}].example.visual`) : undefined,
-    },
-    takeaway: filled(c.takeaway, `chunks[${i}].takeaway`),
-    // Optional on purpose: the shape tells the model never to invent a work,
-    // so it must be able to omit rather than fabricate one per section.
-    cite: c.cite ? str(c.cite, `chunks[${i}].cite`) : undefined,
-    diagram: hasFigure ? str(c.diagram, `chunks[${i}].diagram`) : undefined,
-    figure: hasFigure ? validateFigure(c.figure, `chunks[${i}].figure`) : undefined,
-    ask: filled(c.ask, `chunks[${i}].ask`),
-    // The comprehension check that closes every section — a receipt for
-    // reading it. Consume reads; anything the model volunteers before the
-    // prose is dropped.
-    check: validatePrediction(c.check, `chunks[${i}].check`),
-  };
-}
-
-/**
- * A section as it is being written — the kicker and the paragraphs so far, and
- * nothing that gates.
- *
- * The shape is written in order (kicker → takeaway → terms → body → example →
- * check), so a redraw is prose with a truncated last paragraph and no material
- * past it — the takeaway the model has already written is held back with the
- * rest. Everything that *acts* is left out on purpose: half a worked example
- * teaches nothing, and half a check has options nobody can answer.
- *
- * The empty `takeaway` is how a reader tells a draft from a section: every
- * validated section carries one (`str` rejects an empty string), so no extra
- * flag has to ride along on the wire or through the cache.
- */
-function draftConsumeSection(raw: unknown, i: number): ConsumeChunk | null {
-  const c = raw as { kicker?: unknown; body?: unknown };
-  const kicker = typeof c?.kicker === "string" ? c.kicker : "";
-  const body = (Array.isArray(c?.body) ? c.body : []).filter(
-    (p): p is string => typeof p === "string" && p.trim() !== "",
-  );
-  if (!kicker.trim() && body.length === 0) return null;
-  // Cast because a draft is deliberately missing the fields a whole section
-  // must have — it is only ever rendered, never validated, assembled or cached.
-  return {
-    id: `c${i + 1}`,
-    kicker,
-    terms: [],
-    body,
-    takeaway: "",
-    ask: "",
-  } as unknown as ConsumeChunk;
-}
 
 /** Images cost money per draw: one `visual` per pass, the first one wins.
  *  Returns a filter that strips the field from every later section. */
@@ -260,10 +99,42 @@ export async function generateConsume(params: ConsumeParams): Promise<ConsumeChu
     user(consumeContext(params, false)),
     (raw) => readConsume(raw, params.spine),
     (pass, raw) => coverageGap(pass, raw, params.spine),
-    { label: "consume" },
+    // Unreasoned, like the streamed twin: thinking first tripled the time and
+    // ran 10 of 24 background readings into the request timeout.
+    { label: "consume", think: false },
   );
-  // Each section's check is blind-solved before it is cached (W2.1).
-  return Promise.all(chunks.map((c) => verifyChunkCheck(params, c)));
+  // Each section's check is blind-solved before it is cached (W2.1), and its
+  // text read back for errors.
+  return Promise.all(
+    chunks.map(async (c) => proofSection(params, await verifyChunkCheck(params, c))),
+  );
+}
+
+/** A section with what a second reader found wrong put right. */
+async function proofSection(p: ConsumeParams, c: ConsumeChunk): Promise<ConsumeChunk> {
+  return amend(c, await proofread({ ...p, text: sectionText(c) }));
+}
+
+/** The section a streamed reading still owes: the key ideas it left out. Perform
+ *  and the cards ask for every one, so a gap here is asked and never taught. */
+async function owedSection(
+  p: ConsumeParams,
+  written: readonly ConsumeChunk[],
+  missed: readonly string[],
+): Promise<ConsumeChunk> {
+  const n = written.length + 1;
+  const ideas = missed.map(
+    (id) => `${id} ("${p.spine?.ideas.find((k) => k.id === id)?.text}")`,
+  );
+  return generateJson(
+    user(`${consumeContext(p, true)}
+
+ALREADY WRITTEN, and on the learner's screen:
+${written.map((c) => `- ${c.kicker}: ${c.takeaway}`).join("\n")}
+None of them teaches ${ideas.join(", ")}. Write exactly ONE more section, number ${n}, that does, and repeat nothing above. Whatever the size rule says, reply with that one JSON object only.`),
+    (raw) => sectionReader(p.spine)(raw, n - 1),
+    { label: "consume-topup", think: false },
+  );
 }
 
 /**
@@ -286,9 +157,8 @@ export async function generateConsume(params: ConsumeParams): Promise<ConsumeChu
  * rare in practice since `generateConsume`'s single-shot path covers the
  * common failure mode (format non-compliance) upstream of this point.
  *
- * For the same reason a key idea no section covers is only logged here
- * (`consume_uncovered`): the sections are already on screen and paid for, and
- * the cards and the exam still ask the missing idea.
+ * A key idea no section covered gets a section of its own at the end
+ * (`owedSection`); only if that fails too is the gap logged and left.
  */
 const withoutCheck = <T extends { check?: unknown }>(c: T): T => {
   const { check: _held, ...rest } = c;
@@ -309,9 +179,17 @@ export async function* generateConsumeStream(
     // same index once blind-solved (W2.1), while the next section is written.
     const checked: StreamFrame[] = [];
     const pending: Promise<void>[] = [];
+    // The check first, since the learner is asked it before they read; then the
+    // section again if reading it back found something wrong.
+    const settle = async (i: number, c: ConsumeChunk) => {
+      const v = await verifyChunkCheck(params, c);
+      if (v.check) checked.push({ p: "chunks", i, v });
+      const right = await proofSection(params, v);
+      if (right !== v) checked.push({ p: "chunks", i, v: right });
+    };
     const capVisual = oneVisual();
     const seen: string[] = [];
-    const covered: ConsumeChunk["covers"][] = [];
+    const landed: ConsumeChunk[] = [];
     for await (const chunk of stream) {
       while (checked.length) yield checked.shift()!;
       // Past the cap the payload fails its shape and is never cached, so every
@@ -331,22 +209,31 @@ export async function* generateConsumeStream(
       }
       const i = yielded++;
       seen.push(key);
-      covered.push(chunk.value.covers);
       chunk.value = capVisual(chunk.value);
+      landed.push(chunk.value);
       yield { p: "chunks", i, v: withoutCheck(chunk.value) };
-      if (chunk.value.check)
-        pending.push(
-          verifyChunkCheck(params, chunk.value).then((v) => {
-            if (v.check) checked.push({ p: "chunks", i, v });
-          }),
-        );
+      pending.push(settle(i, chunk.value));
     }
-    const missed = params.spine && uncovered(spineIds(params.spine), covered, "K");
-    if (missed?.length)
-      logWarning("consume_uncovered", missed.join(", "), {
-        topic: params.topic,
-        node: params.nodeLabel,
-      });
+    const missed = params.spine
+      ? uncovered(
+          spineIds(params.spine),
+          landed.map((c) => c.covers),
+          "K",
+        )
+      : [];
+    if (missed.length && yielded > 0 && yielded < CONSUME_SECTION_BOUNDS.max)
+      try {
+        const extra = capVisual(await owedSection(params, landed, missed));
+        const i = yielded++;
+        yield { p: "chunks", i, v: withoutCheck(extra) };
+        pending.push(settle(i, extra));
+      } catch (err) {
+        logWarning("consume_uncovered", err, {
+          topic: params.topic,
+          node: params.nodeLabel,
+          ids: missed.join(", "),
+        });
+      }
     await Promise.all(pending);
     while (checked.length) yield checked.shift()!;
     // Too short to be a reading: said out loud, so the learner is offered the

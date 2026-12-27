@@ -18,7 +18,8 @@ export function topicNote(p: Boundary): string {
     );
   if (p.locale)
     lines.push(
-      `- The rules that apply are those of the learner's country, ${p.locale} (ISO 3166). Use that country's instruments, institutions, products, taxes, laws and currency by name — generic or foreign ones only as a contrast. Education, never a recommendation.`,
+      `- The rules that apply are those of the learner's country, ${p.locale} (ISO 3166). Use that country's instruments, institutions, products, taxes, laws and currency by name — generic or foreign ones only as a contrast. Education, never a recommendation.
+- A limit, rating, size, colour, distance or clause that a law or a technical standard sets may be stated ONLY as the <spine> below gives it, or as an earlier concept already taught it. When neither gives it, say what the rule governs and that its value is read in the current edition; never supply one from memory, and never build a case or a question on one. Never describe work on something live, pressurised or load-bearing as safe to do unqualified.`,
     );
   if (p.target?.text)
     lines.push(

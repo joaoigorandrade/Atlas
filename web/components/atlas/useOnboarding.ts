@@ -190,7 +190,7 @@ export function useOnboarding(deps: {
       setPositions(
         Object.fromEntries(graph.nodes.map((n) => [n.id, { x: n.x, y: n.y }])),
       );
-      setBuildNote(`${graph.nodes.length} concepts placed`);
+      setBuildNote(tc().conceptsPlaced(graph.nodes.length));
     })
       .then((result) => {
         if (!current()) return;

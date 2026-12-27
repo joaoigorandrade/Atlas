@@ -13,6 +13,7 @@ import {
   newRequestId,
   withRequestId,
 } from "@/lib/server/apiError";
+import { countPaid, overDailyLimit } from "@/lib/server/quota";
 import { readClip, speechKey, writeClip } from "@/lib/server/speechCache";
 import {
   modelFor,
@@ -45,7 +46,8 @@ export async function POST(request: Request) {
     logError("auth_unavailable", authError, { req: requestId, at: "speech" });
     return apiError("upstream", { requestId, status: 503 });
   }
-  if (!claims?.claims?.sub) return apiError("auth", { requestId });
+  const userId = claims?.claims?.sub;
+  if (!userId) return apiError("auth", { requestId });
 
   // An unconfigured deploy is a server fact, not a learner's mistake. The
   // client already knows read-aloud is off (NEXT_PUBLIC_TTS_ENABLED) and never
@@ -80,6 +82,9 @@ export async function POST(request: Request) {
       logEvent("speech_cache_hit", { req: requestId, chars: text.length });
       return withRequestId(NextResponse.json(hit), requestId);
     }
+    if (await overDailyLimit(supabase, userId))
+      return apiError("rate_limit", { requestId, reason: "daily_limit" });
+    after(() => countPaid(supabase, "speech"));
     const clip = await synthesize(text, language, requestId);
     // Not awaited: the learner hears it now, the row settles behind them.
     after(() => writeClip(key, clip));
